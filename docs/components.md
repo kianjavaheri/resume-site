@@ -664,7 +664,7 @@ A link with `icon: 'pdf'` (the CS capstone poster) behaves like About's *View Re
 
 ### A thumbnail with a light twin
 
-`image.srcLight` (Rerack only) is the same picture drawn for the light theme: the logo is a pastel glow on black in dark and a saturated gradient on near-white in light, and neither reads on the other's ground. `WorkCard` renders **both** `<img>`s and CSS shows the one matching `data-theme` (`.project-img-dark` / `.project-img-light`).
+`image.srcLight` (Rerack only) is the same picture drawn for the light theme: the logo is solid white on black in dark and near-black on white in light, and neither reads on the other's ground. `WorkCard` renders **both** `<img>`s and CSS shows the one matching `data-theme` (`.project-img-dark` / `.project-img-light`).
 
 - **CSS, not `<picture media="(prefers-color-scheme)">`.** The theme is a stored preference as well as the OS setting; a media query would show the wrong logo whenever the visitor has picked a theme by hand.
 - **Only one file is fetched.** Both are `loading="lazy"`, and a lazy image that is `display: none` is not requested until it is shown. After a theme switch the other one loads on demand, so it can be a beat late in a hidden or throttled pane — that is the pane, not a bug.

@@ -625,7 +625,6 @@ export const rerack: Paper = {
   ],
   actions: [
     { label: 'View Web App', href: 'https://www.rerackapp.net/about' },
-    { label: 'View GitHub', href: 'https://github.com/kianjavaheri/rerack' },
   ],
   sections: [
     {
@@ -633,17 +632,17 @@ export const rerack: Paper = {
       title: 'Overview',
       blocks: [
         {
-          // The landing page, 2000x1118, in both themes (`srcLight` is the
+          // The landing page, 1996x1090, in both themes (`srcLight` is the
           // light capture) — `plain`, no white plate. It opens the page, ahead
           // of the text, as the first thing a reader sees.
           type: 'figure',
-          src: '/images/rerack/landing.a4d7875a.webp',
-          srcLight: '/images/rerack/landing-light.7c364d52.webp',
+          src: '/images/rerack/landing.f3794821.webp',
+          srcLight: '/images/rerack/landing-light.b976e376.webp',
           caption: 'The Rerack landing page',
           alt: 'The Rerack landing page: the headline \u201cThe workout log that remembers last time\u201d beside an iPhone showing the app\u2019s home screen with the week, the next workout and a six-month activity heatmap',
           plain: true,
-          width: 2000,
-          height: 1118,
+          width: 1996,
+          height: 1090,
         },
         {
           type: 'p',
@@ -658,22 +657,22 @@ export const rerack: Paper = {
           plain: true,
           figures: [
             {
-              src: '/images/rerack/home-programs.b6c8f82d.webp',
-              srcLight: '/images/rerack/home-programs-light.6910c334.webp',
+              src: '/images/rerack/home-programs.c6cfc100.webp',
+              srcLight: '/images/rerack/home-programs-light.9d6390c7.webp',
               width: 2100,
               height: 1650,
-              label: 'Home shows today\u2019s workout and a six-month heatmap; Programs offers routines to start from',
+              label: 'Home shows today\u2019s workout and a six-month heatmap; Programs offers ready-made routines to start from',
             },
             {
-              src: '/images/rerack/live-summary.539d1d01.webp',
-              srcLight: '/images/rerack/live-summary-light.0ebe5926.webp',
+              src: '/images/rerack/live-summary.6da52e8c.webp',
+              srcLight: '/images/rerack/live-summary-light.db7bb797.webp',
               width: 2100,
               height: 1650,
               label: 'Logging a set with the rest timer running, and the summary when the workout is done',
             },
             {
-              src: '/images/rerack/analytics-log.f8b0d9f9.webp',
-              srcLight: '/images/rerack/analytics-log-light.da06065a.webp',
+              src: '/images/rerack/analytics-log.0418d77b.webp',
+              srcLight: '/images/rerack/analytics-log-light.6da4b972.webp',
               width: 2100,
               height: 1650,
               label: 'An exercise\u2019s estimated 1RM over time, and the log of every exercise\u2019s last session',
