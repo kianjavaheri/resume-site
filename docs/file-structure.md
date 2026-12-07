@@ -25,7 +25,7 @@ src/
     useScrollRestore.ts # Per-history-entry scroll save/restore — used by Home AND Paper
     useModalChrome.ts  # Escape / click-outside / scroll lock for PdfModal
     FigureChart.tsx    # Inline SVG line charts for the thesis's Background figures
-    Zoomable.tsx       # Click-to-magnify lens: paper figures, the paper carousel's frame, the About gallery's frame (own CSS in styling/components/Zoomable.css)
+    Zoomable.tsx       # Click-to-enlarge popup (arrows for carousels): paper figures, the paper carousel's frame, the About gallery's frame (own CSS in styling/components/Zoomable.css)
     FigureCarousel.tsx # Consecutive figures shown one at a time — the capstone's design diagrams
     SurveyExplorer.tsx # The thesis's survey section: question + dimension pickers, drawn bars
     Tags.tsx           # Tech tag pills — Experience cards and Projects card footers

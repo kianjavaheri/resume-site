@@ -1,193 +1,246 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { CSSProperties, MouseEvent, ReactNode, TouchEvent } from 'react'
+import { createPortal } from 'react-dom'
+import { useModalChrome } from './useModalChrome'
 import './../styling/components/Zoomable.css'
 
-// A click-to-magnify wrapper for the paper pages' figures and the About
-// gallery's photos. Hovering a picture shows the zoom-in cursor; a click opens
-// a rectangular lens on that spot that follows the pointer until the next
-// click, Esc, or the pointer leaving.
+// Click-to-enlarge for the paper pages' figures and the About gallery's
+// photos. Hovering a picture shows the zoom-in cursor; a click opens it in a
+// popup at about 75% of the screen (92% wide on a phone), over a blurred
+// backdrop, with an X at its top right. Esc, the X, or a click outside the
+// picture closes it. It replaced a magnifying lens (Dec 2026) — see
+// docs/paper-pages.md.
 //
-// It wraps rather than replaces the <img>, so a figure and the carousel frame
-// share one implementation. The lens samples the SAME file the page already
-// loaded (`currentSrc`), so there is no second request. See docs/paper-pages.md.
+// A carousel passes its `slides`, and the popup gets arrows (and the arrow
+// keys, and a swipe on touch) to step through them without closing. It keeps
+// its OWN index while open and hands it back through `onClose`, so the
+// carousel lands on the last slide viewed rather than moving behind the
+// backdrop on every step.
+//
+// It wraps rather than replaces the <img>, so a figure, the carousel frame and
+// the gallery share one implementation. The popup opens on the SAME file the
+// page already loaded (`currentSrc`), so there is no second request, and it
+// shows the whole picture — including the parts the About gallery's `cover`
+// crop hides.
 
-// 485x340: three times the area of the original 280x196, which is about 1.73x
-// each way. It is a CEILING — the lens never takes more than LENS_FILL of the
-// visible picture, so in the About gallery's 344px frame it is capped by the
-// frame (~310px wide), not by this.
-const LENS_MAX_W = 485
-const LENS_RATIO = 0.7
-const LENS_FILL = 0.9
-// Magnify to the file's own pixels (so a crisp source is shown 1:1), but never
-// less than 2x — an 854px screenshot drawn at 900px would otherwise "zoom" by
-// nothing — and never so far that it is only grain.
-const ZOOM_MIN = 2
-const ZOOM_MAX = 4
+export interface ZoomSlide {
+  src: string
+  // The light-theme twin, for a themed screenshot (see .paper-img-light).
+  srcLight?: string
+  alt: string
+}
 
-// Where the picture is actually DRAWN, in viewport coordinates, and which part
-// of it is VISIBLE. Not the <img>'s box: `.paper-figure img` carries 12px of
-// padding and the carousel's slides are `object-fit: contain` inside a frame,
-// so both leave a margin that is part of the element and not of the picture.
-// `contain` is exact for the plain width:100%/height:auto case too, where the
-// ratios already match. The About gallery is the opposite case — `cover` in a
-// square frame — where the picture overshoots the box and the visible part is
-// only a window onto it, positioned by `object-position`.
-function drawnRect(img: HTMLImageElement) {
-  const r = img.getBoundingClientRect()
-  const cs = getComputedStyle(img)
-  const pl = parseFloat(cs.paddingLeft) || 0
-  const pt = parseFloat(cs.paddingTop) || 0
-  const bw = r.width - pl - (parseFloat(cs.paddingRight) || 0)
-  const bh = r.height - pt - (parseFloat(cs.paddingBottom) || 0)
-  const { naturalWidth: nw, naturalHeight: nh } = img
-  if (!nw || !nh || bw <= 0 || bh <= 0) return null
-  const cover = cs.objectFit === 'cover'
-  const s = cover ? Math.max(bw / nw, bh / nh) : Math.min(bw / nw, bh / nh)
-  const w = nw * s
-  const h = nh * s
-  // Computed `object-position` is `50% 0%` for `center top`. Anything not in
-  // percent (a length) falls back to centred, which no image here uses.
-  const [ox, oy] = cs.objectPosition
-    .split(' ')
-    .map((v) => (v.endsWith('%') ? parseFloat(v) / 100 : 0.5))
-  const left = r.left + pl + (bw - w) * ox
-  const top = r.top + pt + (bh - h) * oy
-  return {
-    left,
-    top,
-    w,
-    h,
-    nw,
-    // The part you can see: the drawn picture clipped to the element's box.
-    vl: Math.max(left, r.left + pl),
-    vt: Math.max(top, r.top + pt),
-    vr: Math.min(left + w, r.left + pl + bw),
-    vb: Math.min(top + h, r.top + pt + bh),
+interface Shown {
+  i: number
+  src: string
+  alt: string
+  ratio: number
+}
+
+const opaque = (c: string) => c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)
+
+const themed = (s: ZoomSlide) =>
+  s.srcLight && document.documentElement.getAttribute('data-theme') === 'light' ? s.srcLight : s.src
+
+function Chevron({ dir }: { dir: 'prev' | 'next' }) {
+  // The carousels' own glyphs, so the site keeps one arrow pair.
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d={dir === 'prev' ? 'M10 3L5 8L10 13' : 'M6 3L11 8L6 13'}
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function Lightbox({
+  first,
+  plate,
+  slides,
+  onClose,
+}: {
+  first: Shown
+  // The figure sat on a white plate (a chart, a diagram): keep it on one, or a
+  // transparent PNG of black lines vanishes into the dark backdrop.
+  plate: boolean
+  slides?: ZoomSlide[]
+  onClose: (i: number) => void
+}) {
+  const [shown, setShown] = useState(first)
+  const shownRef = useRef(first)
+  shownRef.current = shown
+  const close = useCallback(() => onClose(shownRef.current.i), [onClose])
+  // Not `pinViewport`: pinching to look closer is the point of opening it.
+  useModalChrome(close)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const n = slides?.length ?? 0
+  const latest = useRef(0)
+
+  // Decoded BEFORE it is swapped in, ratio and all, so a step never shows the
+  // new picture squashed into the old one's box or an empty frame. A newer
+  // step supersedes an older one still decoding.
+  const go = useCallback(
+    async (d: number) => {
+      if (!slides || n < 2) return
+      const i = (shownRef.current.i + d + n) % n
+      const ticket = ++latest.current
+      const im = new Image()
+      im.src = themed(slides[i])
+      await im.decode().catch(() => {})
+      if (ticket !== latest.current) return
+      setShown({
+        i,
+        src: im.src,
+        alt: slides[i].alt,
+        ratio: im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : shownRef.current.ratio,
+      })
+    },
+    [slides, n],
+  )
+
+  useEffect(() => {
+    if (n < 2) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') void go(-1)
+      else if (e.key === 'ArrowRight') void go(1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [go, n])
+
+  // Focus goes to the X on open and back to where it was on close, so a
+  // keyboard reader is neither stranded behind the backdrop nor dropped at the
+  // top of the page. `focusVisible: false`: the popup is always opened by a
+  // pointer (the pictures are not focusable), and a ring on the X after a
+  // click reads as a mistake. Tab still shows it.
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null
+    closeRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
+    return () => prev?.focus?.({ preventScroll: true })
+  }, [])
+
+  // One finger only, so a pinch to zoom is never read as a swipe.
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const onTouchStart = (e: TouchEvent) => {
+    touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
   }
+  const onTouchEnd = (e: TouchEvent) => {
+    const t = touch.current
+    touch.current = null
+    if (!t || e.changedTouches.length !== 1) return
+    const dx = e.changedTouches[0].clientX - t.x
+    const dy = e.changedTouches[0].clientY - t.y
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) void go(dx < 0 ? 1 : -1)
+  }
+
+  const arrow = (dir: 'prev' | 'next') => (
+    <button
+      type="button"
+      className={`lightbox-btn lightbox-${dir}`}
+      onClick={() => void go(dir === 'prev' ? -1 : 1)}
+      aria-label={dir === 'prev' ? 'Previous image' : 'Next image'}
+    >
+      <Chevron dir={dir} />
+    </button>
+  )
+
+  return createPortal(
+    <div className="lightbox" role="dialog" aria-modal="true" aria-label={shown.alt || 'Image'} onClick={close}>
+      <div
+        className={`lightbox-pic${plate ? ' lightbox-pic-plate' : ''}`}
+        style={{ '--lb-ratio': shown.ratio } as CSSProperties}
+        onClick={(e) => e.stopPropagation()}
+        onTouchStart={n > 1 ? onTouchStart : undefined}
+        onTouchEnd={n > 1 ? onTouchEnd : undefined}
+      >
+        <img src={shown.src} alt={shown.alt} />
+        <button ref={closeRef} type="button" className="lightbox-btn lightbox-close" onClick={close} aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+        {n > 1 ? (
+          <>
+            {arrow('prev')}
+            {arrow('next')}
+            <div className="lightbox-count" aria-live="polite">
+              {shown.i + 1} / {n}
+            </div>
+          </>
+        ) : null}
+      </div>
+    </div>,
+    document.body,
+  )
 }
 
 function Zoomable({
   children,
   className,
   style,
-  resetKey,
+  slides,
+  index = 0,
+  onOpen,
+  onClose,
 }: {
   children: ReactNode
   className?: string
   style?: CSSProperties
-  // A change closes the lens. The carousel passes its slide index: the picture
-  // under the lens is the one that just slid away.
-  resetKey?: unknown
+  // A carousel's whole set, and which one is showing: the popup can then step
+  // through them. Without it, the popup shows the one picture clicked.
+  slides?: ZoomSlide[]
+  index?: number
+  // The carousels pass `takeOver` here: opening a picture is the reader
+  // taking charge, so autoplay stops for good, as an arrow click does.
+  onOpen?: () => void
+  // Called with the slide the popup was on, so the carousel can follow.
+  onClose?: (i: number) => void
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
-  const lensRef = useRef<HTMLDivElement>(null)
-  const imgRef = useRef<HTMLImageElement | null>(null)
-  const last = useRef({ x: 0, y: 0 })
-  const kind = useRef('mouse')
-  const [on, setOn] = useState(false)
+  const [open, setOpen] = useState<{ first: Shown; plate: boolean } | null>(null)
 
-  const close = useCallback(() => {
-    imgRef.current = null
-    setOn(false)
-  }, [])
-
-  // Imperative on purpose: this runs on every pointer move, and a re-render per
-  // move for a div whose only changes are five style properties buys nothing.
-  const place = useCallback(() => {
-    const img = imgRef.current
-    const lens = lensRef.current
-    const root = rootRef.current
-    if (!img || !lens || !root) return
-    const d = drawnRect(img)
-    const { x, y } = last.current
-    // The lens only exists over the VISIBLE picture — not the plate, the
-    // letterbox or the part a `cover` crop hides — so it never magnifies a
-    // margin or something the reader cannot see.
-    if (!d || x < d.vl || x > d.vr || y < d.vt || y > d.vb) {
-      lens.style.display = 'none'
-      return
-    }
-    const vw = d.vr - d.vl
-    const vh = d.vb - d.vt
-    const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, d.nw / d.w))
-    const lw = Math.round(Math.min(LENS_MAX_W, vw * LENS_FILL))
-    const lh = Math.round(Math.min(lw * LENS_RATIO, vh * LENS_FILL))
-    // The magnified spot is clamped so the window never runs off the visible
-    // picture into empty space; the lens itself still sits centred on the
-    // pointer.
-    const px = Math.min(d.vr - lw / 2 / z, Math.max(d.vl + lw / 2 / z, x)) - d.left
-    const py = Math.min(d.vb - lh / 2 / z, Math.max(d.vt + lh / 2 / z, y)) - d.top
-    const rr = root.getBoundingClientRect()
-    const s = lens.style
-    s.display = 'block'
-    s.width = `${lw}px`
-    s.height = `${lh}px`
-    s.left = `${x - rr.left - lw / 2}px`
-    s.top = `${y - rr.top - lh / 2}px`
-    s.backgroundImage = `url("${img.currentSrc || img.src}")`
-    s.backgroundSize = `${d.w * z}px ${d.h * z}px`
-    s.backgroundPosition = `${lw / 2 - px * z}px ${lh / 2 - py * z}px`
-  }, [])
-
-  useLayoutEffect(() => {
-    if (on) place()
-  }, [on, place])
-
-  useEffect(() => {
-    close()
-  }, [resetKey, close])
-
-  // Only while open: Esc, a press elsewhere, and scrolling. On a mouse the lens
-  // is re-aimed at the same viewport point (the page moved under a still
-  // pointer); on touch there is no pointer to re-aim, so it just closes.
-  useEffect(() => {
-    if (!on) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
-    const onDown = (e: Event) => {
-      if (!rootRef.current?.contains(e.target as Node)) close()
-    }
-    const onScroll = () => (kind.current === 'touch' ? close() : place())
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onDown)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onDown)
-      window.removeEventListener('scroll', onScroll)
-    }
-  }, [on, close, place])
+  const close = useCallback(
+    (i: number) => {
+      setOpen(null)
+      onClose?.(i)
+    },
+    [onClose],
+  )
 
   const onClick = (e: MouseEvent) => {
     // Only the picture itself: the carousel's counter lives in the same frame.
-    if (!(e.target instanceof HTMLImageElement)) return
-    last.current = { x: e.clientX, y: e.clientY }
-    // A mouse click closes an open lens. A tap MOVES it instead — there is no
-    // hover to follow, so tapping the picture again is how it is re-aimed.
-    if (imgRef.current && kind.current !== 'touch') return close()
-    imgRef.current = e.target
-    setOn(true)
-    place()
-  }
-
-  const onPointerMove = (e: PointerEvent) => {
-    kind.current = e.pointerType
-    if (!imgRef.current || e.pointerType === 'touch') return
-    last.current = { x: e.clientX, y: e.clientY }
-    place()
+    const img = e.target
+    if (!(img instanceof HTMLImageElement) || !img.naturalWidth) return
+    const root = rootRef.current
+    onOpen?.()
+    setOpen({
+      first: {
+        i: index,
+        src: img.currentSrc || img.src,
+        alt: img.alt,
+        ratio: img.naturalWidth / img.naturalHeight,
+      },
+      // A lone figure carries its plate on the <img>; the carousel carries it
+      // on the frame (this element).
+      plate:
+        opaque(getComputedStyle(img).backgroundColor) ||
+        (!!root && opaque(getComputedStyle(root).backgroundColor)),
+    })
   }
 
   return (
     <div
       ref={rootRef}
-      className={`zoomable${on ? ' zoomable-on' : ''}${className ? ` ${className}` : ''}`}
+      className={`zoomable${className ? ` ${className}` : ''}`}
       style={style}
       onClick={onClick}
-      onPointerDown={(e) => (kind.current = e.pointerType)}
-      onPointerMove={onPointerMove}
-      onPointerLeave={(e) => e.pointerType !== 'touch' && close()}
     >
       {children}
-      {on && <div ref={lensRef} className="zoom-lens" aria-hidden="true" />}
+      {open && <Lightbox first={open.first} plate={open.plate} slides={slides} onClose={close} />}
     </div>
   )
 }

@@ -1,6 +1,5 @@
-/* Click-to-magnify (components/Zoomable.tsx). Wraps a paper figure's <img>, the
-   paper carousel's frame and the About gallery's frame. `overflow: hidden` so the
-   lens is cut at the figure's edge instead of hanging into the page margin. */
+/* Click-to-enlarge (components/Zoomable.tsx). Wraps a paper figure's <img>,
+   the paper carousel's frame and the About gallery's frame. */
 .zoomable {
     position: relative;
     overflow: hidden;
@@ -10,20 +9,155 @@
     cursor: zoom-in;
 }
 
-/* The lens sits centred under the pointer, so the pointer is hidden while it
-   is open: a magnifier cursor in the middle would cover the very spot being
-   magnified. Any click still closes it. Square-cornered on purpose — it is a
-   window onto the picture, not a card — and ringed in white with a shadow
-   rather than a border, which reads on both themes. */
-.zoomable-on img {
-    cursor: none;
+/* The popup. The backdrop is the PDF viewer's (.pdf-overlay) — the one overlay
+   look the site already has — and is dark in both themes, which is what lets a
+   white plate and a dark screenshot both stand off it. */
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.6);
+    /* Prefixed FIRST: with the unprefixed one first, the minifier treats the
+       prefixed line as an override and drops the unprefixed one, and Chrome
+       then draws no blur at all. */
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    cursor: zoom-out;
+    animation: lightbox-fade 0.2s ease;
+    /* The share of the screen the picture may take, each way. It fits inside
+       both, so a wide picture is held by the width and a tall one by the
+       height — and it is scaled UP to get there, which is the point. */
+    --lb-w: 75vw;
+    --lb-h: 75vh;
 }
 
-.zoom-lens {
+/* Sized from the picture's own ratio (set inline), so it is exactly the
+   picture: the X sits on ITS corner, not on a letterboxed box around it.
+   content-box, so a plate's padding goes around the ratio, not into it. */
+.lightbox-pic {
+    position: relative;
+    box-sizing: content-box;
+    width: min(var(--lb-w), calc(var(--lb-h) * var(--lb-ratio)));
+    aspect-ratio: var(--lb-ratio);
+    cursor: default;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+    animation: lightbox-grow 0.2s ease;
+}
+
+.lightbox-pic img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Same plate a figure carries on the page (.paper-figure img). */
+.lightbox-pic-plate {
+    background: #ffffff;
+    padding: 12px;
+    border-radius: 10px !important;
+}
+
+/* The popup's buttons: white chips with a black glyph in BOTH themes. The
+   backdrop is dark in both, so the page's inverted fill (black in the light
+   theme) would all but vanish on it. */
+.lightbox-btn {
     position: absolute;
-    z-index: 3;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px !important;
+    background-color: #ffffff;
+    color: #111111;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+.lightbox-btn:hover {
+    background-image: linear-gradient(rgba(0, 0, 0, 0.07), rgba(0, 0, 0, 0.07));
+}
+
+/* Above the picture's top-right corner rather than on it, so it never covers
+   part of what was opened. */
+.lightbox-close {
+    right: 0;
+    bottom: calc(100% + 12px);
+}
+
+/* Beside the picture, centred on it. A height-bound picture leaves wide side
+   margins and a width-bound one leaves 12.5vw — at least 64px past 512px —
+   which is room for 40px and the gap. */
+.lightbox-prev,
+.lightbox-next {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.lightbox-prev {
+    right: calc(100% + 16px);
+}
+
+.lightbox-next {
+    left: calc(100% + 16px);
+}
+
+.lightbox-count {
+    position: absolute;
+    top: calc(100% + 14px);
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.85);
     pointer-events: none;
-    background-color: var(--well-bg);
-    background-repeat: no-repeat;
-    box-shadow: 0 0 0 2px #ffffff, 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+@keyframes lightbox-fade {
+    from { opacity: 0; }
+}
+
+@keyframes lightbox-grow {
+    from { transform: scale(0.96); }
+}
+
+/* A phone's 75% is a small picture; it gets nearly the full width instead. */
+@media (max-width: 768px) {
+    .lightbox {
+        --lb-w: 92vw;
+    }
+
+    /* 4vw of margin has no room for a button, so the arrows drop below the
+       picture's two bottom corners, either side of the count. */
+    .lightbox-prev,
+    .lightbox-next {
+        top: calc(100% + 12px);
+        transform: none;
+    }
+
+    .lightbox-prev {
+        right: auto;
+        left: 0;
+    }
+
+    .lightbox-next {
+        left: auto;
+        right: 0;
+    }
+
+    .lightbox-count {
+        top: calc(100% + 24px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lightbox,
+    .lightbox-pic {
+        animation: none;
+    }
 }

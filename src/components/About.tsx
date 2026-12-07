@@ -164,7 +164,15 @@ function Gallery() {
 
   return (
     <div className="about-gallery" ref={rootRef} {...pauseProps}>
-      <Zoomable className="gallery-frame" resetKey={idx}>
+      <Zoomable
+        className="gallery-frame"
+        slides={images.map((src, i) => ({ src, alt: `Photo ${i + 1}` }))}
+        index={idx}
+        onOpen={takeOver}
+        // Through `slideTo`, like the arrows: it slides the frame to the photo
+        // the popup was left on, in the direction it lies.
+        onClose={(i) => void slideTo(i, i > idx ? 'right' : 'left')}
+      >
         {sliding && (
           <img
             key={`out-${outgoing}`}

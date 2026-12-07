@@ -70,7 +70,14 @@ function FigureCarousel({ figures, plain }: { figures: CarouselFigure[]; plain?:
       aria-roledescription="carousel"
       {...pauseProps}
     >
-      <Zoomable className="paper-carousel-frame" style={{ aspectRatio: String(1 / ratio) }} resetKey={idx}>
+      <Zoomable
+        className="paper-carousel-frame"
+        style={{ aspectRatio: String(1 / ratio) }}
+        slides={figures.map((f) => ({ src: f.src, srcLight: f.srcLight, alt: f.label ?? '' }))}
+        index={idx}
+        onOpen={takeOver}
+        onClose={setIdx}
+      >
         {figures.flatMap((f, i) => {
           /* Three states, not two: the active slide, the ones already
              passed (parked LEFT) and the ones still ahead (parked RIGHT).

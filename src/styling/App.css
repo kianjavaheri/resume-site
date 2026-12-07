@@ -544,8 +544,11 @@ a {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(10px);
+    /* Prefixed FIRST: with the unprefixed one first, the minifier treats the
+       prefixed line as an override and drops the unprefixed one, and Chrome
+       then draws no blur at all. */
     -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     z-index: 1000;
     display: flex;
     align-items: center;

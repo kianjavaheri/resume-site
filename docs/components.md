@@ -565,13 +565,12 @@ It was **re-compressed from 1.5MB to 391KB** at its native size (`sips -s format
 
 The frame is `aspect-ratio: 1 / 1`, `border-radius: 24px !important`, `overflow: hidden`. It was 4/3 — see above for why it is square. The radius went 75px (a shape nothing else on the site used) to 14px (matching `.sub-card`) to **24px** — Kian asked for about 10px more than the sub-card radius. Softer than the panels around it without going back to a shape of its own.
 
-### Click to magnify
+### Click to enlarge
 
-The gallery frame is a `<Zoomable>` (`components/Zoomable.tsx`, shared with the paper pages — behaviour and caveats are in *Click to magnify* in paper-pages.md). Two things are specific to here:
+The gallery frame is a `<Zoomable>` (`components/Zoomable.tsx`, shared with the paper pages — behaviour is in *Click to enlarge* in paper-pages.md). Specific to here:
 
-- **The photos are `cover`-cropped in a square frame**, so the lens maps to the *visible* window: it only opens over what you can see, and never magnifies a part the crop hides. That is why `Zoomable` reads `object-fit` and `object-position` instead of assuming `contain`.
-- **The frame caps the lens.** At 344px the frame allows about 310x217, not the 485x340 the paper pages get. Near an edge the lens is clipped by the frame's own `overflow: hidden` and `border-radius`.
-- **`resetKey={idx}`** closes the lens on a slide change, so it never sits over a photo that is sliding away. Hovering already pauses autoplay.
+- **The popup shows the whole photo**, not the square `cover` crop the frame shows, at the photo's own ratio.
+- **It passes `slides`/`index`**, so the popup has arrows across all three photos. On close it calls `slideTo` with the photo it was left on, so the frame slides there in the right direction through the same preload path the arrows use. Opening calls `takeOver`, stopping autoplay.
 
 ### Both slides animate, not just the incoming one
 The transition keeps **two** images mounted: `idx` (incoming) and `outgoing`. They animate in step — the old one exits a full frame width while the new one enters — and the frame's `overflow: hidden` clips both. `outgoing` is cleared in `onAnimationEnd` on the incoming image.
@@ -844,7 +843,7 @@ Used by `About.tsx` for the resume, which is now **the only PDF the site serves*
 
 - Exports **`withViewerParams(src)`**, which appends `#pagemode=none&navpanes=0` to request the PDF viewer's thumbnail/outline sidebar start collapsed. Support is browser-dependent; viewers that don't recognise it ignore the fragment. Applied to the iframe **and** to the mobile `window.open` calls so both paths behave the same.
 - Desktop opens the modal; **≤768px opens the PDF in a new tab instead** (About checks `window.innerWidth`).
-- Blurred backdrop, click-outside and Escape to close, body scroll locked, viewport meta pinned while open (iOS pinch-zoom fix).
+- Blurred backdrop (**`-webkit-backdrop-filter` must come BEFORE `backdrop-filter`**: the other way round the minifier drops the unprefixed one and Chrome shows no blur — fixed Dec 2026; the popup in `Zoomable.css` shares the backdrop and the ordering), click-outside and Escape to close, body scroll locked, viewport meta pinned while open (iOS pinch-zoom fix).
 - Close button: desktop `position: fixed` top-right 44px; mobile static in `.pdf-modal-bar`, 36px.
 
 **Do NOT add `react-pdf` / `pdfjs-dist` rendering.** `react-pdf` was once declared but never used, and has been uninstalled; the iframe is the intended approach.
