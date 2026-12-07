@@ -694,7 +694,7 @@ export const rerack: Paper = {
             },
             {
               term: 'Log',
-              detail: 'Check in and fill in sets as you go. Last time\u2019s numbers show in each set, so you know what to beat. Checking off a set starts a rest timer.',
+              detail: 'Start a workout and fill in sets as you go. Last time\u2019s numbers show in each set, so you know what to beat. Checking off a set starts a rest timer.',
             },
             {
               term: 'Track',
@@ -730,7 +730,7 @@ export const rerack: Paper = {
           type: 'list',
           items: [
             'React 19, TypeScript and Vite, with the domain logic (stats, progression, supersets, import parsing) kept in plain TypeScript, separate from the UI.',
-            'Firebase sign-in and Firestore sync that works offline, with a local IndexedDB mode when signed out.',
+            'Firebase sign-in (Apple or Google) and Firestore sync that works offline, or no account at all, with everything kept on the device in IndexedDB.',
             'Capacitor for the iPhone app, with Swift for the Live Activity, haptics and HealthKit.',
             'An installable PWA that opens with no signal.',
           ],
