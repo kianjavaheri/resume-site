@@ -632,17 +632,17 @@ export const rerack: Paper = {
       title: 'Overview',
       blocks: [
         {
-          // The landing page, 1996x1090, in both themes (`srcLight` is the
+          // The landing page, 3372x1878, in both themes (`srcLight` is the
           // light capture) — `plain`, no white plate. It opens the page, ahead
           // of the text, as the first thing a reader sees.
           type: 'figure',
-          src: '/images/rerack/landing.f3794821.webp',
-          srcLight: '/images/rerack/landing-light.b976e376.webp',
+          src: '/images/rerack/landing.7f1d6251.webp',
+          srcLight: '/images/rerack/landing-light.42d6a6ed.webp',
           caption: 'The Rerack landing page',
-          alt: 'The Rerack landing page: the headline \u201cThe workout log that remembers last time\u201d beside an iPhone showing the app\u2019s home screen with the week, the next workout and a six-month activity heatmap',
+          alt: 'The Rerack landing page: the headline \u201cThe workout log that remembers last time\u201d beside an iPhone showing the app\u2019s home screen with the week, the next workout and recent workouts',
           plain: true,
-          width: 1996,
-          height: 1090,
+          width: 3372,
+          height: 1878,
         },
         {
           type: 'p',
