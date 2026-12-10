@@ -624,7 +624,7 @@ export const rerack: Paper = {
     { label: 'Stack', value: 'React, TypeScript, Firebase, Capacitor, Swift' },
   ],
   actions: [
-    { label: 'View Web App', href: 'https://www.rerackapp.net/about' },
+    { label: 'View Web App', href: 'https://www.rerackapp.net' },
   ],
   sections: [
     {
