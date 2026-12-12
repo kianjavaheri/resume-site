@@ -1,34 +1,10 @@
 .home {
     background: var(--page-base);
     color: var(--textcolor);
-    /* Clears the floating pill (12px top + 56px tall) by the section gap. */
-    padding-top: 80px;
     min-height: 100vh;
-
-    /* The page's box, read by `.cards-wrapper`, `.nav` and `.home footer`.
-       See the note on .cards-wrapper in App.css for why there is a cap at all.
-       --page-gutter is the inset those three share; the nav's docked padding
-       is built from it too, so "the chrome expands, the contents don't move"
-       still holds above the cap. */
-    /* 1800, up from 1500. At 1500 a 2560px monitor left 530px of empty page
-       down each side, which read as the site sitting in a narrow strip. The
-       cap still exists and still does its job — see the note above: uncapped,
-       the gallery photo and the project thumbnails hold their apparent size
-       as you zoom out while the type shrinks. 1800 leaves 380px each side at
-       2560 and the layout still scales together.
-       Nothing else needs retuning: `.cards-wrapper`, `.nav` and `.home footer`
-       all read this token, and the docked bar's padding is a max() against it,
-       so the bar's contents stay put above the cap by construction. */
-    --page-max: 1800px;
-    --page-gutter: 36px;
-    /* The stack's vertical gap. A token because `.about-section` sizes itself
-       to land the fold on HALF of it — see the note there. Two literals would
-       drift the moment the rhythm changed. */
-    --card-gap: 12px;
 }
 
-@media (max-width: 768px) {
-    .home {
-        --page-gutter: 16px;
-    }
+.home-main {
+    display: flex;
+    flex-direction: column;
 }

@@ -1,145 +1,66 @@
-/* One role per card: a 200px meta column beside the content. This USED to be
-   paired with the Projects rows, which carried the same 200px/1fr grid so the
-   two sections lined up down the page — Projects is a grid of thumbnail cards
-   now and no longer has a left column, so the pairing is gone and this width
-   is free to change on Experience's own terms. Collapse/expand: see
-   useClampedExpand and .expandable-card in App.css. */
-.experience-item {
-    display: grid;
-    grid-template-columns: 200px 1fr;
-    column-gap: 40px;
-}
-
-/* Two rows: the tile and the company name side by side, then the date chip
-   underneath on the column's full width.
-
-   Putting the tile beside the name instead of above it gave the meta column
-   back its 60px of height: the Sandia card used to run 14px taller than its
-   own content because the tile and a two-line company name together outgrew
-   the role text. All three cards are content-driven. */
-.exp-meta {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-}
-
-.exp-meta-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    /* Without this the flex item refuses to shrink below its longest word and
-       the company name pushes the tile out of the column. */
-    min-width: 0;
-}
-
-/* 500, with `.exp-role` and `.project-title`. It was 600 to match
-   `.edu-institution`, the name at the head of Education's meta column, which
-   does the same job and is still 1rem/600 — so that pairing no longer holds,
-   deliberately: the Experience card carries a name AND a role stacked, and two
-   600 lines in a 185px column read as two headings competing rather than as a
-   hierarchy. Color still separates them from the location and dates, which
-   are 400 `--muted`. */
-.exp-company {
-    font-size: 0.95rem;
-    font-weight: 500;
-    line-height: 1.3;
-}
-
-/* An OUTLINED PILL, and every attribute here is the inverse of `.tag` on
-   purpose. It first shipped as a copy of the tag treatment — same --well-bg
-   fill, same boxy 6px, same 0.7rem/500 — which made the date and the tech
-   chips look like two instances of one component that happened to sit at
-   opposite corners of the card. The calendar glyph alone wasn't enough to
-   separate them.
-
-   So: no fill against the tags' filled --well-bg, a hairline rim against their
-   none, and a full 999px pill against their boxy 6px. Three attributes differ
-   at once, which is what makes the two families read as deliberately distinct
-   rather than as an inconsistency. Don't half-revert one of them.
-
-   The rim is --card-border, the site's internal-divider token. That is a mild
-   extension of "no card borders" — the rule governs cards, which carry shadows
-   instead, and this is a chip. The text stays at full --textcolor: a quiet
-   container around confident type, not a muted caption.
-
-   Tabular figures line the three cards' dates up with each other down the
-   column. The calendar glyph is inline SVG on currentColor (CalendarIcon.tsx),
-   sized in em so it scales with the label rather than being pinned in px.
-
-   It sits on its own row for a reason. Beside the tile it had 132px on desktop
-   and 102px in the 769-1024px band, against the 117px "May 2023 – Aug 2024"
-   needs, so that string wrapped to two lines at every tablet width. On its own
-   row it has the whole 200px (170px at the breakpoint) and never wraps. */
-.exp-date {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.7rem;
-    font-weight: 500;
-    line-height: 1;
-    /* The `*` reset sets `border: 0` with no !important, so a class rule wins.
-       border-radius is the one that needs it. */
-    padding: 6px 12px;
-    border: 1px solid var(--card-border);
-    border-radius: 999px !important;
-    background: none;
+/* Shared Swiss editorial section band */
+.editorial-section {
+    width: 100%;
+    background: var(--page-base);
     color: var(--textcolor);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+    padding: clamp(56px, 6.5vw, 96px) 0;
+    border-top: 1px solid var(--rule);
+    scroll-margin-top: var(--header-height);
 }
 
-/* A small rounded tile at the head of the meta column, left of the company
-   name. Always visible.
+.editorial-section-header {
+    margin-bottom: clamp(28px, 3.5vw, 44px);
+}
 
-   This replaced a half-column logo that was revealed only on expand, because
-   at full size it set the collapsed card's height on its own (~250px against
-   ~150px of content). Shrinking that same bare logo to 56px was tried and read
-   as an awkward middle size — but the fix was the treatment, not the size: a
-   bare mark floating in the column has no business being there, while a mark
-   on a tile is an icon and reads as deliberate at 48px.
+.editorial-section-title {
+    font-size: clamp(1.9rem, 3.4vw, 2.75rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--textcolor);
+}
 
-   60px is the ceiling, and the constraint is the company name beside it, not
-   the tile. At the 1024px breakpoint the column is 170px, so the name gets
-   170 - 60 - 12 = 98px against "Laboratories" at 93.4px — 4.6px of headroom.
-   64px would leave 0.6px, which one font fallback erases. Measure that word
-   before growing it again.
+/* Hairline-ruled editorial experience directory */
+.exp-list {
+    border-top: 1px solid var(--rule);
+}
 
-   --well-bg rather than a fixed white or dark fill. Two reasons: it is the
-   site's step-down convention (see "Nesting goes DOWN"), and its lightness in
-   each theme is within a point or two of the sub-card the logos already sat
-   on, so neither mark changes appearance. That matters here — the Sandia glyph
-   carries black elements and the ASU seal carries white ones, so a fixed fill
-   would make one of them lose parts in one of the themes. */
+.exp-row {
+    display: grid;
+    grid-template-columns: clamp(230px, 26vw, 320px) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 64px);
+    padding: clamp(24px, 2.8vw, 34px) 20px;
+    margin: 0 -20px;
+    border-bottom: 1px solid var(--rule);
+    border-radius: 6px !important;
+    transition: background-image 0.15s ease;
+}
+
+.exp-row-expandable {
+    cursor: pointer;
+}
+
+.exp-row-expandable:hover {
+    background-image: linear-gradient(var(--hover-tint), var(--hover-tint));
+}
+
+.exp-org {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
 .exp-logo {
-    width: 60px;
-    height: 60px;
-    flex-shrink: 0;
+    width: 58px;
+    height: 58px;
+    border-radius: 8px !important;
+    background: var(--surface-subtle);
+    border: 1px solid var(--rule);
     display: flex;
     align-items: center;
     justify-content: center;
-    /* 6px on 60px is a 10% inset — an app-icon proportion, and where the marks
-       actually read. The old 9px on 56px was a 16% inset that left a 38px mark
-       in a 56px tile, which looked stranded, worst on the circular ASU seal
-       (a contained circle wastes its corners and reads smaller still than a
-       square glyph at the same box). The mark is now 48px: 26% bigger.
-       Radius still scales with the tile at 0.25 — keep 60/15 in step. */
-    padding: 4.5px;
-    /* The ring: 1.5px, taken out of the padding (6 -> 4.5) so the mark stays
-       48px. --logo-ring is the page's opposite in each theme. */
-    border: 1.5px solid var(--logo-ring);
-    border-radius: 15px !important;
-    background: var(--well-bg);
-    box-shadow: var(--well-shadow);
-}
-
-/* The tile's stand-in when a company has no logo on file: its initial, in the
-   body face, at the weight the card's own company line uses. */
-.exp-logo-mono {
-    font-size: 1.6rem;
-    font-weight: 500;
-    line-height: 1;
-    color: var(--textcolor);
+    padding: 7px;
+    flex-shrink: 0;
 }
 
 .exp-org-logo {
@@ -149,62 +70,106 @@
     display: block;
 }
 
-.exp-content {
+.exp-logo-mono {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--textcolor);
+}
+
+.exp-org-text {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 4px;
+    min-width: 0;
 }
 
-/* Same 0.95rem/500 as `.exp-company` above it, and the same weight as
-   `.project-title`: it's the primary line of the card in both sections. That's
-   a type-scale decision and still stands — unlike the old column pairing, it
-   doesn't depend on the two sections sharing a layout. */
-.exp-role {
-    font-size: 0.95rem;
+.exp-company {
+    font-size: 0.98rem;
     font-weight: 500;
-    line-height: 1.35;
+    line-height: 1.3;
+    color: var(--textcolor);
 }
 
-/* Inside the clamp. The first child is what the collapsed preview counts
-   lines of — the description, or the first TA row on the TA card. */
+.exp-date {
+    font-size: 0.84rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+
+.exp-row-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.exp-role-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.exp-role {
+    font-size: 1.06rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    color: var(--textcolor);
+}
+
+.exp-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 4px !important;
+    background: var(--surface-subtle);
+    color: var(--textcolor);
+    font-size: 0.78rem;
+    font-weight: 400;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease;
+}
+
+.exp-toggle-btn:hover {
+    background: var(--surface-subtle-hover);
+}
+
+.exp-toggle-glyph {
+    font-size: 0.95rem;
+    line-height: 1;
+}
+
 .exp-details {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
+    max-width: 72ch;
 }
 
 .exp-desc {
-    font-size: 0.875rem;
-    font-weight: 400;
-    line-height: 1.7;
-    color: var(--muted);
+    font-size: 0.94rem;
+    line-height: 1.62;
+    color: var(--muted-strong);
 }
 
 .exp-bullets {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding-left: 0;
-    list-style: none;
+    padding-left: 18px;
 }
 
 .exp-bullets li {
-    font-size: 0.85rem;
-    font-weight: 400;
-    line-height: 1.65;
-    color: var(--muted);
-    padding-left: 18px;
-    position: relative;
+    list-style: disc;
+    font-size: 0.9rem;
+    line-height: 1.58;
+    color: var(--muted-strong);
 }
 
-.exp-bullets li::before {
-    content: '•';
-    position: absolute;
-    left: 0;
-    color: var(--muted);
-}
-
-/* ── Teaching Assistant sub-rows ─────────────── */
 .exp-ta-rows {
     display: flex;
     flex-direction: column;
@@ -215,53 +180,37 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding-top: 14px;
-    border-top: 1px solid var(--card-border) !important;
 }
 
-.exp-ta-row:first-child {
-    padding-top: 0;
-    border-top: none !important;
-}
-
-/* 500, with the card's own name and role. These are the TA card's collapsed
-   preview — CSE 310 is deliberately first — so they are the first thing read,
-   but they sit below a 0.95rem role and shouldn't compete with it. */
 .exp-ta-course {
-    font-size: 0.8rem;
+    font-size: 0.94rem;
     font-weight: 500;
+    color: var(--textcolor);
 }
 
 .exp-ta-prof {
-    font-size: 0.75rem;
-    font-weight: 400;
+    font-size: 0.84rem;
     color: var(--muted);
+    margin-bottom: 4px;
 }
 
-/* ── Responsive ───────────────────────────────── */
-@media (max-width: 1024px) {
-    /* 185px, up from 170. Both of this column's measured budgets had run out
-       under Google Sans Flex, which is a wider face than Inter:
+.exp-tags-wrap {
+    margin-top: 6px;
+}
 
-         - the date chip went 155px -> 173.2px and no longer fit the column at
-           all, overhanging it by 3.2px into the 28px gutter;
-         - "Laboratories", the longest unbreakable word in `.exp-company`, went
-           92.1px -> 95.8px against the 98px the name gets here (170 - 60 tile
-           - 12 gap), leaving 2.2px.
-
-       The old reason this couldn't grow — that the Projects rows carried the
-       same grid and had to line up — went away when Projects became a
-       thumbnail grid. At 185 the name gets 113px (17.2px of headroom) and the
-       chip 11.8px, which is margin a future face can survive. */
-    .experience-item {
-        grid-template-columns: 185px 1fr;
-        column-gap: 28px;
+@media (max-width: 900px) {
+    .exp-row {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        margin: 0 -12px;
+        padding: 24px 12px;
     }
 }
 
-@media (max-width: 768px) {
-    .experience-item {
-        grid-template-columns: 1fr;
-        row-gap: 12px;
+@media (max-width: 600px) {
+    .exp-role-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
     }
 }

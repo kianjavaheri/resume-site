@@ -22,7 +22,7 @@
        sub-card, where a dent reads as depth, and these sit on the bare page,
        where it would read as a hole. A signpost, not a button. */
     color: var(--muted);
-    border-radius: 8px !important;
+    border-radius: 4px !important;
     /* Above the article, below the sticky top bar and the palette. */
     z-index: 5;
     transition:
@@ -83,7 +83,7 @@ a.project-nav:visited:hover {
  * and the command palette, so nothing becomes unreachable — but there is also
  * no prev/next on a laptop, which is the real cost of a viewport-edge control
  * on a page this wide. */
-@media (max-width: 1399px) {
+@media (max-width: 2059px) {
     .project-nav {
         display: none;
     }

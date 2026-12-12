@@ -1,41 +1,31 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import ScrollButton from '../components/Scroll'
 import ArrowOut from '../components/ArrowOut'
-import ArrowBack from '../components/ArrowBack'
-import SearchIcon from '../components/SearchIcon'
+import LinkIcon from '../components/LinkIcon'
 import HeadingAnchor from '../components/HeadingAnchor'
 import NotFound from './NotFound'
-import { openPalette, shortcutLabel } from '../components/openPalette'
-import { hasAppHistory, useScrollRestore } from '../components/useScrollRestore'
+import { useScrollRestore } from '../components/useScrollRestore'
 import { useReadingProgress } from '../components/useReadingProgress'
 import { useTheme } from '../components/useTheme'
 import SurveyExplorer from '../components/SurveyExplorer'
-import FigureCarousel from '../components/FigureCarousel'
 import FigureChart from '../components/FigureChart'
 import GitHubActivity from '../components/GitHubActivity'
 import CurseForgeDownloads from '../components/CurseForgeDownloads'
 import ProjectNav from '../components/ProjectNav'
+import PdfModal, { withViewerParams } from '../components/PdfModal'
 import { figureCarousels, papers } from '../content/papers'
 import type { Block, PaperTable } from '../content/papers'
 import { linkableIds, renderedSections } from '../content/paper-view'
 import { paperTables } from '../content/tables'
 import { paperCharts } from '../content/charts'
 import { paperIntros } from '../content/intros'
+import { works } from '../content/projects'
 import Zoomable from '../components/Zoomable'
 import './../styling/pages/Paper.css'
 
-// Columns of figures read better flush right, where the decimal points line
-// up; text columns stay left. Detected rather than declared per table, so a
-// new table doesn't need an alignment array maintained alongside it.
-//
-// "Quantity" rather than "number", because these tables write amounts as
-// `$115.6 billion` and `~3.19%` — approximate, prefixed and suffixed. Matching
-// bare digits only would leave those columns ragged left while `1.95%` beside
-// them went right. What must NOT match is the Data Dictionary's prose, so the
-// pattern still requires a digit up front: `% of U.S. GDP` and `Index Level`
-// stay text.
 const QUANTITY = /^[~≈]?\$?[+\-\u2212]?\d[\d.,]*%?(\s+(billion|million|trillion))?$/i
 
 function isQuantityColumn(rows: string[][], col: number) {
@@ -44,14 +34,10 @@ function isQuantityColumn(rows: string[][], col: number) {
 }
 
 function PaperTableBlock({ table }: { table: PaperTable }) {
-  // Column 0 is always the row label, even when it's all years — aligning the
-  // header right while the <th> body cells stay left would just look broken.
   const numeric = table.columns.map((_, c) => c > 0 && isQuantityColumn(table.rows, c))
 
   return (
     <div className="paper-table-block">
-      {/* The horizontal scroll lives on its own element so the table keeps its
-          natural column widths instead of being squeezed on a phone. */}
       <div className="paper-table-scroll" tabIndex={0} role="group" aria-label={table.title}>
         <table className="paper-table">
           {table.title ? <caption className="paper-table-title">{table.title}</caption> : null}
@@ -80,106 +66,32 @@ function PaperTableBlock({ table }: { table: PaperTable }) {
         </table>
       </div>
       {table.notes?.length ? (
-        <div className="paper-table-notes">{table.notes.map(renderBlock)}</div>
+        <div className="paper-table-notes">{table.notes.map(renderTextBlock)}</div>
       ) : null}
     </div>
   )
 }
 
-// A run of consecutive figures in a carousel section becomes one `carousel`
-// block — the same block a hand-written page writes inline, so both paths land
-// in one renderer. Only a run of two or more is worth the controls; a lone
-// figure in the same section still renders as a figure.
-function groupFigures(blocks: Block[], labels: Record<string, string>): Block[] {
-  const out: Block[] = []
-  // Only the carousels this pass built may be appended to. A `carousel` block
-  // written by hand arrives from the content module itself, and pushing a
-  // figure into its array would mutate that module in place — which now
-  // persists, because renderedSections() memoises what it returns.
-  const made = new Set<Block>()
-  for (const b of blocks) {
-    const last = out[out.length - 1]
-    if (b.type === 'figure' && last) {
-      if (last.type === 'carousel' && made.has(last)) {
-        last.figures.push({ ...b, label: labels[b.src] })
-        continue
-      }
-      if (last.type === 'figure') {
-        out.pop()
-        const carousel: Block = {
-          type: 'carousel',
-          figures: [
-            { ...last, label: labels[last.src] },
-            { ...b, label: labels[b.src] },
-          ],
-        }
-        made.add(carousel)
-        out.push(carousel)
-        continue
-      }
-    }
-    out.push(b)
-  }
-  return out
-}
-
-function renderBlock(b: Block, i: number) {
+function renderTextBlock(b: Block, i: number) {
   if (b.type === 'figure') {
-    // Tables and charts that have been rebuilt from their data render from it;
-    // the image each replaces stays on disk and stays referenced by the
-    // generated content, it just isn't what gets drawn.
+    // Rebuilt HTML tables stay inline in the reading text
     const table = paperTables[b.src]
     if (table) return <PaperTableBlock key={i} table={table} />
-
-    const chart = paperCharts[b.src]
-    if (chart) return <FigureChart key={i} chart={chart} caption={b.caption} />
-
-    return (
-      <figure key={i} className={`paper-figure${b.plain ? ' paper-figure-plain' : ''}`}>
-        <Zoomable>
-          <img
-            src={b.src}
-            alt={b.alt ?? b.caption ?? ''}
-            width={b.width}
-            height={b.height}
-            loading="lazy"
-            className={b.srcLight ? 'paper-img-dark' : undefined}
-          />
-          {b.srcLight ? (
-            <img
-              src={b.srcLight}
-              alt={b.alt ?? b.caption ?? ''}
-              width={b.width}
-              height={b.height}
-              loading="lazy"
-              className="paper-img-light"
-            />
-          ) : null}
-        </Zoomable>
-        {b.caption ? <figcaption>{b.caption}</figcaption> : null}
-      </figure>
-    )
+    // Pictures and charts live in the unpacked visual stream on the left
+    return null
   }
-  // A hand-written page's table. The generated papers reach the same renderer
-  // by src lookup above; this is the direct route in.
+  if (b.type === 'carousel' || b.type === 'downloads') {
+    // Unpacked into the visual stream on the left
+    return null
+  }
   if (b.type === 'table') {
     return <PaperTableBlock key={i} table={b.table} />
   }
-  // Carries no data — the numbers are fetched in the browser, because they
-  // change after the build and must not be baked into the bundle.
   if (b.type === 'activity') {
     return <GitHubActivity key={i} />
   }
-  if (b.type === 'downloads') {
-    return <CurseForgeDownloads key={i} projectId={b.projectId} href={b.href} />
-  }
-  if (b.type === 'carousel') {
-    return <FigureCarousel key={i} figures={b.figures} plain={b.plain} />
-  }
   if (b.type === 'list') {
     const items = b.items.map((item, j) => <li key={j}>{item}</li>)
-    // An <ol> for steps whose order is the point. The global reset clears
-    // list-style, so .paper-list restates it for both element types.
     return b.ordered ? (
       <ol key={i} className="paper-list paper-list-ordered">{items}</ol>
     ) : (
@@ -193,8 +105,6 @@ function renderBlock(b: Block, i: number) {
           <React.Fragment key={j}>
             <dt>
               {item.href ? (
-                // NOT .paper-link: that is the header's 0.7rem uppercase
-                // micro-label, and these terms are sentences.
                 <a href={item.href} target="_blank" rel="noopener noreferrer" className="paper-deflist-link">
                   {item.term}<ArrowOut />
                 </a>
@@ -209,9 +119,6 @@ function renderBlock(b: Block, i: number) {
     )
   }
   if (b.type === 'h3') {
-    // `id` is injected by renderedSections(), so a subheading can be linked to
-    // and appear in the search index. A hand-written page that hasn't been
-    // through that layer simply renders without one.
     return (
       <h3 key={i} id={b.id} className="paper-subheading">
         {b.text}
@@ -225,6 +132,67 @@ function renderBlock(b: Block, i: number) {
   return <p key={i} className="paper-para">{b.text}</p>
 }
 
+interface GalleryItem {
+  key: string
+  kind: 'image' | 'chart' | 'explorer' | 'downloads' | 'table'
+  src?: string
+  srcLight?: string
+  alt?: string
+  caption?: string
+  plain?: boolean
+  width?: number
+  height?: number
+  chartKey?: string
+  explorerHeading?: string
+  projectId?: number
+  href?: string
+  table?: PaperTable
+}
+
+// Curated high-craft editorial graphics for the Barrett Honors Thesis
+const THESIS_EDITORIAL_VISUALS: GalleryItem[] = [
+  {
+    key: 'thesis-cover',
+    kind: 'image',
+    src: '/images/projects/thesis-survey.65e848f6.webp',
+    alt: 'Editorial summary of the Barrett Honors Thesis trade policy survey findings (N = 84)',
+    caption: 'Headline survey findings: tariff incidence, pass-through, trade sentiment, and EV tariff awareness',
+    plain: true,
+    width: 1600,
+    height: 900,
+  },
+  {
+    key: 'thesis-gap',
+    kind: 'image',
+    src: '/images/thesis/perception-gap.d9824d9b.webp',
+    alt: 'Economic literacy breakdown comparing respondents with and without economics coursework across Q7, Q8, Q11, and Q9',
+    caption: 'Economic literacy breakdown by economics coursework background (Q7, Q8, Q11, Q9)',
+    plain: true,
+    width: 1400,
+    height: 880,
+  },
+  {
+    key: 'thesis-attitudes',
+    kind: 'image',
+    src: '/images/thesis/attitudes-cost.085f9ef7.webp',
+    alt: 'Public sentiment stacked bar breakdown across everyday costs, international trade, trade deficits, and tariff job protection',
+    caption: 'Perceived everyday costs, trade attitudes, deficit views, and tariff effectiveness (Q10, Q12–Q14)',
+    plain: true,
+    width: 1400,
+    height: 880,
+  },
+  {
+    key: 'thesis-nlp',
+    kind: 'image',
+    src: '/images/thesis/nlp-drivers.3333f91d.webp',
+    alt: 'NLP classification of open-ended trade policy opinion drivers across full sample and demographic subgroups',
+    caption: 'NLP classification of open-ended trade policy opinion drivers (Q16)',
+    plain: true,
+    width: 1400,
+    height: 880,
+  },
+]
+
 function decodeHash(hash: string): string {
   const raw = hash ? hash.slice(1) : ''
   try {
@@ -237,70 +205,44 @@ function decodeHash(hash: string): string {
 function Paper() {
   const { slug } = useParams()
   const paper = slug ? papers[slug] : undefined
+  const work = useMemo(
+    () => (slug ? works.find((w) => w.to === `/projects/${slug}`) : undefined),
+    [slug]
+  )
   const { theme, switchTheme, isChecked } = useTheme()
-  const navigate = useNavigate()
   const location = useLocation()
   useScrollRestore()
   const progressRef = useReadingProgress()
-  const [activeId, setActiveId] = useState('')
-  // The survey cut, the tables' absorbed paragraphs and the subheading ids all
-  // live in paper-view.ts now, because the search index has to see exactly what
-  // this page renders — see the note at the top of that file.
-  const sections = slug ? renderedSections(slug) : []
-  // Carousels on a GENERATED paper, folded together at render time. A
-  // hand-written page writes a `carousel` block instead and isn't listed here.
-  const carousels = slug ? figureCarousels[slug] : undefined
-  const carouselSections = new Set(carousels?.sections ?? [])
-  const figureLabels = carousels?.labels ?? {}
+  const [pdfModalSrc, setPdfModalSrc] = useState<string | null>(null)
 
-  // A deep link from the command palette, or a heading link someone was sent.
-  // decodeURIComponent throws on a stray `%` — a mistyped or truncated pasted
-  // link is enough — and an exception here would blank the whole page.
-  //
-  // It has to be one of OUR ids, not just any fragment: an unrecognised one is
-  // not the reader asking for a section, so it must not open a gated paper.
+  const sections = slug ? renderedSections(slug) : []
+  const figureLabels = (slug ? figureCarousels[slug]?.labels : undefined) ?? {}
+
   const rawHash = decodeHash(location.hash)
   const targetHash = slug && rawHash && linkableIds(slug).has(rawHash) ? rawHash : ''
 
-  // An intro is either an ABSTRACT, which stands in for the document and puts
-  // the rest of the page behind a button, or an OVERVIEW, which is just a lede
-  // and hides nothing — `gated` is what decides. A page with no intro renders
-  // in full on arrival, as they all did before this existed.
-  //
-  // The gate is one-way on purpose: once you've asked for the paper, collapsing
-  // it back out from under you is not something a reader wants.
   const intro = slug ? paperIntros[slug] : undefined
-  // Arriving AT a section opens the gate. Someone following a link to
-  // "Results" asked for the paper by asking for a part of it, and a button
-  // standing between them and a section they can already name would be
-  // ceremony. The initialiser matters as much as the effect: the sections have
-  // to be in the DOM in the first commit, or the layout effect below has
-  // nothing to scroll to.
-  const [expanded, setExpanded] = useState(() => !!targetHash)
+  const isTextOnlyPage = slug === 'colophon'
+
+  // Opening a deep link (#results, #accuracy, etc.) automatically opens the full write-up
+  const [aboutOpen, setAboutOpen] = useState(() => Boolean(targetHash))
+  const [expanded, setExpanded] = useState(() => Boolean(targetHash))
   const showFull = !intro?.gated || expanded
 
-  // Scrolling on navigation belongs to useScrollRestore — this only resets the
-  // gate, so a second paper doesn't open already expanded.
   useEffect(() => {
-    setExpanded(!!targetHash)
+    setAboutOpen(Boolean(targetHash))
+    setExpanded(Boolean(targetHash))
   }, [slug, targetHash])
 
-  // Land on the linked heading. A layout effect, declared after
-  // useScrollRestore, for the reason that hook documents: it scrolls a new
-  // history entry to the top in a layout effect of its own, and effects run in
-  // the order their hooks were called. Both happen before paint, so the top is
-  // never shown on the way past.
   useLayoutEffect(() => {
     if (!targetHash) return
-    const jump = () => document.getElementById(targetHash)?.scrollIntoView()
+    const jump = () => document.getElementById(targetHash)?.scrollIntoView({ block: 'start' })
     jump()
-    // Re-applied once the web font lands, which changes line counts and so the
-    // target's position — the same trap useScrollRestore documents.
     let cancelled = false
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
     fonts?.ready.then(() => { if (!cancelled) jump() })
     return () => { cancelled = true }
-  }, [location.key, targetHash, showFull])
+  }, [location.key, targetHash, aboutOpen, showFull])
 
   useEffect(() => {
     if (!paper) return
@@ -308,60 +250,164 @@ function Paper() {
     return () => { document.title = 'Kian Javaheri' }
   }, [paper])
 
-  // Highlights the section you're reading. Deterministic on purpose: the
-  // active one is the last heading scrolled past. An IntersectionObserver
-  // watching a band near the top of the viewport left nothing highlighted
-  // whenever a jump landed between two headings.
-  //
-  // The probe line slides down as the page runs out of scroll. At 120px flat,
-  // any section whose heading can never reach that line — the last few on a
-  // page that ends in short sections, like the capstone poster — never lit up
-  // at all: the page hit its scroll limit first, stranding the highlight three
-  // or four sections early. `remaining` is how much scrolling is left, so at
-  // the bottom the probe is the whole viewport (the last visible heading wins)
-  // and it eases back to 120px as soon as there's room to scroll again.
-  useEffect(() => {
-    if (!paper) return
-    const ids = [
-      ...(intro ? ['intro'] : []),
-      ...(showFull ? sections.map((s) => s.id) : []),
-      ...(showFull && paper.references?.length ? ['references'] : []),
-    ]
-    const update = () => {
-      const doc = document.documentElement
-      const remaining = doc.scrollHeight - (window.scrollY + window.innerHeight)
-      const probe = Math.min(
-        window.innerHeight,
-        120 + Math.max(0, window.innerHeight - 120 - Math.max(0, remaining))
-      )
-      let current = ids[0] ?? ''
-      for (const id of ids) {
-        const el = document.getElementById(id)
-        if (el && el.getBoundingClientRect().top <= probe) current = id
-      }
-      setActiveId(current)
-    }
-    update()
-    window.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', update)
-    return () => {
-      window.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
-    }
-    // `showFull` is a dependency because expanding adds every heading to the
-    // page at once: without a re-run the probe keeps measuring the old id list
-    // until the next scroll event.
-  }, [paper, intro, showFull])
+  // Build the unpacked top-to-bottom visual gallery for the project
+  const galleryItems = useMemo<GalleryItem[]>(() => {
+    if (!paper || !slug || isTextOnlyPage) return []
+    const items: GalleryItem[] = []
+    const seen = new Set<string>()
 
-  const jumpTo = (id: string) => (e: React.MouseEvent) => {
-    e.preventDefault()
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
-    setActiveId(id)
-  }
+    const pushImage = (item: Omit<GalleryItem, 'kind'>) => {
+      if (!item.src || seen.has(item.src)) return
+      seen.add(item.src)
+      items.push({ ...item, kind: 'image' })
+    }
+
+    if (slug === 'thesis') {
+      // Lead with the 4 custom high-craft Swiss editorial survey graphics
+      for (const v of THESIS_EDITORIAL_VISUALS) {
+        items.push(v)
+        if (v.src) seen.add(v.src)
+      }
+      // Followed by the interactive inline SVG charts and interactive SurveyExplorer
+      for (const s of sections) {
+        for (const b of s.blocks) {
+          if (b.type === 'figure' && paperCharts[b.src] && !seen.has(b.src)) {
+            seen.add(b.src)
+            items.push({
+              key: `chart-${b.src}`,
+              kind: 'chart',
+              chartKey: b.src,
+              caption: b.caption,
+            })
+          }
+        }
+        if (s.explorerHeading) {
+          items.push({
+            key: `explorer-${s.id}`,
+            kind: 'explorer',
+            explorerHeading: s.explorerHeading,
+          })
+        }
+      }
+      return items
+    }
+
+    // Lead with the hero cover / intro figure when not already first in sections
+    const leadSrc = work?.heroSrc ?? intro?.figure?.src ?? work?.image.src
+    const leadSrcLight = work?.heroSrc ? work.heroSrcLight : work?.image.srcLight
+    const leadAlt = intro?.figure?.alt ?? work?.image.alt ?? paper.title
+    const leadPlain =
+      slug === 'rerack' ||
+      slug === 'basic-income' ||
+      slug === 'material-boxes' ||
+      slug === 'rental-prices' ||
+      slug === 'cs-capstone'
+
+    if (leadSrc && slug !== 'material-boxes' && slug !== 'rental-prices') {
+      pushImage({
+        key: `lead-${leadSrc}`,
+        src: leadSrc,
+        srcLight: leadSrcLight,
+        alt: leadAlt,
+        caption:
+          slug === 'cs-capstone'
+            ? 'Create Shipment flow — validated addresses, package specifications, and carrier selection ready to fetch rates'
+            : undefined,
+        plain: leadPlain,
+        width: slug === 'cs-capstone' ? work?.image.width : undefined,
+        height: slug === 'cs-capstone' ? work?.image.height : undefined,
+      })
+    }
+
+    if (slug === 'cs-capstone') {
+      pushImage({
+        key: 'capstone-empty-form',
+        src: '/images/cs-capstone/create-shipment-form.882602de.webp',
+        alt: 'Initial Create Shipment form showing Ship From, Ship To, Package Details, Advanced Shipping Options, carrier selection for UPS, FedEx, and USPS, and the Rates panel',
+        caption: 'Initial Create Shipment layout with multi-carrier comparison (UPS, FedEx, USPS)',
+        plain: true,
+        width: 2000,
+        height: 1155,
+      })
+    }
+
+    // Unpack every visual block (figures, carousels, charts, downloads) top-to-bottom
+    for (const s of sections) {
+      for (const b of s.blocks) {
+        if (b.type === 'downloads') {
+          items.push({
+            key: `dl-${b.projectId}`,
+            kind: 'downloads',
+            projectId: b.projectId,
+            href: b.href,
+          })
+        } else if (b.type === 'figure') {
+          if (paperTables[b.src]) continue
+          if (paperCharts[b.src]) {
+            if (!seen.has(b.src)) {
+              seen.add(b.src)
+              items.push({
+                key: `chart-${b.src}`,
+                kind: 'chart',
+                chartKey: b.src,
+                caption: b.caption,
+              })
+            }
+            continue
+          }
+          pushImage({
+            key: `fig-${b.src}`,
+            src: b.src,
+            srcLight: b.srcLight,
+            alt: b.alt ?? b.caption ?? '',
+            caption: figureLabels[b.src] ?? b.caption,
+            plain: b.plain,
+            width: b.width,
+            height: b.height,
+          })
+        } else if (b.type === 'carousel') {
+          for (const fig of b.figures) {
+            pushImage({
+              key: `car-${fig.src}`,
+              src: fig.src,
+              srcLight: fig.srcLight,
+              alt: fig.label ?? '',
+              caption: fig.label,
+              plain: b.plain,
+              width: fig.width,
+              height: fig.height,
+            })
+          }
+        }
+      }
+      if (s.explorerHeading) {
+        items.push({
+          key: `explorer-${s.id}`,
+          kind: 'explorer',
+          explorerHeading: s.explorerHeading,
+        })
+      }
+    }
+
+    // For single-image modeling projects like rental-prices, include its key summary tables in the visual stream
+    if (slug === 'rental-prices') {
+      for (const s of sections) {
+        for (const b of s.blocks) {
+          if (b.type === 'table' && b.table.columns[0] === 'Model') {
+            items.push({
+              key: `tbl-${s.id}`,
+              kind: 'table',
+              table: b.table,
+            })
+          }
+        }
+      }
+    }
+
+    return items
+  }, [paper, slug, isTextOnlyPage, work, intro, sections, figureLabels])
 
   if (!paper) {
-    // The same page the catch-all route renders, so a bad slug and a bad
-    // address are the same dead end with the same way out of it.
     return (
       <NotFound
         eyebrow="404"
@@ -371,198 +417,459 @@ function Paper() {
     )
   }
 
+  // Merge all homepage card links + page-level actions (deduplicated by href)
+  // so every link available on the homepage is immediately clickable at the top
+  // of the project page too.
+  const projectLinks: Array<{ label: string; href: string; icon?: string; isPdf?: boolean }> = []
+  const seenHrefs = new Set<string>()
+  for (const l of work?.links ?? []) {
+    if (seenHrefs.has(l.href)) continue
+    seenHrefs.add(l.href)
+    projectLinks.push({ label: l.label, href: l.href, icon: l.icon, isPdf: l.icon === 'pdf' })
+  }
+  for (const a of paper.actions) {
+    const href = a.pdfSrc ?? a.href
+    if (!href || seenHrefs.has(href)) continue
+    seenHrefs.add(href)
+    const icon = a.pdfSrc
+      ? 'pdf'
+      : href.includes('github.com')
+        ? 'github'
+        : href.includes('curseforge.com')
+          ? 'curseforge'
+          : href.includes('lib.asu.edu')
+            ? 'library'
+            : undefined
+    projectLinks.push({ label: a.label, href, icon, isPdf: Boolean(a.pdfSrc) })
+  }
+
+  // Adjacent visual projects for the bottom "More Work" strip (excludes wide Colophon footnote)
+  const visualWorks = works.filter((w) => !w.wide)
+  const vIdx = work ? visualWorks.findIndex((w) => w.to === work.to) : -1
+  const moreWorks =
+    vIdx !== -1 && visualWorks.length > 2
+      ? [
+          visualWorks[(vIdx - 1 + visualWorks.length) % visualWorks.length],
+          visualWorks[(vIdx + 1) % visualWorks.length],
+        ]
+      : visualWorks.slice(0, 2)
+
+  const headerChips = [
+    paper.eyebrow,
+    ...(work?.tags ?? []).filter((t) => t.toLowerCase() !== paper.eyebrow.toLowerCase()),
+  ]
+
+  // Prepare right-panel text sections (omitting image/carousel blocks already unpacked on the left)
+  const textSections = showFull
+    ? sections
+        .map((s) => ({
+          section: s,
+          rendered: s.blocks
+            .map((b, i) => renderTextBlock(b, i))
+            .filter((node) => node !== null),
+        }))
+        .filter((entry) => entry.rendered.length > 0)
+    : []
+
+  const openFullAbout = () => {
+    setAboutOpen(true)
+    if (window.innerWidth <= 960) {
+      requestAnimationFrame(() => {
+        document.getElementById('case-about-pane')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+  }
+
   return (
     <div className="paper" data-theme={theme}>
-      {/* Prev / next across the Projects grid's own order. Inside `.paper` so
-          it resolves the theme tokens from the page div like everything else,
-          and before the top bar only because the bar is sticky and should win
-          the stacking regardless. */}
       {slug ? <ProjectNav slug={slug} /> : null}
 
-      <div className="paper-topbar">
-        <div className="paper-topbar-left">
-          {/* Icon only. `navigate(-1)` is a real history POP, which is what
-              lets useScrollRestore put the reader back where they were —
-              navigating to "/" instead would be a PUSH and land at the top. */}
-          <button
-            type="button"
-            className="paper-back-btn"
-            onClick={() => (hasAppHistory() ? navigate(-1) : navigate('/'))}
-            aria-label="Go back"
-            title="Go back"
-          >
-            <ArrowBack />
-          </button>
-          <Link to="/" className="paper-back">Kian Javaheri</Link>
-        </div>
-        <div className="paper-topbar-right">
-          <button
-            type="button"
-            className="paper-search-btn"
-            onClick={openPalette}
-            aria-label="Search"
-            title={`Search (${shortcutLabel()})`}
-          >
-            <SearchIcon />
-          </button>
-          <span className="paper-theme-toggle" onClick={switchTheme}>
-            {isChecked() ? 'Light' : 'Dark'}
-          </span>
-        </div>
-        {/* How far down the page the reader is. Pinned to the bar's bottom
-            edge and inset to the gutter, so it starts where the text does —
-            the same call the footer's hairline makes. */}
-        <div className="paper-progress" ref={progressRef} aria-hidden="true" />
-      </div>
+      <Navbar switchTheme={switchTheme} isChecked={isChecked} progressRef={progressRef} />
 
-      <div className="paper-inner">
-        <header className="paper-head">
-          <p className="paper-eyebrow">{paper.eyebrow}</p>
-          <h1 className="paper-title">{paper.title}</h1>
-          <div className="paper-meta">
-            {paper.meta.map((m) => (
-              <span key={m.label} className="paper-meta-item">
-                <span className="paper-meta-label">{m.label}</span>
-                {m.value}
-              </span>
-            ))}
-          </div>
-          {paper.actions.length > 0 && (
-            <div className="paper-actions">
-              {paper.actions.map((a) => (
-                <a
-                  key={a.label}
-                  href={a.pdfSrc ?? a.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="paper-link"
-                >
-                  {a.label}<ArrowOut />
-                </a>
-              ))}
-            </div>
-          )}
-        </header>
+      <main className="paper-inner">
+        <header className="case-head">
+          <h1 className="case-title">{paper.title}</h1>
 
-        <div className="paper-layout">
-          {/* Hidden below 900px, where there's no room beside the text. The
-              element stays in the tree even when it has nothing to list, so
-              the two-column grid keeps its 210px track and the article doesn't
-              jump sideways when the paper opens. */}
-          <nav className="paper-toc" aria-label="Contents">
-            {showFull ? <p className="paper-toc-label">Contents</p> : null}
-            {intro ? (
-              <a
-                href="#intro"
-                onClick={jumpTo('intro')}
-                className={`paper-toc-link ${activeId === 'intro' ? 'paper-toc-active' : ''}`}
-              >
-                {intro.title}
-              </a>
-            ) : null}
-            {showFull && sections.map((s) => (
-              <a
-                key={s.id}
-                href={`#${s.id}`}
-                onClick={jumpTo(s.id)}
-                className={`paper-toc-link ${activeId === s.id ? 'paper-toc-active' : ''}`}
-              >
-                {s.title}
-              </a>
-            ))}
-            {showFull && paper.references?.length ? (
-              <a
-                href="#references"
-                onClick={jumpTo('references')}
-                className={`paper-toc-link ${activeId === 'references' ? 'paper-toc-active' : ''}`}
-              >
-                References
-              </a>
-            ) : null}
-          </nav>
-
-          <article className="paper-article">
-            {intro ? (
-              <section className="paper-section">
-                <h2 id="intro" className="paper-section-title">
-                  {intro.title}
-                  <HeadingAnchor id="intro" />
-                </h2>
-                {intro.paragraphs.map((text, i) => (
-                  <p key={i} className="paper-para">{text}</p>
+          <div className="case-head-bar">
+            <div className="case-head-left">
+              {work?.blurb ? <p className="case-subtitle">{work.blurb}</p> : null}
+              <div className="case-chips">
+                {headerChips.map((chip) => (
+                  <span key={chip} className="tag">{chip}</span>
                 ))}
-                {intro.figure ? (
-                  <figure className="paper-figure paper-intro-figure">
-                    <Zoomable>
-                      <img
-                        src={intro.figure.src}
-                        alt={intro.figure.alt}
-                        width={intro.figure.width}
-                        height={intro.figure.height}
-                      />
-                    </Zoomable>
-                  </figure>
-                ) : null}
-              </section>
-            ) : null}
+              </div>
+            </div>
 
-            {intro?.gated && !expanded ? (
-              <div className="paper-expand">
+            <div className="case-head-right">
+              {projectLinks.length > 0 && (
+                <div className="case-head-links" aria-label="Project links">
+                  {projectLinks.map((l) => (
+                    <a
+                      key={l.href}
+                      href={l.isPdf ? withViewerParams(l.href) : l.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="case-head-link"
+                      onClick={
+                        l.isPdf
+                          ? (e) => {
+                              if (window.innerWidth > 768) {
+                                e.preventDefault()
+                                setPdfModalSrc(l.href)
+                              }
+                            }
+                          : undefined
+                      }
+                    >
+                      {l.icon ? <LinkIcon kind={l.icon} /> : null}
+                      <span>{l.label}</span>
+                      <ArrowOut />
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              {!isTextOnlyPage && (
                 <button
                   type="button"
-                  className="paper-expand-btn"
-                  onClick={() => setExpanded(true)}
+                  className={`case-about-toggle${aboutOpen ? ' case-about-toggle-open' : ''}`}
+                  aria-expanded={aboutOpen}
+                  onClick={() => setAboutOpen((v) => !v)}
                 >
-                  Read the full paper
+                  <span>About the project</span>
+                  <span className="case-about-glyph" aria-hidden="true">
+                    {aboutOpen ? '×' : '+'}
+                  </span>
                 </button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Colophon: clean text-only editorial page with no stale cover animation */}
+        {isTextOnlyPage ? (
+          <div className="colophon-page-body">
+            <div className="colophon-prose">
+              {sections.map((s) => (
+                <section key={s.id} className="paper-section">
+                  {s.blocks.map((b, i) => renderTextBlock(b, i))}
+                </section>
+              ))}
+            </div>
+            <dl className="case-meta-grid colophon-meta">
+              <div className="case-meta-item">
+                <dt>Category</dt>
+                <dd>{paper.eyebrow}</dd>
               </div>
-            ) : null}
+              {paper.meta.map((m) => (
+                <div key={m.label} className="case-meta-item">
+                  <dt>{m.label}</dt>
+                  <dd>{m.value}</dd>
+                </div>
+              ))}
+              {paper.actions.length > 0 && (
+                <div className="case-meta-item case-meta-links">
+                  <dt>Links</dt>
+                  <dd>
+                    {paper.actions.map((a) => (
+                      <a
+                        key={a.label}
+                        href={a.pdfSrc ?? a.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="case-meta-link"
+                      >
+                        {a.label} <ArrowOut />
+                      </a>
+                    ))}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        ) : (
+          /* Visual-first Pentagram workspace:
+             - Closed: unpacked top-to-bottom visual stream + compact bottom About strip.
+             - Open: unpacked visual stream stays on the left; FULL project write-up
+               & metadata opens sticky on the right (zero duplicated text). */
+          <div className={`case-workspace${aboutOpen ? ' case-workspace-split' : ''}`}>
+            <div className="case-primary">
+              <div className="case-gallery" aria-label="Project visuals">
+                {galleryItems.map((item) => {
+                  if (item.kind === 'downloads' && item.projectId && item.href) {
+                    return (
+                      <div key={item.key} className="case-gallery-note">
+                        <CurseForgeDownloads projectId={item.projectId} href={item.href} />
+                      </div>
+                    )
+                  }
+                  if (item.kind === 'chart' && item.chartKey && paperCharts[item.chartKey]) {
+                    return (
+                      <div key={item.key} className="case-gallery-chart">
+                        <FigureChart chart={paperCharts[item.chartKey]} caption={item.caption} />
+                      </div>
+                    )
+                  }
+                  if (item.kind === 'explorer' && item.explorerHeading) {
+                    return (
+                      <div key={item.key} className="case-gallery-explorer">
+                        <SurveyExplorer heading={item.explorerHeading} />
+                      </div>
+                    )
+                  }
+                  if (item.kind === 'table' && item.table) {
+                    return (
+                      <div key={item.key} className="case-gallery-table">
+                        <PaperTableBlock table={item.table} />
+                      </div>
+                    )
+                  }
+                  if (item.kind === 'image' && item.src) {
+                    return (
+                      <figure
+                        key={item.key}
+                        className={`case-gallery-figure${item.plain ? ' case-gallery-plain' : ''}`}
+                      >
+                        <Zoomable>
+                          <img
+                            src={item.src}
+                            alt={item.alt ?? ''}
+                            width={item.width}
+                            height={item.height}
+                            loading={item.key.startsWith('lead-') || item.key === 'thesis-cover' ? 'eager' : 'lazy'}
+                            className={item.srcLight ? 'paper-img-dark' : undefined}
+                          />
+                          {item.srcLight ? (
+                            <img
+                              src={item.srcLight}
+                              alt={item.alt ?? ''}
+                              width={item.width}
+                              height={item.height}
+                              loading={item.key.startsWith('lead-') ? 'eager' : 'lazy'}
+                              className="paper-img-light"
+                            />
+                          ) : null}
+                        </Zoomable>
+                        {item.caption ? <figcaption>{item.caption}</figcaption> : null}
+                      </figure>
+                    )
+                  }
+                  return null
+                })}
+              </div>
 
-            {showFull && sections.map((s) => (
-              // The thesis's references came out of the PDF as an ordinary
-              // section — it groups them under h3 subheadings, which the flat
-              // `references: string[]` field can't express — so they'd render
-              // as body copy. The class hands them the reference treatment
-              // (see .paper-section-references in Paper.css).
-              <section
-                key={s.id}
-                className={`paper-section${s.id === 'references' ? ' paper-section-references' : ''}`}
-              >
-                <h2 id={s.id} className="paper-section-title">
-                  {s.title}
-                  <HeadingAnchor id={s.id} />
-                </h2>
-                {(carouselSections.has(s.id)
-                  ? groupFigures(s.blocks, figureLabels)
-                  : s.blocks
-                ).map(renderBlock)}
-                {/* Set when this section's trailing charts were replaced by the
-                    explorer, which draws the same results from their counts. */}
-                {s.explorerHeading ? <SurveyExplorer heading={s.explorerHeading} /> : null}
-              </section>
-            ))}
+              {/* Compact bottom About summary strip when the full panel is closed */}
+              {!aboutOpen && (
+                <section className="case-bottom-brief" aria-label="Project details">
+                  <div className="case-bottom-brief-top">
+                    <div className="case-bottom-meta">
+                      <div className="case-summary-item">
+                        <span className="case-summary-label">Category</span>
+                        <span className="case-summary-val">{paper.eyebrow}</span>
+                      </div>
+                      {paper.meta.map((m) => (
+                        <div key={m.label} className="case-summary-item">
+                          <span className="case-summary-label">{m.label}</span>
+                          <span className="case-summary-val">{m.value}</span>
+                        </div>
+                      ))}
+                    </div>
 
-            {showFull && paper.references?.length ? (
-              <section className="paper-section">
-                <h2 id="references" className="paper-section-title">
-                  References
-                  <HeadingAnchor id="references" />
-                </h2>
-                <ul className="paper-references">
-                  {paper.references.map((r, i) => (
-                    <li key={i}>{r}</li>
+                    <div className="case-bottom-actions">
+                      {projectLinks.map((l) => (
+                        <a
+                          key={l.href}
+                          href={l.isPdf ? withViewerParams(l.href) : l.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="paper-link"
+                          onClick={
+                            l.isPdf
+                              ? (e) => {
+                                  if (window.innerWidth > 768) {
+                                    e.preventDefault()
+                                    setPdfModalSrc(l.href)
+                                  }
+                                }
+                              : undefined
+                          }
+                        >
+                          {l.label}<ArrowOut />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="case-bottom-cta">
+                    <button
+                      type="button"
+                      className="case-read-btn"
+                      onClick={openFullAbout}
+                    >
+                      <span>{intro?.gated ? 'Read abstract & full paper' : 'About the project'}</span>
+                      <span aria-hidden="true">+</span>
+                    </button>
+                  </div>
+                </section>
+              )}
+            </div>
+
+            {/* Sticky right-hand FULL write-up & metadata panel (opened via "About the project +") */}
+            {aboutOpen && (
+              <aside id="case-about-pane" className="case-about-pane" aria-label="About the project">
+                <div className="case-about-pane-head">
+                  <span className="case-about-pane-label">About the project</span>
+                  <button
+                    type="button"
+                    className="case-about-close"
+                    onClick={() => setAboutOpen(false)}
+                    aria-label="Close about panel"
+                  >
+                    Close ×
+                  </button>
+                </div>
+
+                <div className="case-about-full">
+                  {intro ? (
+                    <section className="paper-section">
+                      <h2 id="intro" className="paper-section-title">
+                        {intro.title}
+                        <HeadingAnchor id="intro" />
+                      </h2>
+                      {intro.paragraphs.map((text, i) => (
+                        <p key={i} className="paper-para">{text}</p>
+                      ))}
+                    </section>
+                  ) : null}
+
+                  {intro?.gated && !expanded ? (
+                    <div className="case-about-expand">
+                      <button
+                        type="button"
+                        className="paper-expand-btn"
+                        onClick={() => setExpanded(true)}
+                      >
+                        Read the full paper
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {textSections.map(({ section: s, rendered }) => (
+                    <section
+                      key={s.id}
+                      className={`paper-section${s.id === 'references' ? ' paper-section-references' : ''}`}
+                    >
+                      <h2 id={s.id} className="paper-section-title">
+                        {s.title}
+                        <HeadingAnchor id={s.id} />
+                      </h2>
+                      {rendered}
+                    </section>
                   ))}
-                </ul>
-              </section>
-            ) : null}
-          </article>
-        </div>
-      </div>
+
+                  {showFull && paper.references?.length ? (
+                    <section className="paper-section">
+                      <h2 id="references" className="paper-section-title">
+                        References
+                        <HeadingAnchor id="references" />
+                      </h2>
+                      <ul className="paper-references">
+                        {paper.references.map((r, i) => (
+                          <li key={i}>{r}</li>
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+                </div>
+
+                <dl className="case-meta-grid">
+                  <div className="case-meta-item">
+                    <dt>Category</dt>
+                    <dd>{paper.eyebrow}</dd>
+                  </div>
+                  {paper.meta.map((m) => (
+                    <div key={m.label} className="case-meta-item">
+                      <dt>{m.label}</dt>
+                      <dd>{m.value}</dd>
+                    </div>
+                  ))}
+                  {projectLinks.length > 0 && (
+                    <div className="case-meta-item case-meta-links">
+                      <dt>Links</dt>
+                      <dd>
+                        {projectLinks.map((l) => (
+                          <a
+                            key={l.href}
+                            href={l.isPdf ? withViewerParams(l.href) : l.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="case-meta-link"
+                            onClick={
+                              l.isPdf
+                                ? (e) => {
+                                    if (window.innerWidth > 768) {
+                                      e.preventDefault()
+                                      setPdfModalSrc(l.href)
+                                    }
+                                  }
+                                : undefined
+                            }
+                          >
+                            {l.label} <ArrowOut />
+                          </a>
+                        ))}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </aside>
+            )}
+          </div>
+        )}
+
+        {/* Bottom "More Work" Strip */}
+        {moreWorks.length > 0 && (
+          <section className="case-more" aria-label="More projects">
+            <div className="case-more-header">
+              <h2 className="case-more-title">More Work</h2>
+              <Link to="/" state={{ focus: 'projects' }} className="case-more-all">
+                All projects <ArrowOut />
+              </Link>
+            </div>
+            <div className="case-more-grid">
+              {moreWorks.map((m, idx) => (
+                <Link key={m.to} to={m.to} className="case-more-card">
+                  <div className="case-more-media">
+                    <img
+                      src={m.image.src}
+                      alt={m.image.alt}
+                      loading="lazy"
+                      className={m.image.srcLight ? 'paper-img-dark' : undefined}
+                    />
+                    {m.image.srcLight && (
+                      <img
+                        src={m.image.srcLight}
+                        alt={m.image.alt}
+                        loading="lazy"
+                        className="paper-img-light"
+                      />
+                    )}
+                  </div>
+                  <span className="case-more-dir">{idx === 0 ? 'Previous' : 'Next'}</span>
+                  <h3 className="case-more-name">{m.navLabel ?? m.title}</h3>
+                  <p className="case-more-blurb">{m.blurb}</p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
 
       <Footer />
       <ScrollButton />
+      {pdfModalSrc && <PdfModal src={pdfModalSrc} onClose={() => setPdfModalSrc(null)} />}
     </div>
   )
 }
 
-export default Paper;
+export default Paper

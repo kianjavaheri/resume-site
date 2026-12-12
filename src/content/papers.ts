@@ -166,6 +166,8 @@ export interface PaperEdit {
   // Figures dropped from the flow, by src. A figure that MOVED rather than
   // went away is dropped here and re-declared wherever it now renders.
   dropFigures?: string[]
+  // Extra external actions appended without touching the generated PDF module.
+  addActions?: PaperAction[]
 }
 
 export const paperEdits: Record<string, PaperEdit> = {
@@ -179,6 +181,7 @@ export const paperEdits: Record<string, PaperEdit> = {
     // the last thing in Results, at the very bottom of the page.
     // Declared as the intro's `figure` in content/intros.ts.
     dropFigures: ['/pdfs/cs-capstone/figure4.png'],
+    addActions: [{ label: 'RevolutionParts', href: 'https://www.revolutionparts.com/' }],
   },
 }
 
@@ -213,6 +216,7 @@ function withEdits(paper: Paper): Paper {
   const figures = new Set(edit.dropFigures ?? [])
   return {
     ...paper,
+    actions: edit.addActions ? [...paper.actions, ...edit.addActions] : paper.actions,
     sections: paper.sections
       .filter((s) => !dropped.has(s.id))
       .map((s) => ({

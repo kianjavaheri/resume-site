@@ -43,8 +43,9 @@ function LinkIcon({ kind }: { kind?: string }) {
           <path d="M3 21h18" />
         </svg>
       )
-    // Deployed web app / live site.
+    // Deployed web app / live site, or external company website.
     case 'site':
+    case 'company':
       return (
         <svg {...common} {...stroke}>
           <circle cx="12" cy="12" r="9" />

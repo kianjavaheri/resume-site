@@ -223,6 +223,22 @@ export const rentalPrices: Paper = {
       title: 'Overview',
       blocks: [
         {
+          type: 'figure',
+          src: '/images/projects/rental-prices.65af222f.webp',
+          width: 2000,
+          height: 1154,
+          caption: 'Pricing a 1-bedroom condo on Frederick St, Santa Cruz — estimate, 80% prediction interval, historical listing, and feature attributions',
+          plain: true,
+        },
+        {
+          type: 'figure',
+          src: '/images/rental-prices/map-overview.f13f1517.webp',
+          width: 2000,
+          height: 1154,
+          caption: 'County-wide street-block map covering 1,455 priced blocks and 2,665 units across Santa Cruz and Monterey counties',
+          plain: true,
+        },
+        {
           type: 'p',
           text: 'This prices studios and one-bedrooms in Santa Cruz and Monterey counties. Typical error is 12.9%, against 15.2% for looking up the median in that neighbourhood. The whole thing runs in the browser, with no backend.',
         },
@@ -636,13 +652,13 @@ export const rerack: Paper = {
           // light capture) — `plain`, no white plate. It opens the page, ahead
           // of the text, as the first thing a reader sees.
           type: 'figure',
-          src: '/images/rerack/landing.7f1d6251.webp',
-          srcLight: '/images/rerack/landing-light.42d6a6ed.webp',
+          src: '/images/rerack/landing.03a24eec.webp',
+          srcLight: '/images/rerack/landing-light.8ecce0fb.webp',
           caption: 'The Rerack landing page',
-          alt: 'The Rerack landing page: the headline \u201cThe workout log that remembers last time\u201d beside an iPhone showing the app\u2019s home screen with the week, the next workout and recent workouts',
+          alt: 'The Rerack landing page on a crimson backdrop: the headline \u201cRerack — Log the lift. Skip the noise.\u201d beside an iPhone showing the app\u2019s home screen with the week, the next workout and recent workouts',
           plain: true,
-          width: 3372,
-          height: 1878,
+          width: 1912,
+          height: 1080,
         },
         {
           type: 'p',
@@ -657,22 +673,22 @@ export const rerack: Paper = {
           plain: true,
           figures: [
             {
-              src: '/images/rerack/home-programs.5b8f6ec0.webp',
-              srcLight: '/images/rerack/home-programs-light.18c1c6d6.webp',
+              src: '/images/rerack/home-programs.5adc7f35.webp',
+              srcLight: '/images/rerack/home-programs-light.cec11626.webp',
               width: 2100,
               height: 1650,
               label: 'Home shows the week so far, the next workout and recent sessions; Programs offers ready-made routines to start from',
             },
             {
-              src: '/images/rerack/live-summary.27658049.webp',
-              srcLight: '/images/rerack/live-summary-light.7b10dbdd.webp',
+              src: '/images/rerack/live-summary.6291bb86.webp',
+              srcLight: '/images/rerack/live-summary-light.1d84dd17.webp',
               width: 2100,
               height: 1650,
               label: 'Logging a set with the rest timer running, and the summary when the workout is done',
             },
             {
-              src: '/images/rerack/analytics-log.4599f054.webp',
-              srcLight: '/images/rerack/analytics-log-light.9788098a.webp',
+              src: '/images/rerack/analytics-log.180a24dc.webp',
+              srcLight: '/images/rerack/analytics-log-light.6b607e39.webp',
               width: 2100,
               height: 1650,
               label: 'An exercise\u2019s estimated 1RM over time, and the log of every exercise\u2019s last session',

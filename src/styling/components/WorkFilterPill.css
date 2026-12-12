@@ -1,0 +1,171 @@
+/* Pentagram signature floating bottom-center filter pill
+   ("We design [Everything v] for [Everyone v]") */
+.filter-pill-wrap {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 90;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s var(--ease-editorial);
+}
+
+.filter-pill-hidden {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+}
+
+.filter-pill-hidden .filter-pill {
+    pointer-events: none;
+}
+
+.filter-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: 6px !important;
+    background: var(--pill-bg);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--pill-border);
+    box-shadow: var(--pill-shadow);
+    color: var(--pill-text);
+    font-size: 0.9rem;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.filter-pill-static {
+    color: var(--pill-text);
+    font-weight: 400;
+}
+
+.filter-pill-slot {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.filter-pill-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    color: var(--pill-text);
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 2px 4px;
+    border-radius: 4px !important;
+    cursor: pointer;
+    transition: background-image 0.12s ease, opacity 0.12s ease;
+}
+
+.filter-pill-trigger:hover {
+    background-image: linear-gradient(var(--nav-hover-tint), var(--nav-hover-tint));
+}
+
+.filter-pill-trigger .nav-caret {
+    width: 0.85em;
+    height: 0.85em;
+    color: var(--pill-text);
+    opacity: 0.7;
+}
+
+.filter-pill-trigger-open .nav-caret {
+    transform: rotate(180deg);
+    opacity: 1;
+}
+
+/* Drop-UP menu above the floating pill */
+.filter-pill-menu {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 0;
+    min-width: 210px;
+    background: var(--bgcolor);
+    border: 1px solid var(--rule);
+    border-radius: 6px !important;
+    box-shadow: var(--nav-shadow);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 95;
+}
+
+.filter-pill-menu-right {
+    left: auto;
+    right: 0;
+}
+
+.filter-pill-option {
+    width: 100%;
+    text-align: left;
+    background: none;
+    color: var(--muted-strong);
+    font-size: 0.86rem;
+    font-weight: 400;
+    padding: 8px 12px;
+    border-radius: 4px !important;
+    cursor: pointer;
+    transition: background-image 0.12s ease, color 0.12s ease;
+}
+
+.filter-pill-option:hover {
+    background-image: linear-gradient(var(--hover-tint), var(--hover-tint));
+    color: var(--textcolor);
+}
+
+.filter-pill-option-active {
+    background: var(--textcolor);
+    color: var(--bgcolor);
+    font-weight: 500;
+}
+
+.filter-pill-option-active:hover {
+    background-image: none;
+    color: var(--bgcolor);
+}
+
+@media (max-width: 768px) {
+    .filter-pill-wrap {
+        bottom: max(14px, env(safe-area-inset-bottom));
+        width: max-content;
+        max-width: calc(100vw - 24px);
+    }
+
+    .filter-pill {
+        max-width: 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+        white-space: normal;
+        padding: 8px 12px;
+        font-size: 0.8rem;
+        gap: 3px 5px;
+    }
+
+    .filter-pill-trigger {
+        font-size: 0.8rem;
+    }
+
+    .filter-pill-menu {
+        min-width: 190px;
+        max-width: calc(100vw - 32px);
+    }
+}
+
+@media (max-width: 480px) {
+    .filter-pill-slot {
+        position: static;
+    }
+
+    .filter-pill-menu,
+    .filter-pill-menu-right {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        width: min(260px, calc(100vw - 32px));
+    }
+}

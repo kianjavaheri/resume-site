@@ -1,280 +1,134 @@
-/* The site's typeface. To change it, this @import and the `font-family` on the
-   `*` reset below are the only two places — nothing else names a font.
-   Typefaces are still being tried out. Previously used, same weight set, kept here so a
-   swap back is a one-line change:
-     family=Inter:wght@300;400;500;600;700;800
-     family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800
-     family=Roboto:wght@300;400;500;600;700;800
-   Metrics differ between faces, and several layout constants on this site are
-   measured against rendered type — the nav's collapsed 60px monogram, the
-   Experience meta column against "Laboratories", the Projects tag chips fitting
-   two rows. Re-measure those after any swap. Apparent weight is not portable
-   either: Roboto's 700 read much heavier than Plus Jakarta Sans's, and the two
-   display headings had to drop a step for it.
+/* Typography: DM Sans (Colophon Foundry) — crisp optical-size geometric grotesque
+   close in proportion and modernist neutrality to Optimo's Plain */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&display=swap');
 
-   Google Sans Flex is the first VARIABLE font here, so the weight is a range
-   rather than a list — one file covering 300-800 instead of six static cuts.
-   The range is kept at 300..800 to match what the static imports above
-   declared, although only 400/500/600/700 are actually used in this file.
-
-   `opsz` is its optical-size axis. It is requested, and left to the browser's
-   default `font-optical-sizing: auto`, which picks an instance by font-size:
-   the 0.6rem micro-labels get a cut drawn for small sizes and the 2.5rem page
-   titles one drawn for display. That is what an opsz axis is for, and no other
-   face here has had one.
-
-   Glyph coverage was checked against every non-ASCII codepoint in src/ before
-   the swap. The latin subset carries U+2212 (the cards' minus), U+2191/U+2193
-   (the palette's arrow hints), the dashes, the curly quotes and U+00B7; the
-   `math` subset carries Greek and the relational operators; `symbols` carries
-   the remaining arrows. Nothing falls through to a system fallback. There is
-   no `greek` subset — Greek comes in via `math`. */
-@import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,300..800&display=swap');
-
-/* Theme-independent tokens. These live on :root, NOT in the light block
-   below: a token declared only under [data-theme='light'] does not exist in
-   dark, and a var() with nothing behind it makes the whole declaration
-   invalid. That is exactly how the nav's hover corners went square in dark.
-
-   The corners of the bar's hover chips, and of the rows in its dropdowns.
-   Four chips and two menus share them. The chips are 20px, which on a ~28px
-   chip renders as a full pill (a radius is capped at half the height). The
-   rows stay at 8px, under the dropdown panel's own 10px bottom corners
-   (Nav.css), so a container's corner stays looser than what it holds. */
 :root {
-    --nav-chip-radius: 20px;
-    --nav-row-radius: 8px;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --font-wordmark: var(--font-sans);
+    --header-height: 60px;
+    --site-max: 1920px;
+    --site-gutter: clamp(20px, 2.2vw, 32px);
+    --nav-chip-radius: 4px;
+    --nav-row-radius: 4px;
+    --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1);
+    --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme='light'] {
-    /* THE CORAL ACCENT (#f28b82), as ink. The swatch is only 2.4:1 on white, so
-       light uses the deeper shade (4.7:1) for anything drawn directly on the
-       page; dark uses the swatch itself. Blue (--about-ink, the Live badge)
-       stays the color for "a link / a live thing"; coral is for "what's
-       responding" — arrow hover and the focus ring. */
     --accent-ink: #c9473c;
 
     --bgcolor: #ffffff;
-    --textcolor: #000000;
-    --border: #000000;
-    --muted: #666666;
-
     --page-base: #ffffff;
-    --card-bg: #f7f7f7;
-    --card-border: rgba(0, 0, 0, 0.1);
-    --linkedin-blue: #0a66c2;
-    /* The ring round the Experience logo tiles: the opposite of the page, and
-       a notch stronger than --card-border so it reads on a recessed tile. */
-    --logo-ring: rgba(0, 0, 0, 0.3);
+    --textcolor: #111111;
+    --border: #111111;
+    --muted: #6e6e6e;
+    --muted-strong: #454545;
+
+    --rule: #e6e6e6;
+    --card-border: #e6e6e6;
+    --surface-subtle: #f2f2f2;
+    --surface-subtle-hover: #e7e7e7;
+
+    /* High-contrast Pentagram charcoal band & pure black gallery tray */
+    --band-dark: #1c1c1c;
+    --band-dark-tray: #000000;
+    --band-dark-text: #ffffff;
+    --band-dark-muted: #9a9a9a;
+    --band-dark-rule: rgba(255, 255, 255, 0.14);
+
+    /* Header & floating filter bar */
+    --header-bg: rgba(255, 255, 255, 0.96);
+    --pill-bg: rgba(236, 236, 236, 0.90);
+    --pill-bg-solid: #ececec;
+    --pill-text: #111111;
+    --pill-border: rgba(0, 0, 0, 0.08);
+    --pill-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08);
+
+    /* Shared legacy/component tokens kept cohesive */
+    --card-bg: #f6f6f6;
     --sub-card-fill: #ffffff;
-    --sub-card-grad: linear-gradient(145deg, #ffffff 0%, #eff1f8 100%);
-
-    /* A recessed well for cards nested inside a sub-card. Deliberately DARKER
-       than --sub-card-grad, not lighter: stacking another raised, lighter panel
-       on an already-light card washes the whole stack out. Going down a step
-       instead keeps the nested course cards reading as raised objects. */
-    --well-bg: #e6e9f1;
-    --well-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06);
-    /* --hover-tint is calibrated against the page and its cards. Inside a well
-       it barely registers, so surfaces sitting on --well-bg use this instead. */
-    --well-hover-tint: rgba(0, 0, 0, 0.045);
-
-    --hover-tint: rgba(0, 0, 0, 0.032);
-    /* For surfaces filled with --textcolor, which the normal tint can't shift. */
+    --sub-card-grad: linear-gradient(180deg, #ffffff 0%, #ffffff 100%);
+    --well-bg: #f0f0f0;
+    --well-shadow: none;
+    --well-hover-tint: rgba(0, 0, 0, 0.05);
+    --hover-tint: rgba(0, 0, 0, 0.035);
     --hover-tint-inverse: rgba(255, 255, 255, 0.16);
-    /* The nav bar's chips, in BOTH of the bar's states. The bar is chrome, not
-       a page-colored surface, and --hover-tint is calibrated against the page
-       -- the same reasoning --well-hover-tint exists for. It matters most once
-       the bar DOCKS: the docked fill used to be a flat page white here
-       and pure #000 in dark, and .022 white on pure black composites to
-       rgb(6,6,6). The hover simply vanished in dark mode.
-       Was .06 (and .10 in dark); both cut by a quarter when the chips went
-       to pills, which read heavier at the same tint. */
-    --nav-hover-tint: rgba(0, 0, 0, 0.045);
-    /* The ink for whatever ambient figure the About card is carrying — the
-       pulsing ring today (components/PulseRing.tsx), the dot field before it
-       (components/DotGrid.tsx). ONE TOKEN FOR BOTH, deliberately: they are
-       alternative treatments of the same slot and must not be able to drift
-       to different colors. A deliberate call: blue in light, plain white in dark.
-
-       It is a TOKEN OF ITS OWN rather than --textcolor, which is what the
-       canvas used to read, because the two now disagree in light mode.
-
-       The hex was picked by eye rather than derived from the chart
-       palette — it was #2a78d6 (the thesis charts' first series) for one
-       round and is now a cleaner, more saturated blue. It is NOT a reference
-       to `--chart-s1`, which is declared in Paper.css and scoped to `.paper`
-       and so does not resolve on the home page at all.
-
-       Dark stays pure white — a blue at .11 alpha on a near-black card reads
-       as muddy grey rather than as blue, so the tint buys nothing there. */
+    --nav-hover-tint: rgba(0, 0, 0, 0.05);
+    --linkedin-blue: #0a66c2;
+    --logo-ring: rgba(0, 0, 0, 0.12);
     --about-ink: rgb(3, 111, 252);
-    /* Multiplies the field's three alphas (rest, pulse, hover peak). At 9 the
-       resting dot saturates — 0.11 x 9 clamps to 1 — so the light field is
-       SOLID rgb(3,111,252), which is what was asked for. It was 1, the
-       constants' own tuning, and the dots read as a transparent wash.
-
-       WHAT SOLID COSTS, since it is not obvious: at rest = 1 there is no
-       brightness headroom left above it, so the hover and the pulse clamp to
-       the same 1 and their alpha lift becomes a no-op. Both now read by
-       RADIUS alone (1px -> 3.4px on hover, -> 1.9px on the pulse). Measured,
-       the hover still moves 4.5x the ink in its window, so the response is
-       intact — but if the field should ever breathe in brightness again,
-       this is the number to bring down. About 7 leaves the rest at 0.77
-       with the lift still working. */
     --dot-grid-alpha-scale: 9;
-    /* The ring's equivalent. 1 is the constants' own tuning in PulseRing.tsx,
-       which were set against this theme. */
     --ring-alpha-scale: 1;
-    /* The Projects panel's shadow. Purely DOWNWARD, no ring: the panel hangs
-       off the bar's bottom edge as one continuous surface, and --nav-shadow's
-       `0 1px 3px` component would draw a seam across the join. */
-    --nav-drop-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
-    --card-shadow: 0 0px 2px rgba(0, 0, 0, 0.20);
-    --sub-card-shadow: 0 1px 5px rgba(0, 0, 0, 0.07);
 
-    /* Tuned as a PAIR: a low alpha so content reads through the pill, and a
-       fill dark enough that it still composites to ~#e2e5ec over the white
-       page. Raising the alpha to keep it visible is what killed the glass. */
-    --nav-glass: rgba(197, 203, 217, 0.50);
-    /* The specular rim on glass: a bright top edge plus a fainter full ring,
-       standing in for the highlight on a real bevel. It is what carries a
-       floating panel's EDGE over a photograph, where the drop shadow is lost
-       against the picture.
+    --nav-glass: rgba(255, 255, 255, 0.94);
+    --glass-rim: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+    --nav-rim: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+    --nav-shadow: 0 14px 40px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.06);
+    --nav-drop-shadow: 0 16px 36px rgba(0, 0, 0, 0.10);
+    --card-shadow: none;
+    --sub-card-shadow: none;
 
-       THE COMMAND PALETTE IS THE ONLY THING THAT USES IT. The bar has its own,
-       quieter --nav-rim below. The two were ONE token until the bar's border
-       was cut, and the palette lost its edge with it. The palette is a modal
-       floating over arbitrary content, and without a rim it washes out into
-       whatever is behind it. */
-    --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.65),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.30);
-    /* THE NAV'S RIM, BACK ON AND QUIET. It was cut once because a full white
-       ring on a 56px pill read as a drawn border; this is a different shape.
-       A lit TOP edge inside, plus a hairline just OUTSIDE the pill — together
-       they read as a bevel, the bar catching light along its top and sitting
-       on the page, rather than as a stroke around it.
-
-       Two deliberate omissions:
-       - No inner ring. Its bottom edge would land on the seam where the
-         Projects dropdown hangs flush off the bar. The outer hairline lands
-         there too, but the dropdown is z-index 101 over the bar's 100 and
-         covers it.
-       - No dark inset along the bottom, for the same seam.
-
-       Same geometry in both themes so a theme toggle interpolates rather than
-       snapping. The mobile menu shares this token and gets the same edge.
-       The palette does NOT share it; it reads --glass-rim above. */
-    --nav-rim: inset 0 1px 0 rgba(255, 255, 255, 0.55),
-        0 0 0 1px rgba(0, 0, 0, 0.06);
-    /* Two-part: a soft cast for float, a tight one to define the edge. */
-    --nav-shadow: 0 6px 24px rgba(0, 0, 0, 0.10), 0 1px 3px rgba(0, 0, 0, 0.07);
-
-    /* The scrollbar's thumb. Its own token rather than `--card-border`: that
-       one is a hairline at .1 alpha, which on a 6px pill is barely there. */
     --scrollbar-thumb: rgba(0, 0, 0, 0.22);
-    --scrollbar-thumb-hover: rgba(0, 0, 0, 0.38);
-
-    /* THREE TOKENS WERE DELETED HERE, and they are named so a search for them
-       lands on this note rather than on nothing:
-
-       --nav-solid       the docked bar's flat page-colored fill
-       --nav-rim-off     a zero-alpha twin of --nav-rim
-       --nav-shadow-off  a zero-alpha twin of --nav-shadow
-
-       They existed because docking used to swap the glass for a flat fill,
-       and `box-shadow` does not interpolate to `none` — so the rim and the
-       float needed shadows of identical geometry at zero alpha to animate
-       towards, or they would snap off on the first frame. A deliberate call to keep
-       the glass docked (and on the Projects panel and the palette, which both
-       followed the bar), so nothing swaps material any more and all three had
-       no consumers left. The dock is pure geometry now. */
-
-    --toggle-btn-bg: rgba(0, 0, 0, 0.09);
-    --toggle-btn-bg-hover: rgba(0, 0, 0, 0.13);
+    --scrollbar-thumb-hover: rgba(0, 0, 0, 0.40);
+    --toggle-btn-bg: rgba(0, 0, 0, 0.07);
+    --toggle-btn-bg-hover: rgba(0, 0, 0, 0.12);
 }
 
 [data-theme='dark'] {
     --accent-ink: #f28b82;
 
-    --bgcolor: #000000;
-    --textcolor: #ffffff;
-    --border: #ffffff;
-    --muted: #999999;
+    --bgcolor: #111111;
+    --page-base: #111111;
+    --textcolor: #f5f5f5;
+    --border: #f5f5f5;
+    --muted: #9a9a9a;
+    --muted-strong: #c4c4c4;
 
-    --page-base: #000000;
-    --card-bg: #101012;
-    --card-border: rgba(255, 255, 255, 0.1);
-    /* LinkedIn's blue, lifted for the dark ground, where #0a66c2 is too dim. */
-    --linkedin-blue: #4a9ae8;
-    --logo-ring: rgba(255, 255, 255, 0.3);
-    --sub-card-fill: #252525;
-    /* #1a1c24 is intentionally blue-leaning (B is 10 above R) — that cool cast
-       toward the bottom-right is what gives the cards their depth. */
-    --sub-card-grad: linear-gradient(145deg, #252525 0%, #1a1c24 100%);
+    --rule: rgba(255, 255, 255, 0.12);
+    --card-border: rgba(255, 255, 255, 0.12);
+    --surface-subtle: #1f1f1f;
+    --surface-subtle-hover: #2a2a2a;
 
-    /* Darker than the sub-card it sits in — see the light-mode note — but only
-       just. Near black, a step the size of the light-mode one reads as a hole
-       punched through to the page rather than a recess. Sits between
-       --sub-card-grad's dark end (#1a1c24) and --card-bg (#101012).
-       NO inset shadow in dark. An inset darkens the perimeter, so on a fill
-       this close to black the rim composited darker than BOTH the well and the
-       sub-card outside it — a line darker than both its neighbours reads as a
-       drawn border, which is exactly what it looked like. The fill step alone
-       carries the recess here; light mode keeps its shadow, where 0.06 alpha
-       is gentle enough to read as depth rather than an edge. */
-    --well-bg: #15161d;
+    --band-dark: #181818;
+    --band-dark-tray: #000000;
+    --band-dark-text: #ffffff;
+    --band-dark-muted: #9a9a9a;
+    --band-dark-rule: rgba(255, 255, 255, 0.12);
+
+    --header-bg: rgba(17, 17, 17, 0.96);
+    --pill-bg: rgba(34, 34, 34, 0.90);
+    --pill-bg-solid: #222222;
+    --pill-text: #f5f5f5;
+    --pill-border: rgba(255, 255, 255, 0.14);
+    --pill-shadow: 0 10px 32px rgba(0, 0, 0, 0.55), 0 1px 4px rgba(0, 0, 0, 0.40);
+
+    --card-bg: #181818;
+    --sub-card-fill: #1c1c1c;
+    --sub-card-grad: linear-gradient(180deg, #1c1c1c 0%, #1c1c1c 100%);
+    --well-bg: #222222;
     --well-shadow: none;
-    /* Roughly double --hover-tint: that value is held down for the pure-black
-       page, and on a well it is invisible. */
-    --well-hover-tint: rgba(255, 255, 255, 0.05);
-
-    /* Kept low: on a pure-black page even a faint white tint reads as a jump. */
-    --hover-tint: rgba(255, 255, 255, 0.022);
-    --hover-tint-inverse: rgba(0, 0, 0, 0.14);
-    /* See the light-mode note. This is ~4.5x --hover-tint, and it has to be:
-       the docked bar in dark used to be a flat #000000, where the page tint is
-       invisible outright. On the floating glass (which composites to about
-       rgb(34,34,39) over a dark page) it lands around rgb(56,56,61). */
-    --nav-hover-tint: rgba(255, 255, 255, 0.075);
-    /* Pure white, matching --textcolor here. See the light-mode note. */
+    --well-hover-tint: rgba(255, 255, 255, 0.06);
+    --hover-tint: rgba(255, 255, 255, 0.04);
+    --hover-tint-inverse: rgba(0, 0, 0, 0.16);
+    --nav-hover-tint: rgba(255, 255, 255, 0.08);
+    --linkedin-blue: #4a9ae8;
+    --logo-ring: rgba(255, 255, 255, 0.18);
     --about-ink: #ffffff;
-    /* WHITE AT LIGHT MODE'S ALPHA RENDERS GREY HERE, which is the whole
-       reason this token exists: .11 of #ffffff over the card's rgb(16,16,18)
-       composites to rgb(44,44,46). The ink was never the problem. At 2.2 the
-       resting dot lands near rgb(69,69,70) and the hover peak saturates to
-       white. Raise it further if the field still reads muted — it is one
-       number and the three alphas keep their proportions. */
     --dot-grid-alpha-scale: 2.2;
-    /* Same compositing problem, smaller correction than the dots needed: the
-       ring is a 1px stroke rather than a field of discs, so it holds up
-       better on the near-black card and 1.6 is enough to match light's
-       weight. */
     --ring-alpha-scale: 1.3;
-    --nav-drop-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
-    --card-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
-    --sub-card-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
 
-    /* Same pairing as light: low alpha, fill lifted to compensate so it still
-       composites to ~#222227 over the black page. */
-    --nav-glass: rgba(68, 68, 78, 0.50);
-    /* Much fainter than light's — a bright rim on a dark panel reads as a
-       drawn border rather than as a highlight. */
-    --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-    /* On, as in light — see the note there. Far fainter: dark is where the
-       old ring stood out most, at .06 against the pure-black page. So the
-       hairline is a light one here (a dark line vanishes on black) and sits
-       well under that. */
-    --nav-rim: inset 0 1px 0 rgba(255, 255, 255, 0.10),
-        0 0 0 1px rgba(255, 255, 255, 0.04);
-    --nav-shadow: 0 6px 28px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.5);
+    --nav-glass: rgba(24, 24, 24, 0.94);
+    --glass-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    --nav-rim: inset 0 -1px 0 rgba(255, 255, 255, 0.10);
+    --nav-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.50);
+    --nav-drop-shadow: 0 18px 40px rgba(0, 0, 0, 0.60);
+    --card-shadow: none;
+    --sub-card-shadow: none;
 
-    --scrollbar-thumb: rgba(255, 255, 255, 0.20);
-    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.36);
-
-    --toggle-btn-bg: rgba(255, 255, 255, 0.12);
-    --toggle-btn-bg-hover: rgba(255, 255, 255, 0.18);
+    --scrollbar-thumb: rgba(255, 255, 255, 0.22);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.38);
+    --toggle-btn-bg: rgba(255, 255, 255, 0.10);
+    --toggle-btn-bg-hover: rgba(255, 255, 255, 0.16);
 }
 
 * {
@@ -286,7 +140,9 @@
     list-style: none;
     text-decoration: none;
     border-radius: 0 !important;
-    font-family: 'Google Sans Flex', sans-serif;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 *:focus,
@@ -295,226 +151,86 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-/* KEYBOARD FOCUS. The reset above clears every outline with !important, which
-   also beats the per-component `:focus-visible` rules written without it — so
-   until this one, a keyboard user had no visible focus anywhere. It must be
-   !important and must come AFTER the reset (equal specificity, later wins).
-   `:focus-visible` only matches when the browser decides a ring is useful, so
-   a mouse click still shows nothing. The palette's text field is left out:
-   it is a field inside a panel that already draws its own focus, and a ring
-   around it would be a second frame. */
 :focus-visible:not(.palette-input) {
     outline: 2px solid var(--accent-ink) !important;
     outline-offset: 2px;
 }
 
-/* Selected text: a yellow highlighter, black ink in both themes (~17:1). A
-   literal rather than a token — nothing else uses it, and it is deliberately
-   not the coral. */
 ::selection {
     background: #fcf24c;
     color: #000000;
+}
+
+html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+body {
+    background: var(--page-base);
+    color: var(--textcolor);
+    font-optical-sizing: auto;
 }
 
 a {
     color: var(--textcolor);
 }
 
-/* No `a:visited { color: inherit }` here. It was removed deliberately:
-   `a:visited` (0-1-1) outranks a component's own class rule (0-1-0), so once a
-   link had been visited its color reverted to the inherited page text color.
-   That turned the Selected Work icon buttons black-on-black — and because
-   browsers hide :visited styling from JavaScript, computed styles and pixel
-   tests all looked correct. Author styles already beat the UA's purple-visited
-   default, so the rule above is enough on its own. */
-
-/* ── Expandable cards (useClampedExpand) ──────── */
-/* The Experience role cards and the Education sub-card: both toggle, so both
-   take .expandable-card and get the tint AND the pointer.
-
-   `.hover-card` is the tint on its own, without the pointer. NOTHING USES IT
-   RIGHT NOW — the Projects tiles took it while they were inert, and they are
-   whole-card links now, so they carry their own hover with an honest pointer.
-   The rule is kept because the distinction it encodes is the useful part: a
-   pointer on a card with nothing to click is a promise it can't keep, so a
-   future inert-but-tinted card should reach for this rather than re-deriving
-   it. Delete it if that never comes.
-
-   Per the hover convention, both re-declare --sub-card-grad beneath the tint —
-   a bare background-image would replace the gradient and flatten the card. */
-.expandable-card,
-.hover-card {
-    transition: background-image 0.15s ease;
+/* ── Shared Editorial Layout Container ───────────────────── */
+.site-container {
+    width: 100%;
+    max-width: var(--site-max);
+    margin: 0 auto;
+    padding-left: var(--site-gutter);
+    padding-right: var(--site-gutter);
 }
 
-.expandable-card:hover,
-.hover-card:hover {
-    background-image:
-        linear-gradient(var(--hover-tint), var(--hover-tint)),
-        var(--sub-card-grad);
-}
-
-.expandable-card {
-    cursor: pointer;
-}
-
-.card-title-row {
+/* ── Editorial Tag Chips (Pentagram boxy light-gray chips) ─ */
+.tag-list {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
-/* max-height is set inline by the hook — measured, since it can't transition
-   to `auto`. --clamp-line is the measured line height of the previewed text. */
+.tag {
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.2;
+    padding: 5px 10px;
+    border-radius: 3px !important;
+    background: var(--surface-subtle);
+    color: var(--muted-strong);
+    white-space: nowrap;
+}
+
+/* ── Clamped expand (Experience rows) ────────────────────── */
 .clamp {
     overflow: hidden;
     transition: max-height 0.35s ease;
 }
 
-/* Fades the last visible line, so the cut reads as "there's more" rather than
-   a clipped sentence. */
 .clamp-faded {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-line)), transparent);
     mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-line)), transparent);
 }
 
-/* ── Tech tags ────────────────────────────────── */
-/* Recessed chips on the sub-card — nesting goes down, so --well-bg rather than
-   another raised fill. Normal case: tech names like PostgreSQL read wrong in
-   caps, so these are not the uppercase micro-label.
-   Boxy to match .project-wip rather than full pills: 6px on a ~23px chip is
-   the same proportion as the badge's 4px on 15px, so the two read as one
-   shape at different sizes. Scale the radius with the height if either
-   changes. */
-.tag-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 2px;
-}
-
-.tag {
-    font-size: 0.7rem;
-    font-weight: 500;
-    line-height: 1;
-    padding: 6px 10px;
-    border-radius: 6px !important;
-    background: var(--well-bg);
-    color: var(--textcolor);
-    white-space: nowrap;
-}
-
-/* ── Cards page wrapper ───────────────────────── */
-/* Inset from the page edges, with each section a separate framed block rather
-   than one continuous run. The gutters also let the color field show, which
-   is what the nav refracts. */
-/* The home page's own box. --page-max CAPS it, and that cap is the reason the
-   gallery photo and the project thumbnails now shrink when you zoom out: with
-   an uncapped fluid layout their containers keep widening as the viewport
-   does, so the pictures hold their apparent size on screen while the type
-   around them gets smaller. Capped, the whole page scales together.
-
-   `.nav` and `.home footer` read the SAME token and centre the same way — the
-   bar has to stay flush with the cards (see the Navbar notes in CLAUDE.md) and
-   the footer's text has to stay under them. Three rules, one number. */
-.cards-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: var(--card-gap);
-    padding: 0 var(--page-gutter) 44px;
-    max-width: var(--page-max);
-    margin: 0 auto;
-}
-
-
-
-/* ── Outer section band ───────────────────────── */
-.section-card {
-    border-radius: 20px !important;
-    background: var(--card-bg);
-    box-shadow: var(--card-shadow);
-    overflow: hidden;
-    transition: background 0.2s ease;
-}
-
-/* Not About. Every other section card has a header that toggles it, so the
-   tint reads as "this responds"; About is `card-header-static` and has nothing
-   to click, where a hover tint is a promise it can't keep — the same rule that
-   keeps `.hover-card` and `.expandable-card` separate. */
-.section-card:not(.about-section):hover {
-    background-image: linear-gradient(var(--hover-tint), var(--hover-tint));
-}
-
-/* ── Card title (large top-left label) ────────── */
-.card-title {
-    font-size: 0.95rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--textcolor);
-}
-
-/* ── Card header (collapsible sections) ── */
-.card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    padding: 18px 28px;
-}
-
-/* ── Static (non-collapsible) card header ─────── */
-.card-header-static {
-    padding: 18px 28px 0;
-}
-
-/* ── Toggle button ───────────────────────────── */
-.card-toggle-btn {
-    background: none;
-    border: none !important;
-    width: 36px;
-    height: 36px;
-    border-radius: 50% !important;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: var(--muted);
-    flex-shrink: 0;
-    line-height: 1;
-    padding: 0;
-    transition: background 0.15s;
-}
-
-.card-toggle-btn:hover {
-    background: var(--toggle-btn-bg);
-}
-
-/* Header always clickable to toggle */
-.card-header {
-    cursor: pointer;
-}
-
-/* ── Toggle icon ─────────────────────────────── */
-.card-toggle-icon {
-    font-size: 1rem;
-    font-weight: 400;
-    line-height: 1;
-    color: var(--muted);
-    pointer-events: none;
-    user-select: none;
-}
-
-/* ── Collapse / expand animation ─────────────── */
+/* ── Collapse / expand wrapper (Coursework accordion) ────── */
 .section-body-wrapper {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows 0.35s ease;
+    transition: grid-template-rows 0.35s var(--ease-editorial);
 }
 
-/* Child combinator, not descendant: a nested .section-body-wrapper (the
-   coursework blocks inside Education) must not inherit the outer open state. */
-.section-open>.section-body-wrapper {
+.section-open > .section-body-wrapper {
     grid-template-rows: 1fr;
 }
 
@@ -522,31 +238,11 @@ a {
     overflow: hidden;
 }
 
-/* ── Sub-cards container ─────────────────────── */
-.sub-cards-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px 22px 22px;
-}
-
-/* ── Sub-card (inner item card) ──────────────── */
-.sub-card {
-    border-radius: 14px !important;
-    background-color: var(--sub-card-fill);
-    background-image: var(--sub-card-grad);
-    box-shadow: var(--sub-card-shadow);
-    padding: 20px 26px;
-}
-
-/* ── PDF Modal (shared) ──────────────────────── */
+/* ── PDF Modal (shared) ──────────────────────────────────── */
 .pdf-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.55);
-    /* Prefixed FIRST: with the unprefixed one first, the minifier treats the
-       prefixed line as an override and drops the unprefixed one, and Chrome
-       then draws no blur at all. */
+    background: rgba(0, 0, 0, 0.65);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     z-index: 1000;
@@ -559,16 +255,15 @@ a {
 .pdf-modal {
     position: relative;
     width: 100%;
-    max-width: 860px;
+    max-width: 900px;
     height: 88vh;
     background: var(--bgcolor);
     display: flex;
     flex-direction: column;
-    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
     overflow: visible;
 }
 
-/* Zero-height bar on desktop — button floats outside via absolute */
 .pdf-modal-bar {
     position: relative;
     height: 0;
@@ -582,19 +277,20 @@ a {
     right: 24px;
     width: 44px;
     height: 44px;
-    border-radius: 14px !important;
-    background: var(--textcolor);
-    color: var(--bgcolor);
+    border-radius: 4px !important;
+    background: #ffffff;
+    color: #111111;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 1001;
-    transition: opacity 0.15s;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    transition: background-image 0.15s;
 }
 
 .pdf-close:hover {
-    opacity: 0.7;
+    background-image: linear-gradient(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.08));
 }
 
 .pdf-frame {
@@ -610,7 +306,7 @@ a {
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-    background: var(--muted-bg, rgba(128, 128, 128, 0.08));
+    background: var(--surface-subtle);
     padding: 24px;
     display: flex;
     flex-direction: column;
@@ -631,31 +327,7 @@ a {
     text-align: center;
 }
 
-/* ── Mobile ──────────────────────────────────── */
 @media (max-width: 768px) {
-    .cards-wrapper {
-        /* The token, not the `gap`, so anything else reading it follows. */
-        --card-gap: 10px;
-        padding: 0 var(--page-gutter) 32px;
-    }
-
-    .card-header {
-        padding: 20px 20px;
-    }
-
-    .card-header-static {
-        padding: 20px 20px 0;
-    }
-
-    .sub-cards-stack {
-        padding: 14px 16px 20px;
-        gap: 10px;
-    }
-
-    .sub-card {
-        padding: 22px 24px;
-    }
-
     .pdf-overlay {
         padding: 0;
         align-items: flex-end;
@@ -668,7 +340,6 @@ a {
         overflow: hidden;
     }
 
-    /* Real header bar on mobile — button is in normal flow, pinch-zoom safe */
     .pdf-modal-bar {
         height: 48px;
         overflow: hidden;
@@ -677,17 +348,17 @@ a {
         justify-content: flex-end;
         padding: 0 16px;
         background: var(--bgcolor);
-        border-bottom: 1px solid var(--card-border);
+        border-bottom: 1px solid var(--rule);
         flex-shrink: 0;
     }
 
     .pdf-close {
         position: static;
-        top: auto;
-        right: auto;
         width: 36px;
         height: 36px;
-        border-radius: 10px !important;
+        background: var(--surface-subtle);
+        color: var(--textcolor);
+        box-shadow: none;
     }
 
     .pdf-pages {
@@ -695,18 +366,7 @@ a {
     }
 }
 
-/* ---- Scrollbar ---------------------------------------------------------- */
-/* A floating pill rather than a groove: no track, and the thumb is inset from
-   the edge by a TRANSPARENT border plus `background-clip: padding-box`, which
-   is the only way to pad a scrollbar thumb — it has no padding of its own. So
-   the gutter is 12px wide and the mark inside it is 6px.
-
-   These tokens resolve because `data-theme` is set on <html> as well as on the
-   page div (see index.html and useTheme.ts). The page scrollbar is painted by
-   the root element, and a custom property it reads has to be defined there.
-
-   `color-scheme` on the root still matters: it is what themes the scrollbar on
-   engines that don't take these rules at all. */
+/* ── Scrollbar ───────────────────────────────────────────── */
 ::-webkit-scrollbar {
     width: 12px;
     height: 12px;
@@ -719,8 +379,6 @@ a {
 
 ::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
-    /* Beats the global `border-radius: 0 !important`, the same as everything
-       else on this site that needs a corner. */
     border-radius: 999px !important;
     border: 3px solid transparent;
     background-clip: padding-box;
@@ -731,105 +389,32 @@ a {
     background-clip: padding-box;
 }
 
-/* Firefox has no pseudo-elements for this, only the two-property API. */
-html {
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) transparent;
-
-    /* iOS Safari inflates text in blocks it judges wide relative to the
-       viewport, EVEN with a correct `width=device-width, initial-scale=1`
-       viewport meta — Chrome on Android disables the behaviour when that meta
-       is present, Safari does not. The symptom is a page that "comes in a
-       little zoomed in" on an iPhone and nowhere else, with rows of inline
-       type wider than they were authored to be.
-
-       100%, NOT `none`: `none` also disables the user's own pinch-zoom
-       scaling of text, which is a real accessibility setting. 100% only turns
-       off the automatic inflation. */
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-}
-
-/* ---- Carousel dots (components/CarouselDots.tsx) ------------------------
-   Shared by the About gallery and the paper pages' FigureCarousel, which is
-   why they are here and not in either component's own sheet. Both sliders sit
-   between the same chevron pair, so they have to look identical. */
+/* ── Shared Carousel Dots & Counter ──────────────────────── */
 .carousel-dots {
     display: flex;
     align-items: center;
-    /* No gap between the DOTS: their spacing is the buttons' own padding,
-       which is what keeps the touch targets touching with no dead strip
-       between them. The counter that follows gets its own margin instead. */
     gap: 0;
 }
 
-/* easeInOutCubic, the slide curve for BOTH carousels — It was asked for by
-   name. cubic-bezier(0.645, 0.045, 0.355, 1) is the canonical form.
-   Symmetric: it accelerates and decelerates by the same amount, which is what
-   suits a slide where the incoming and outgoing images travel together and
-   neither is the one you are following. (The nav's --ease-dock is the
-   opposite kind of curve — fast out, long settle — because the bar has a
-   destination and the eye follows it there.)
-
-   It lives here, not beside either carousel, because the two must not drift:
-   About.css reads it for the gallery, Paper.css for FigureCarousel. */
-:root {
-    --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1);
-}
-
-/* The n / N badge, in the picture's top-right corner (CarouselCounter).
-   Fixed colors in both themes on purpose — it sits on a photograph or a
-   screenshot, not on a themed surface, so the scrim IS the contrast and a
-   token keyed to the page would be the wrong answer half the time. */
 .carousel-badge {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: 14px;
+    right: 14px;
     z-index: 2;
-    /* INSTAGRAM'S BADGE, copied deliberately — It was asked for by name and
-       supplied a reference shot.
-
-       10px on a ~24px badge, so there is about 2px of flat edge left down each
-       side: very round, but not the stadium a `999px` would give. That is what
-       the reference shows, and it is why this does NOT take `.tag`'s 6px like
-       the rest of the site's chips. It is the site's roundest thing after
-       `.exp-date`, which is the trade for matching the reference exactly. */
-    border-radius: 10px !important;
-    /* Glass, not a flat scrim. The fill alone was doing all the work at
-       blur(4px); the real blur is what makes it read as a lens over the photo
-       rather than a sticker on it. `saturate` is the nav glass's own trick —
-       blur alone averages a photo to grey mush, and the boost puts the color
-       back so the badge still shows what is under it. */
-    background: rgba(0, 0, 0, 0.55);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
-    backdrop-filter: blur(16px) saturate(180%);
-    /* The specular top edge, same idea as --nav-rim. Fixed rather than the
-       token, because this sits on a photograph in both themes. */
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-    color: #fff;
-    /* 12px/500 and NO tracking. It was 0.62rem/500 at 0.08em, which is the
-       site's micro-label — right for a uppercase caption, wrong here: the
-       letterspacing is exactly the "spaced out" look being avoided, and it
-       pushed `2 / 4` to 44px where the reference is compact. Weight went
-       600 -> 500: white on the dark glass blooms, and 600 read heavy. */
-    font-size: 0.75rem;
+    border-radius: 4px !important;
+    background: rgba(0, 0, 0, 0.62);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: #ffffff;
+    font-size: 0.72rem;
     font-weight: 500;
-    letter-spacing: 0;
-    /* So the badge does not change width as the number does — a counter that
-       jitters between slides is exactly what an autoplaying carousel must not
-       do. */
+    letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
-    padding: 6px 10px;
+    padding: 5px 9px;
     line-height: 1;
     pointer-events: none;
     user-select: none;
 }
-
-/* KEEP THE FILL AT 0.55 OR DARKER. The blur averages the backdrop, so the
-   worst case is a blown-out sky: 0.45 x 255 = ~115 grey, and white on that is
-   4.57:1 — just over AA for normal text. Lightening it to match the reference
-   shot more closely (its backdrop is mid-tone, so the badge reads grey there)
-   drops the text below 4.5:1 over a bright photo. */
 
 .carousel-dot {
     background: none;
@@ -837,10 +422,6 @@ html {
     display: flex;
     align-items: center;
     justify-content: center;
-    /* 7px mark + 2 x 4px = a 15x25 target, so a 15px pitch between dots. It was
-       2 x 6px (19px), which read as too far apart. Height carries the 24px
-       minimum, since the dots touch sideways. The mark is what you see; this
-       is what you hit. */
     padding: 9px 4px;
 }
 
@@ -849,10 +430,7 @@ html {
     height: 7px;
     border-radius: 999px !important;
     background: var(--muted);
-    /* Inactive dots are a step back from the active one in BOTH opacity and
-       color: on the pure-black page --muted alone (#999) is bright enough to
-       read as active. */
-    opacity: 0.4;
+    opacity: 0.35;
     transition: opacity 0.15s ease, background-color 0.15s ease;
 }
 
@@ -867,7 +445,6 @@ html {
 }
 
 .carousel-dot:focus-visible {
-    /* The global reset clears outline, and these are real controls. */
     outline: 2px solid var(--textcolor);
     outline-offset: -2px;
     border-radius: 4px !important;
@@ -879,30 +456,21 @@ html {
     }
 }
 
-/* Outbound-link arrow (components/ArrowOut.tsx). Sized in em so it scales with
-   the label it follows; `currentColor` lets each caller set the color. */
+/* ── Shared Inline SVG Icons ─────────────────────────────── */
 .arrow-out {
     width: 1em;
     height: 1em;
     flex-shrink: 0;
-    /* Nudged up: the glyph's visual mass sits high, so baseline-aligning the
-       box would leave it looking dropped next to uppercase text. */
-    margin-top: -0.08em;
+    margin-top: -0.06em;
 }
 
-/* Calendar glyph (CalendarIcon.tsx), sized the same way: 1em, so it tracks the
-   label beside it instead of carrying a px size per caller. */
 .cal-icon {
     width: 1em;
     height: 1em;
     flex-shrink: 0;
 }
 
-/* ── Visually hidden ─────────────────────────── */
-/* Reaches a screen reader without taking any space. NOT `display: none`, which
-   removes it from the accessibility tree along with the layout. Used by the
-   command palette's result count and the heading anchors' copy confirmation.
-   `.paper-survey-sr` in Paper.css is the same rule, predating this one. */
+/* ── Visually hidden ─────────────────────────────────────── */
 .visually-hidden {
     position: absolute;
     width: 1px;

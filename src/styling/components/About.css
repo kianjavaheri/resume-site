@@ -1,250 +1,143 @@
-/* Sits at the top of the text column rather than in a full-width row above
-   it, so the gallery starts level with the title. The margin plus the
-   column's 16px gap gives 28px down to the bio. */
+/* Pentagram-style asymmetric editorial About section */
+.about-band {
+    width: 100%;
+    background: var(--page-base);
+    color: var(--textcolor);
+    padding: clamp(68px, 7.5vw, 112px) 0;
+    scroll-margin-top: var(--header-height);
+}
+
+.editorial-kicker {
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 18px;
+}
+
+.about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: clamp(40px, 6vw, 96px);
+    align-items: start;
+}
+
+.about-copy {
+    display: flex;
+    flex-direction: column;
+}
+
 .about-hero-name {
-    font-size: clamp(1.6rem, 3.5vw, 3rem);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.05;
-    margin-bottom: 12px;
-}
-
-/* The card's two-column geometry, as tokens. TWO rows use it — the content
-   row and the contact band under it, which has to line its icons up with the
-   text column rather than with the card. Literals in both places would drift
-   the moment the ratio or the gutter changed. */
-.about-section {
-    --about-text-col: 3;
-    --about-gallery-col: 2;
-    --about-col-gap: 32px;
-    --about-gutter: 28px;
-    /* The containing block for `.dot-grid`'s `inset: 0`. Safe to add: the only
-       other absolutely positioned thing in this card is `.gallery-img`, which
-       resolves against `.gallery-frame`. */
-    position: relative;
-    /* So the contact band can be pushed to the card's foot with `margin-top:
-       auto` once the card is taller than its content. The canvas is absolutely
-       positioned and so is NOT a flex item. */
-    display: flex;
-    flex-direction: column;
-}
-
-/* THE CARD FILLS THE FIRST SCREEN. `.home` clears the floating pill with
-   `padding-top: 80px`, so the card's top edge is at y=80 and this puts its
-   bottom edge exactly on the fold — Education starts just below it.
-
-   `min-height`, not `height`: on a short viewport the content still wins and
-   the card grows past the fold rather than clipping.
-
-   The extra height is what the dot field needs. At content size the card has
-   almost no open space, and a field that only lives in the margins is not
-   worth having. */
-@media (min-width: 769px) {
-    .about-section {
-        /* THE CARD'S BOTTOM EDGE SITS ON THE FOLD, flush with the bottom of
-           the screen. 80px is `.home`'s padding-top, which clears the
-           floating pill, and nothing else is subtracted.
-
-           It used to subtract `var(--card-gap) / 2` as well, so the fold
-           landed on half the stack gap BELOW the card and left a 6px sliver
-           of page showing — the reasoning being that a sliver says "this
-           continues" where a flush edge says "this is the whole screen".
-           That call was reversed after the gallery went square and made the
-           card taller. */
-        min-height: calc(100vh - 80px);
-        /* Overrides the line above where supported. Desktop is the same either
-           way; this is for a tablet with a retracting toolbar. */
-        min-height: calc(100dvh - 80px);
-    }
-
-    /* Pinned to the foot, so the gap the card gains opens up BETWEEN the
-       content and the icons — one large clear area for the dots — rather than
-       stranding the icons mid-card with dead space beneath them. */
-    .about-social {
-        margin-top: auto;
-    }
-}
-
-/* About content: title + bio left, gallery right, both top-aligned. The top
-   padding is what the old hero row carried at each breakpoint. */
-.about-content-area {
-    display: flex;
-    gap: var(--about-col-gap);
-    padding: 28px var(--about-gutter) 28px;
-    align-items: flex-start;
-}
-
-.about-text {
-    flex: var(--about-text-col);
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+    font-size: clamp(2.1rem, 4vw, 3.25rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    color: var(--textcolor);
+    margin-bottom: 24px;
 }
 
 .about-bio {
-    font-size: 0.875rem;
+    font-size: clamp(1rem, 1.15vw, 1.08rem);
     font-weight: 400;
-    line-height: 1.75;
-    color: var(--muted);
-    margin: 0;
+    line-height: 1.65;
+    color: var(--muted-strong);
+    max-width: 58ch;
+    margin-bottom: 16px;
 }
 
-.resume-link {
+.about-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px 28px;
+    margin-top: 14px;
+}
+
+.about-resume-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.5em;
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    background: none;
-    color: var(--textcolor);
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 3px;
-    width: fit-content;
-    transition: opacity 0.15s;
-    margin-top: 8px;
-    cursor: pointer;
-}
-
-.resume-link:hover {
-    opacity: 0.5;
-}
-
-/* The three contact links at the foot of the card, centred on the TEXT column
-   rather than on the card — they read as a sign-off under the bio, and the
-   card's own centre lands them under the gap between the two columns.
-   
-   The band re-creates the content row's columns from the same tokens: an inner
-   div standing in for the text column, and an empty ::after standing in for the
-   gallery. Sharing the tokens is what keeps the two rows in step — this is the
-   same trap `.cards-wrapper`'s gutters and the nav bar have, where two rules
-   have to agree or the alignment silently drifts.
-   
-   The row stays OUTSIDE .about-content-area on purpose. Putting it inside the
-   text column would centre it for free, but on mobile that column stacks above
-   the gallery, so the icons would land in the middle of the card instead of at
-   its foot. */
-.about-social {
-    display: flex;
-    gap: var(--about-col-gap);
-    padding: 0 var(--about-gutter) 28px;
-}
-
-.about-social-inner {
-    flex: var(--about-text-col);
-    min-width: 0;
-    display: flex;
-    justify-content: center;
-    /* `.project-links`' gap, so the row reads as the same component there. */
     gap: 8px;
+    padding: 11px 18px;
+    border-radius: 4px !important;
+    background: var(--surface-subtle);
+    color: var(--textcolor);
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
 }
 
-/* Stands in for the gallery column. */
-.about-social::after {
-    content: '';
-    flex: var(--about-gallery-col);
+.about-resume-btn:hover {
+    background: var(--surface-subtle-hover);
 }
 
-/* The Projects cards' icon buttons, exactly — 40px, 8px radius, a recessed
-   `--well-bg` chip with the well's inset shadow. The two were asked to
-   match, so this rule is a copy of `.project-icon-link` and should be kept in
-   step with it; if that one is retuned, retune this.
+.about-inline-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+}
 
-   They shipped as 46px outlined circles for one round, on the reasoning that a
-   well reads as a dent when it sits alone on a flat card rather than inset into
-   a sub-card. Two icon treatments on one page was the worse problem. */
-.about-social-link {
+.about-text-link {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-    border-radius: 8px !important;
-    background-color: var(--well-bg);
+    gap: 4px;
+    font-size: 0.88rem;
+    font-weight: 400;
     color: var(--textcolor);
-    box-shadow: var(--well-shadow);
-    cursor: pointer;
-    transition: background-image 0.15s ease;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 2px;
+    transition: border-color 0.15s ease, opacity 0.15s ease;
 }
 
-/* Stated for :visited too, for the reason `.project-icon-link` documents: a
-   visited <a> is styled by `a:visited` at 0-1-1, which outranks this class on
-   its own. These are outbound links, so they WILL be visited. */
-a.about-social-link,
-a.about-social-link:visited {
+.about-text-link:hover {
+    border-bottom-color: var(--textcolor);
+    opacity: 0.72;
+}
+
+/* Pentagram Image #4-style 2-column metadata grid */
+.about-meta-grid {
+    margin-top: 40px;
+    padding-top: 28px;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 36px;
+}
+
+.about-meta-item dt {
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--muted);
+    margin-bottom: 5px;
+}
+
+.about-meta-item dd {
+    font-size: 0.9rem;
+    font-weight: 400;
+    line-height: 1.45;
     color: var(--textcolor);
 }
 
-/* --well-hover-tint, not --hover-tint: the latter is calibrated against the
-   page and is effectively invisible on --well-bg. */
-.about-social-link:hover {
-    background-image:
-        linear-gradient(var(--well-hover-tint), var(--well-hover-tint));
+/* Sharp gallery frame */
+.about-media {
+    width: 100%;
+    max-width: 560px;
+    justify-self: end;
 }
 
-/* LinkedIn turns its own blue on hover, unhovered stays as the others. Declared
-   after the `:visited` rule above, which it must outrank. */
-a.about-social-link-linkedin {
-    transition: background-image 0.15s ease, color 0.15s ease;
-}
-
-a.about-social-link-linkedin:hover {
-    color: var(--linkedin-blue);
-}
-
-/* The global reset clears `outline`, so focus has to be restated. */
-.about-social-link:focus-visible {
-    outline: 2px solid var(--textcolor);
-    outline-offset: 2px;
-}
-
-/* LinkIcon draws at 20px; scaled to suit the tile, as on the project cards. */
-.about-social-link svg {
-    display: block;
-    width: 19px;
-    height: 19px;
-}
-
-/* Gallery */
 .about-gallery {
-    flex: var(--about-gallery-col);
-    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .gallery-frame {
-    /* Positioning context for the two stacked slides; the aspect-ratio gives
-       the frame its height, so both images can be taken out of flow.
-
-       SQUARE, AND THAT IS FOR THE ONE PORTRAIT PHOTO. `img4.jpg` is 992x1119
-       (0.887) where the other three are ~1.3 landscape, so in the old 4/3
-       frame `cover` could only show a 992x744 window of it — the top 66.5%,
-       which cut the subject off at the hip and read as a mistake rather than as a
-       crop. No edit to the file fixes that: a 4/3 box cannot contain a
-       portrait subject without adding width to it or changing the box.
-
-       At 1/1 that photo shows 88.6% of its height, down to about the knee.
-       The cost is paid by the three landscape sources, which now lose width
-       instead — img1 shows 78%, img3 81%, img2 75%. That is the better trade
-       because they are scenery, where a tighter crop loses margin, while the
-       portrait is a photo of a person, where the crop was losing the person.
-
-       Padding the portrait to 4/3 was the alternative and was rejected on
-       this repo's own rule: a photograph with a subject is cropped, never
-       padded, because bars either side read as a mistake. See the OG images
-       note in docs/build.md, which makes exactly this call for the home
-       card. */
     position: relative;
-    aspect-ratio: 1 / 1;
+    width: 100%;
+    aspect-ratio: 4 / 4;
     overflow: hidden;
-    /* 24px. It was 75px (a radius nothing else on the site used), then 14px to
-       match `.sub-card`; ~10px more than that was asked for, which lands here.
-       Softer than the panels around it without going back to a shape of its
-       own. */
-    border-radius: 24px !important;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.09);
+    background: var(--surface-subtle);
 }
 
 .gallery-img {
@@ -253,148 +146,92 @@ a.about-social-link-linkedin:hover {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center top;
     display: block;
 }
 
-/* Both slides travel a full frame width in step, clipped by the frame's
-   overflow — a real carousel slide. No fade: at 100% travel a cross-fade just
-   muddies the middle of the transition. "right" is the Next direction, so the
-   strip moves leftward and the new photo enters from the right edge. */
-@keyframes gallery-enter-right {
-    from { transform: translateX(100%); }
-    to   { transform: translateX(0); }
+.gallery-img-enter-right {
+    animation: gallery-in-right 0.48s var(--ease-in-out-cubic) forwards;
 }
 
-@keyframes gallery-exit-right {
-    from { transform: translateX(0); }
-    to   { transform: translateX(-100%); }
+.gallery-img-exit-right {
+    animation: gallery-out-right 0.48s var(--ease-in-out-cubic) forwards;
 }
 
-@keyframes gallery-enter-left {
-    from { transform: translateX(-100%); }
-    to   { transform: translateX(0); }
+.gallery-img-enter-left {
+    animation: gallery-in-left 0.48s var(--ease-in-out-cubic) forwards;
 }
 
-@keyframes gallery-exit-left {
-    from { transform: translateX(0); }
-    to   { transform: translateX(100%); }
-}
-
-.gallery-img-enter-right,
-.gallery-img-enter-left,
-.gallery-img-exit-right,
 .gallery-img-exit-left {
-    animation-duration: 0.45s;
-    /* easeInOutCubic. Was Material's cubic-bezier(0.4, 0, 0.2, 1), which is
-       an "emphasised decelerate" — it leaves fast and coasts in, so the two
-       slides spent most of the animation nearly still. The symmetric curve
-       reads as one continuous push. Shared with FigureCarousel. */
-    animation-timing-function: var(--ease-in-out-cubic);
-    animation-fill-mode: forwards;
+    animation: gallery-out-left 0.48s var(--ease-in-out-cubic) forwards;
 }
 
-.gallery-img-enter-right { animation-name: gallery-enter-right; }
-.gallery-img-exit-right { animation-name: gallery-exit-right; }
-.gallery-img-enter-left { animation-name: gallery-enter-left; }
-.gallery-img-exit-left { animation-name: gallery-exit-left; }
+@keyframes gallery-in-right {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
 
-/* A full-width slide is exactly the kind of large-area motion this setting is
-   meant to suppress. Swap it for a short fade — the photo still changes
-   visibly, so the control keeps its feedback. */
-@media (prefers-reduced-motion: reduce) {
-    @keyframes gallery-fade {
-        from { opacity: 0; }
-        to   { opacity: 1; }
-    }
+@keyframes gallery-out-right {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+}
 
-    .gallery-img-enter-right,
-    .gallery-img-enter-left {
-        animation: gallery-fade 0.2s ease forwards;
-    }
+@keyframes gallery-in-left {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+}
 
-    .gallery-img-exit-right,
-    .gallery-img-exit-left {
-        animation: none;
-        opacity: 0;
-    }
+@keyframes gallery-out-left {
+    from { transform: translateX(0); }
+    to { transform: translateX(100%); }
 }
 
 .gallery-controls {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-top: 14px;
-    padding: 0 2px;
+    justify-content: space-between;
 }
 
 .gallery-arrow {
-    background: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 4px !important;
+    background: var(--surface-subtle);
     color: var(--textcolor);
-    font-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    padding: 4px 8px;
-    transition: opacity 0.15s;
-    letter-spacing: 0;
+    transition: background-color 0.15s ease;
 }
 
 .gallery-arrow:hover {
-    opacity: 0.45;
+    background: var(--surface-subtle-hover);
 }
 
-.gallery-count {
-    font-size: 0.65rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-}
-
-/* ── Tablet ──────────────────────────────────── */
-@media (max-width: 1024px) {
-    .about-section {
-        --about-col-gap: 36px;
+@media (max-width: 960px) {
+    .about-grid {
+        grid-template-columns: 1fr;
+        gap: 44px;
     }
 
-    .about-content-area {
-        padding: 40px var(--about-gutter) 36px;
-    }
-
-    .about-social {
-        padding: 0 var(--about-gutter) 36px;
+    .about-media {
+        max-width: 480px;
+        justify-self: start;
     }
 }
 
-/* ── Mobile: stack gallery below bio ─────────── */
-@media (max-width: 768px) {
-    .about-section {
-        --about-col-gap: 32px;
-        --about-gutter: 20px;
-    }
-
-    .about-content-area {
-        flex-direction: column;
-        padding: 28px var(--about-gutter) 28px;
-    }
-
-    .about-gallery {
-        flex: none;
-        width: 100%;
-    }
-
-    .about-social {
-        padding: 0 var(--about-gutter) 28px;
-    }
-
-    /* One column down here, so there is no gallery to balance against and the
-       band's own centre is the text's centre. */
-    .about-social::after {
-        display: none;
+@media (max-width: 600px) {
+    .about-meta-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
     }
 }
 
-@media (max-width: 480px) {
-    .about-content-area {
-        padding-top: 36px;
+@media (prefers-reduced-motion: reduce) {
+    .gallery-img-enter-right,
+    .gallery-img-exit-right,
+    .gallery-img-enter-left,
+    .gallery-img-exit-left {
+        animation: none;
     }
 }

@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { works } from '../content/projects'
+import { excerpt, search, type SearchEntry, type SearchKind } from '../content/search'
 import SearchIcon from './SearchIcon'
 import CaretDown from './CaretDown'
+import PdfModal, { withViewerParams } from './PdfModal'
 import { openPalette, shortcutLabel } from './openPalette'
 import { openCoursework } from './openCoursework'
 import './../styling/components/Nav.css'
@@ -12,117 +14,127 @@ const courseworkLinks = [
   { id: 'econ', label: 'Economics Courses' },
 ] as const
 
-function Navbar({ switchTheme, isChecked }: any) {
+const KIND_LABEL: Record<SearchKind, string> = {
+  section: 'Section',
+  project: 'Project',
+  course: 'Course',
+  skill: 'Skill',
+  heading: 'Heading',
+  text: 'In text',
+}
+
+interface NavbarProps {
+  switchTheme: () => void
+  isChecked: () => boolean
+  progressRef?: React.RefObject<HTMLDivElement>
+}
+
+function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [pastAbout, setPastAbout] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchSel, setSearchSel] = useState(0)
+  const [resumeOpen, setResumeOpen] = useState(false)
 
-  // Dock the pill to the top of the screen once the About card has scrolled
-  // past — i.e. as soon as the reader leaves the intro and starts on the
-  // content. This replaces a "past 50% of the page" rule, which had two
-  // problems: the halfway point MOVED every time a section was expanded or
-  // collapsed, so the same scroll position docked or didn't depending on what
-  // was open; and on a long page it left the bar floating far past the point
-  // where it had stopped being a header.
-  //
-  // About is the right anchor because it is the one card that never collapses
-  // (`card-header-static`), so its own height is fixed and the threshold is
-  // stable no matter what the reader opens below it.
-  //
-  // The scroll handler still only reads scrollY — no layout. The threshold is
-  // measured on resize AND via a ResizeObserver on body, because expanding a
-  // section changes the document without firing a resize.
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const isHome = location.pathname === '/'
+  const isWorkPage = location.pathname.startsWith('/projects/')
+
   useEffect(() => {
-    let threshold = 0
-    const check = () => setPastAbout(threshold > 0 && window.scrollY > threshold)
-    const measure = () => {
-      const about = document.getElementById('about')
-      // The card's bottom edge, less the floating bar's own footprint
-      // (top 12 + height 56), so the bar docks exactly as the card goes under
-      // it rather than a bar's height later.
-      threshold = about
-        ? about.getBoundingClientRect().top + window.scrollY + about.offsetHeight - 68
-        : 0
-      check()
-    }
-    measure()
-    window.addEventListener('scroll', check, { passive: true })
-    window.addEventListener('resize', measure)
-    const ro = new ResizeObserver(measure)
-    ro.observe(document.body)
-    return () => {
-      window.removeEventListener('scroll', check)
-      window.removeEventListener('resize', measure)
-      ro.disconnect()
-    }
-  }, [])
+    setMenuOpen(false)
+    setOpenMenu(null)
+    setSearchOpen(false)
+  }, [location.pathname])
 
-  // Never dock while the mobile menu is open: the menu panel hangs from the
-  // bar's floating position, and docking would move the bar out from under it.
-  //
-  // `docked` is therefore the bar's CURRENT LOOK, which the open menu
-  // suppresses, while `pastAbout` is the durable "the header has scrolled
-  // away" fact. The command palette needs the second one, not the first --
-  // see the data attribute on <nav> below.
-  const docked = pastAbout && !menuOpen
+  // Focus input & handle Escape when the Pentagram search drawer opens
+  useEffect(() => {
+    if (!searchOpen) return
+    setSearchSel(0)
+    const id = requestAnimationFrame(() => searchInputRef.current?.focus())
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSearchOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      cancelAnimationFrame(id)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [searchOpen])
+
+  useEffect(() => {
+    setSearchSel(0)
+  }, [searchQuery])
+
+  const searchResults = useMemo(
+    () => (searchOpen ? search(searchQuery) : []),
+    [searchOpen, searchQuery]
+  )
+
+  const runSearchEntry = (entry: SearchEntry) => {
+    setSearchOpen(false)
+    setSearchQuery('')
+    requestAnimationFrame(() => {
+      if (entry.path.startsWith('/projects/')) {
+        navigate(entry.hash ? `${entry.path}#${entry.hash}` : entry.path)
+        return
+      }
+      if (location.pathname === '/') {
+        if (entry.focus) {
+          document.getElementById(entry.focus)?.scrollIntoView({ behavior: 'smooth' })
+        }
+        return
+      }
+      navigate('/', { state: entry.focus ? { focus: entry.focus } : null })
+    })
+  }
+
+  const onSearchKeyDown = (e: React.KeyboardEvent) => {
+    if (!searchResults.length) return
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setSearchSel((s) => (s + 1) % searchResults.length)
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setSearchSel((s) => (s - 1 + searchResults.length) % searchResults.length)
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      runSearchEntry(searchResults[searchSel])
+    }
+  }
 
   const close = () => setMenuOpen(false)
 
-  // ---- Dropdowns (Projects, Education) ----------------------------------
-  // A POINTER affordance, not a menu widget, and the panel is a sibling of
-  // <nav> rather than a child of the link. Both of those are forced by one
-  // thing: `.nav` has `overflow: hidden` (it clips the name and the links as
-  // the pill collapses), and `position: fixed` does NOT escape it either,
-  // because the pill's own `backdrop-filter` makes it the containing block for
-  // fixed descendants. So a panel inside the bar is clipped, full stop.
-  //
-  // Out here it can't be in the link's tab order or reached by `:focus-within`,
-  // so it isn't announced as a popup and doesn't claim to be one. It only ever
-  // enhances: clicking "Projects" still scrolls to the grid, where all six are
-  // links, and the mobile menu keeps its plain Projects entry. Education works
-  // the same way: its link still scrolls to the section, and the panel is a
-  // shortcut to the two coursework blocks inside it.
-  //
-  // ONE panel, one open menu at a time, so moving from Projects to Education
-  // swaps the panel rather than stacking two.
-  type MenuId = 'projects' | 'education'
+  type MenuId = 'work' | 'education'
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
   const [drop, setDrop] = useState({ left: 0, top: 0 })
   const navRef = useRef<HTMLElement>(null)
   const menuRefs = {
-    projects: useRef<HTMLAnchorElement>(null),
+    work: useRef<HTMLAnchorElement>(null),
     education: useRef<HTMLAnchorElement>(null),
   }
   const closeTimer = useRef<number>()
 
-  // Both coordinates are measured rather than hard-coded, because the bar sits
-  // at two heights now: floating at top 12 and docked at top 0.
   const openDropdown = (id: MenuId) => {
     window.clearTimeout(closeTimer.current)
     const link = menuRefs[id].current
     const nav = navRef.current
     if (link && nav) {
-      setDrop({ left: link.getBoundingClientRect().left, top: nav.getBoundingClientRect().bottom })
+      const rect = link.getBoundingClientRect()
+      const navRect = nav.getBoundingClientRect()
+      const maxLeft = Math.max(16, window.innerWidth - 280)
+      setDrop({ left: Math.min(rect.left, maxLeft), top: navRect.bottom })
     }
     setOpenMenu(id)
   }
 
-  // The panel's own hover only has to cancel a pending close, not reopen or
-  // re-measure: it is already showing whichever menu it belongs to.
   const keepDropdown = () => window.clearTimeout(closeTimer.current)
 
-  // A short delay, so a pointer that clips a corner on the way from the link to
-  // the panel doesn't drop the menu. The gap between the two is bridged by the
-  // panel's own transparent top padding, so this only covers the diagonal.
   const closeDropdown = () => {
     window.clearTimeout(closeTimer.current)
     closeTimer.current = window.setTimeout(() => setOpenMenu(null), 120)
   }
-
-  // The bar moves out from under the panel on the way to the top, and after a
-  // resize the panel would be left pointing at nothing.
-  useEffect(() => {
-    setOpenMenu(null)
-  }, [docked])
 
   useEffect(() => {
     if (!openMenu) return
@@ -133,120 +145,270 @@ function Navbar({ switchTheme, isChecked }: any) {
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), [])
 
-  const scrollTo = (id: string) => (e: React.MouseEvent) => {
+  const goToSection = (id: string) => (e: React.MouseEvent) => {
     e.preventDefault()
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
-    history.replaceState(null, '', '/')
     close()
+    setOpenMenu(null)
+    if (isHome) {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+      history.replaceState(null, '', '/')
+    } else {
+      navigate('/', { state: { focus: id } })
+    }
+  }
+
+  const openResume = (e: React.MouseEvent) => {
+    e.preventDefault()
+    close()
+    if (window.innerWidth <= 768) {
+      window.open(withViewerParams('/pdfs/resume.pdf'), '_blank', 'noopener,noreferrer')
+    } else {
+      setResumeOpen(true)
+    }
+  }
+
+  const handleCoursework = (id: 'cs' | 'econ') => (e: React.MouseEvent) => {
+    e.preventDefault()
+    setOpenMenu(null)
+    close()
+    if (isHome) {
+      history.replaceState(null, '', '/')
+      openCoursework(id)
+    } else {
+      navigate('/', { state: { focus: 'education', coursework: id } })
+    }
   }
 
   return (
     <>
-      {/* `data-past-about` is NOT the same thing as `.nav-docked`, and the
-          difference is the whole point of it. The mobile menu forces the bar
-          undocked, and the menu's Search row closes the menu and opens the
-          palette in one click -- so a palette reading `.nav-docked` sees the
-          class the menu had just suppressed, takes the glass, and then sits
-          over a bar that re-docks flat behind it. This attribute ignores the
-          menu, so the palette matches the bar it will actually be covering. */}
-      <nav
-        ref={navRef}
-        className={`nav ${docked ? 'nav-docked' : ''}`}
-        data-past-about={pastAbout ? 'true' : 'false'}
-      >
-        <a href="/" className="name" onClick={close}>
-          Kian Javaheri
-        </a>
+      <header ref={navRef} className="site-header">
+        <div className="site-header-inner">
+          <Link
+            to="/"
+            className="site-wordmark"
+            onClick={() => {
+              close()
+              if (isHome) window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          >
+            Kian Javaheri
+          </Link>
 
-        <div className="nav-links">
-          <a href="#about" onClick={scrollTo('about')}>About</a>
-          <a
-            href="#education"
-            ref={menuRefs.education}
-            className={`nav-has-menu${openMenu === 'education' ? ' nav-menu-open' : ''}`}
-            onClick={scrollTo('education')}
-            onMouseEnter={() => openDropdown('education')}
-            onMouseLeave={closeDropdown}
-          >
-            Education
-            <CaretDown />
-          </a>
-          <a href="#experience" onClick={scrollTo('experience')}>Experience</a>
-          {/* A link that expands, and the caret is what says so. It
-              flips to point UP from `openMenu` rather than from a CSS
-              :hover, because the pointer leaves the link the moment it moves
-              down onto the panel -- a :hover flip would snap the caret back
-              down while the menu it describes was still open. */}
-          <a
-            href="#projects"
-            ref={menuRefs.projects}
-            className={`nav-has-menu${openMenu === 'projects' ? ' nav-menu-open' : ''}`}
-            onClick={scrollTo('projects')}
-            onMouseEnter={() => openDropdown('projects')}
-            onMouseLeave={closeDropdown}
-          >
-            Projects
-            <CaretDown />
-          </a>
-          <a href="#skills" onClick={scrollTo('skills')}>Skills</a>
-          <a href="#contact" onClick={scrollTo('contact')}>Contact</a>
-          {/* Icon only, and deliberately so: the bar's links already run to
-              509px of a 657px row at the 769px breakpoint, and a chip carrying
-              the shortcut as text would overflow a bar that clips what it can't
-              fit. The shortcut lives in the tooltip instead. */}
-          <button
-            type="button"
-            className="nav-search"
-            onClick={openPalette}
-            aria-label="Search"
-            title={`Search (${shortcutLabel()})`}
-          >
-            <SearchIcon />
-          </button>
-          <span className="theme-toggle" onClick={switchTheme}>
-            {isChecked() ? 'Light' : 'Dark'}
-          </span>
+          <nav className="site-nav" aria-label="Primary">
+            <a
+              href="/#projects"
+              ref={menuRefs.work}
+              className={`site-nav-link site-nav-has-menu${isWorkPage ? ' site-nav-active' : ''}${openMenu === 'work' ? ' site-nav-menu-open' : ''}`}
+              onClick={goToSection('projects')}
+              onMouseEnter={() => openDropdown('work')}
+              onMouseLeave={closeDropdown}
+            >
+              Work
+              <CaretDown />
+            </a>
+            <a href="/#about" className="site-nav-link" onClick={goToSection('about')}>
+              About
+            </a>
+            <a href="/#experience" className="site-nav-link" onClick={goToSection('experience')}>
+              Experience
+            </a>
+            <a
+              href="/#education"
+              ref={menuRefs.education}
+              className={`site-nav-link site-nav-has-menu${openMenu === 'education' ? ' site-nav-menu-open' : ''}`}
+              onClick={goToSection('education')}
+              onMouseEnter={() => openDropdown('education')}
+              onMouseLeave={closeDropdown}
+            >
+              Education
+              <CaretDown />
+            </a>
+            <a href="/#contact" className="site-nav-link" onClick={goToSection('contact')}>
+              Contact
+            </a>
+            <button
+              type="button"
+              className="site-nav-icon-btn"
+              onClick={() => {
+                setOpenMenu(null)
+                setSearchOpen(true)
+              }}
+              aria-label="Search"
+              title={`Search (${shortcutLabel()} for command palette)`}
+            >
+              <SearchIcon />
+            </button>
+            <a
+              href={withViewerParams('/pdfs/resume.pdf')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="site-nav-link"
+              onClick={openResume}
+            >
+              Resume
+            </a>
+            <button
+              type="button"
+              className="site-nav-link site-nav-theme"
+              onClick={switchTheme}
+              aria-label={`Switch to ${isChecked() ? 'light' : 'dark'} theme`}
+              title={`Switch to ${isChecked() ? 'light' : 'dark'} theme`}
+            >
+              {isChecked() ? 'Light' : 'Dark'}
+            </button>
+          </nav>
+
+          <div className="site-mobile-controls">
+            <button
+              type="button"
+              className="site-nav-icon-btn"
+              onClick={() => {
+                close()
+                setSearchOpen(true)
+              }}
+              aria-label="Search"
+            >
+              <SearchIcon />
+            </button>
+            <button
+              type="button"
+              className="site-hamburger"
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-expanded={menuOpen}
+              aria-label="Toggle menu"
+            >
+              {menuOpen ? 'Close' : 'Menu'}
+            </button>
+          </div>
         </div>
 
-        <button className="hamburger" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">
-          {menuOpen ? 'Close' : 'Menu'}
-        </button>
-      </nav>
+        {progressRef ? (
+          <div className="paper-progress" ref={progressRef} aria-hidden="true" />
+        ) : null}
+      </header>
 
-      {openMenu && (
+      {/* Pentagram-style full-width top search drawer (Command Palette remains on ⌘K / /) */}
+      {searchOpen && (
+        <div
+          className="nav-search-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setSearchOpen(false)
+          }}
+        >
+          <div className="nav-search-drawer" role="dialog" aria-modal="true" aria-label="Search">
+            <div className="nav-search-top">
+              <Link
+                to="/"
+                className="site-wordmark"
+                onClick={() => setSearchOpen(false)}
+              >
+                Kian Javaheri
+              </Link>
+              <button
+                type="button"
+                className="nav-search-close"
+                onClick={() => setSearchOpen(false)}
+                aria-label="Close search"
+              >
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M4 4L14 14M14 4L4 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+
+            <form
+              className="nav-search-form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (searchResults[searchSel]) runSearchEntry(searchResults[searchSel])
+              }}
+            >
+              <input
+                ref={searchInputRef}
+                type="text"
+                className="nav-search-input"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={onSearchKeyDown}
+                placeholder="Find work by project, topic, skill, or course"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <button type="submit" className="nav-search-submit">
+                Search
+              </button>
+            </form>
+
+            <div className="nav-search-results" role="listbox" aria-label="Search results">
+              {searchResults.length === 0 ? (
+                <p className="nav-search-empty">Nothing matches “{searchQuery.trim()}”.</p>
+              ) : (
+                searchResults.slice(0, 8).map((entry, i) => (
+                  <button
+                    key={`${entry.path}${entry.hash ?? ''}-${entry.kind}-${i}`}
+                    type="button"
+                    role="option"
+                    aria-selected={i === searchSel}
+                    className={`nav-search-row${i === searchSel ? ' nav-search-row-active' : ''}`}
+                    onMouseEnter={() => setSearchSel(i)}
+                    onClick={() => runSearchEntry(entry)}
+                  >
+                    <span className="nav-search-row-main">
+                      <span className="nav-search-row-title">{entry.title}</span>
+                      {entry.subtitle && (
+                        <span className="nav-search-row-sub">{entry.subtitle}</span>
+                      )}
+                      {entry.kind === 'text' && entry.body && (
+                        <span className="nav-search-row-snippet">
+                          {excerpt(entry.body, searchQuery, 120)}
+                        </span>
+                      )}
+                    </span>
+                    <span className="nav-search-row-kind">{KIND_LABEL[entry.kind]}</span>
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div className="nav-search-foot">
+              <span>Enter to open · Esc to close</span>
+              <button
+                type="button"
+                className="nav-search-palette-link"
+                onClick={() => {
+                  setSearchOpen(false)
+                  requestAnimationFrame(() => openPalette())
+                }}
+              >
+                Open quick palette ({shortcutLabel()})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {openMenu && !searchOpen && (
         <div
           className="nav-dropdown"
           style={{ left: drop.left, top: drop.top }}
           onMouseEnter={keepDropdown}
           onMouseLeave={closeDropdown}
         >
-          {/* The outer div starts at the bar's bottom edge and no longer
-              carries a top padding: the panel is FLUSH with the bar now, so
-              there is no gap to bridge in the first place. The pointer's only
-              journey is across the bar's own bottom padding, which the 120ms
-              close delay covers. */}
           <div className="nav-dropdown-panel">
-            {openMenu === 'projects' &&
+            {openMenu === 'work' &&
               works.map((w) => (
-                <Link key={w.to} to={w.to} onClick={() => setOpenMenu(null)}>
+                <Link
+                  key={w.to}
+                  to={w.to}
+                  className={location.pathname === w.to ? 'nav-dropdown-active' : undefined}
+                  onClick={() => setOpenMenu(null)}
+                >
                   {w.navLabel ?? w.title}
                 </Link>
               ))}
-            {/* Education opens and scrolls to a coursework block rather than
-                navigating, so these are in-page anchors. Education.tsx does
-                the expanding; see openCoursework.ts. */}
             {openMenu === 'education' &&
               courseworkLinks.map((c) => (
-                <a
-                  key={c.id}
-                  href="#education"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    setOpenMenu(null)
-                    history.replaceState(null, '', '/')
-                    openCoursework(c.id)
-                  }}
-                >
+                <a key={c.id} href="/#education" onClick={handleCoursework(c.id)}>
                   {c.label}
                 </a>
               ))}
@@ -255,26 +417,37 @@ function Navbar({ switchTheme, isChecked }: any) {
       )}
 
       {menuOpen && (
-        <div className="mobile-menu">
-          <a href="#about" onClick={scrollTo('about')}>About</a>
-          <a href="#education" onClick={scrollTo('education')}>Education</a>
-          <a href="#experience" onClick={scrollTo('experience')}>Experience</a>
-          <a href="#projects" onClick={scrollTo('projects')}>Projects</a>
-          <a href="#skills" onClick={scrollTo('skills')}>Skills</a>
-          <a href="#contact" onClick={scrollTo('contact')}>Contact</a>
-          <span
-            className="mobile-menu-action"
-            onClick={() => { close(); openPalette(); }}
+        <div className="mobile-menu" role="dialog" aria-label="Navigation menu">
+          <a href="/#projects" onClick={goToSection('projects')}>Work</a>
+          <a href="/#about" onClick={goToSection('about')}>About</a>
+          <a href="/#experience" onClick={goToSection('experience')}>Experience</a>
+          <a href="/#education" onClick={goToSection('education')}>Education</a>
+          <a href="/#skills" onClick={goToSection('skills')}>Skills</a>
+          <a href="/#contact" onClick={goToSection('contact')}>Contact</a>
+          <a
+            href={withViewerParams('/pdfs/resume.pdf')}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={openResume}
           >
-            Search
-          </span>
-          <span className="mobile-theme-toggle" onClick={() => { switchTheme(); close(); }}>
-            {isChecked() ? 'Light' : 'Dark'}
-          </span>
+            Resume
+          </a>
+          <button
+            type="button"
+            className="mobile-menu-action"
+            onClick={() => {
+              switchTheme()
+              close()
+            }}
+          >
+            Theme: {isChecked() ? 'Switch to Light' : 'Switch to Dark'}
+          </button>
         </div>
       )}
+
+      {resumeOpen && <PdfModal src="/pdfs/resume.pdf" onClose={() => setResumeOpen(false)} />}
     </>
   )
 }
 
-export default Navbar;
+export default Navbar

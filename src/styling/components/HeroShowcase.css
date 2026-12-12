@@ -1,0 +1,357 @@
+/* Full-bleed interlocking puzzle-piece collage hero (inspired by Pentagram's
+   tight slight-gap multi-frame layouts in Images #3 & #4) */
+.hero-showcase {
+    width: 100%;
+    background: var(--page-base);
+    padding-bottom: clamp(28px, 3.5vh, 48px);
+}
+
+.hero-stage {
+    position: relative;
+    width: 100%;
+    height: calc(100vh - var(--header-height) - 96px);
+    min-height: 500px;
+    max-height: 820px;
+    overflow: hidden;
+    background: var(--page-base);
+    padding: 0 10px;
+}
+
+.hero-slide {
+    position: absolute;
+    inset: 0 10px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.55s var(--ease-editorial), visibility 0.55s;
+}
+
+.hero-slide-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* Precision 12x6 puzzle grid with crisp slight gap between pieces */
+.puzzle-grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.puzzle-tile {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--surface-subtle);
+}
+
+.puzzle-tile-plate {
+    background: #ffffff;
+    padding: 12px;
+    border: 1px solid var(--rule);
+}
+
+[data-theme='dark'] .puzzle-tile-plate {
+    background: #f8f8f8;
+    border-color: transparent;
+}
+
+.puzzle-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    transition: transform 0.55s var(--ease-editorial);
+}
+
+.puzzle-fit-cover {
+    object-fit: cover;
+}
+
+.puzzle-fit-contain {
+    object-fit: contain;
+}
+
+.puzzle-tile:hover .puzzle-img {
+    transform: scale(1.025);
+}
+
+.hero-img-light,
+[data-theme='light'] .hero-img-dark {
+    display: none !important;
+}
+
+[data-theme='light'] .hero-img-light {
+    display: block !important;
+}
+
+/* Subtle hover pill identifying which project each puzzle piece opens */
+.puzzle-tile-badge {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 4px !important;
+    background: rgba(17, 17, 17, 0.82);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 500;
+    line-height: 1.2;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    pointer-events: none;
+}
+
+.puzzle-tile:hover .puzzle-tile-badge,
+.puzzle-tile:focus-visible .puzzle-tile-badge {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Prev / Next edge arrows */
+.hero-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 9;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px !important;
+    background: rgba(17, 17, 17, 0.55);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s ease, background-color 0.15s ease;
+}
+
+.hero-stage:hover .hero-arrow,
+.hero-arrow:focus-visible {
+    opacity: 1;
+}
+
+.hero-arrow:hover {
+    background: rgba(17, 17, 17, 0.82);
+}
+
+.hero-arrow-prev {
+    left: 22px;
+}
+
+.hero-arrow-next {
+    right: 22px;
+}
+
+/* Caption & pagination bar directly below the puzzle grid */
+.hero-bar {
+    width: 100%;
+    padding-top: 16px;
+}
+
+.hero-bar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.hero-bar-caption {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: min(460px, calc(50% - 190px));
+    min-width: 0;
+}
+
+.hero-bar-title {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--textcolor);
+    line-height: 1.3;
+}
+
+.hero-bar-sub {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hero-bar-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.hero-bar-nav {
+    display: none;
+    align-items: center;
+    gap: 6px;
+}
+
+.hero-bar-step {
+    width: 30px;
+    height: 30px;
+    border-radius: 4px !important;
+    background: var(--surface-subtle);
+    color: var(--textcolor);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.hero-bar-step:hover {
+    background: var(--surface-subtle-hover);
+}
+
+.hero-dots {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.hero-dot {
+    background: none;
+    cursor: pointer;
+    padding: 8px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hero-dot-mark {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px !important;
+    background: var(--muted);
+    opacity: 0.35;
+    transition: opacity 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.hero-dot:hover .hero-dot-mark {
+    opacity: 0.7;
+}
+
+.hero-dot-active .hero-dot-mark {
+    background: var(--textcolor);
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+@media (max-width: 900px) {
+    .hero-stage {
+        height: auto;
+        min-height: 0;
+        max-height: none;
+        padding: 0 8px;
+    }
+
+    .hero-slide {
+        position: relative;
+        inset: auto;
+        display: none;
+    }
+
+    .hero-slide-active {
+        display: block;
+    }
+
+    .puzzle-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto;
+        gap: 8px;
+    }
+
+    .puzzle-tile {
+        grid-column: auto !important;
+        grid-row: auto !important;
+        aspect-ratio: 16 / 10;
+    }
+
+    .puzzle-tile:first-child {
+        grid-column: 1 / -1 !important;
+        aspect-ratio: 16 / 10;
+    }
+
+    .puzzle-tile-plate {
+        padding: 6px;
+    }
+
+    .hero-arrow {
+        display: none;
+    }
+
+    .hero-bar-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .hero-bar-caption {
+        max-width: 100%;
+    }
+
+    .hero-bar-sub {
+        white-space: normal;
+    }
+
+    .hero-bar-controls {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .hero-bar-nav {
+        display: inline-flex;
+    }
+}
+
+.puzzle-tile-badge-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+@media (hover: none), (max-width: 900px) {
+    .puzzle-tile-badge {
+        opacity: 1;
+        transform: translateY(0);
+        left: 8px;
+        bottom: 8px;
+        padding: 4px 8px;
+        font-size: 0.7rem;
+        max-width: calc(100% - 16px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-slide,
+    .puzzle-img,
+    .puzzle-tile-badge {
+        transition: none;
+        transform: none;
+    }
+}

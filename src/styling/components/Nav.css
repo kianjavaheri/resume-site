@@ -1,493 +1,436 @@
-.nav {
-    /* Floating glass pill. The three parts work together and shouldn't be
-       tuned in isolation: a low-alpha fill so content reads through, a blur
-       that smears it into an unreadable wash, and a saturation boost that puts
-       the color back — blurring alone leaves a flat grey slab.
-       Blur stays at 24px. Pushing it to 40 averages whatever is behind into a
-       single flat tone, which loses the light/dark structure that tells you
-       there is something back there at all. */
-    /* background-COLOR, not the shorthand: the dock animates this to an opaque
-       fill, and a shorthand can't be transitioned. */
-    background-color: var(--nav-glass);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
-    box-shadow: var(--nav-rim), var(--nav-shadow);
-    /* Beats the global `border-radius: 0 !important` reset. Matches
-       `.section-card`'s 20px, so the bar and the cards under it share one
-       corner. */
-    border-radius: 20px !important;
-    padding: 0 14px 0 26px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: var(--textcolor);
-    position: fixed;
-    top: 12px;
-    /* Flush with `.cards-wrapper`, which is now CAPPED and centred — so the bar
-       is too, off the same two tokens. `left`/`right: 0` plus `margin: 0 auto`
-       is what centres a fixed element once `max-width` starts binding; with a
-       bare `left: 36px` the cap would truncate the right edge instead and the
-       bar would sit left of the cards on a wide screen.
-       Width rather than `right`, because the dock animates it. */
-    left: 0;
-    right: 0;
-    margin: 0 auto;
-    width: calc(100% - var(--page-gutter) * 2);
-    max-width: calc(var(--page-max) - var(--page-gutter) * 2);
-    z-index: 100;
-    height: 56px;
-    /* Clips the full name and the links as the pill closes over them. */
-    overflow: hidden;
-
-    /* One curve, and deliberately NO overshoot. The old collapse used a pair of
-       sampled damped oscillations, because its travel was ~1148px down to a
-       60px pill and the interesting question was how to settle that without
-       crossing zero. The dock's travel is 72px of growth to exactly 100% width
-       — where an overshoot doesn't read as a spring, it reads as a 1px
-       horizontal scrollbar. This is a decisive ease-out instead. */
-    --ease-dock: cubic-bezier(0.32, 0.72, 0, 1);
-
-    transition:
-        top 0.45s var(--ease-dock),
-        width 0.45s var(--ease-dock),
-        max-width 0.45s var(--ease-dock),
-        padding 0.45s var(--ease-dock),
-        border-radius 0.45s var(--ease-dock),
-        background-color 0.45s ease,
-        box-shadow 0.45s ease,
-        -webkit-backdrop-filter 0.45s ease,
-        backdrop-filter 0.45s ease;
-}
-
-/* THE DOCKED BAR HAS NO HAIRLINE. There used to be one here: a 1px
-   --card-border rule on a ::after, scaled out from the bar's centre to both
-   edges as it docked, delayed 0.12s so it arrived after the bar did.
-
-   It was cut. On the solid docked bar it read as a stray grey line across
-   the top of the page rather than as the divider it was meant to be — the bar
-   already separates itself from the content by being opaque and flush to the
-   edge, so the rule was drawing a boundary that was already there.
-
-   Gone with it: `.nav-docked::after`, the mobile duration match and the
-   reduced-motion fade. Don't reinstate one without re-reading this — the
-   draw-out was tuned against the dock's own 0.45s curve and the pair had a
-   deliberate direction (line last in, line first out). */
-
-/* Attached to the top of the screen past the halfway mark, and no longer
-   glass. Three things happen together and the order is the point: the bar
-   grows to the viewport's edges, the material goes flat and opaque, and only
-   then does the line draw out from the middle to meet the new edges.
-
-   The blur goes to 0 rather than `none` so it can be animated; the rim and the
-   float go to their zero-alpha twins for the same reason (see App.css).
-
-   PADDING IS THE TRICK: the bar's chrome expands to the screen but its
-   CONTENTS do not move. Floating, the name starts at 36 (inset) + 26 (padding)
-   = 62px; docked, at 0 + 62. The right edge works the same, 36 + 14 = 50.
-   Change `.cards-wrapper`'s gutter or the pill's padding and both halves of
-   that sum move with it. */
-.nav-docked {
+/* Pentagram-matched full-width borderless sticky header */
+.site-header {
+    position: sticky;
     top: 0;
+    z-index: 100;
     width: 100%;
-    max-width: 100%;
-    border-radius: 0 !important;
-    /* The docked bar is full-bleed, but its CONTENTS still have to land where
-       they were floating — and above the cap "where they were" is inside a
-       centred box, not 62px from the screen's edge. `50%` of a fixed element
-       resolves against the initial containing block (the viewport WITHOUT its
-       scrollbar, unlike 100vw), so this is the cap's own left edge plus the
-       same 62. Below the cap the calc goes negative and `max()` falls back to
-       the flat number, which is the old behaviour exactly.
-       62 = 36 (gutter) + 26 (the pill's own padding); 50 = 36 + 14. */
-    padding-left: max(62px, calc(50% - var(--page-max) / 2 + 62px));
-    padding-right: max(50px, calc(50% - var(--page-max) / 2 + 50px));
-    /* THE MATERIAL IS DELIBERATELY NOT TOUCHED HERE. Docking is a pure
-       GEOMETRY change now — top, width, max-width, radius and padding — and
-       the bar keeps the glass it was floating with.
-
-       It used to go flat: `--nav-solid`, `backdrop-filter` animated down to
-       `blur(0px) saturate(100%)`, and the rim and float to their zero-alpha
-       twins. A deliberate call to drop that. The old reasoning was that a bar
-       pinned to the screen's edge is not floating over anything any more, so
-       a material implying depth is a lie — but it IS still over the page,
-       with content scrolling under it, which is exactly what the blur is for.
-
-       `.nav`'s own transition still lists background-color, box-shadow and
-       backdrop-filter, and they are NOT dead: `--nav-glass` and
-       `--nav-shadow` differ per theme, so those legs are what make a theme
-       toggle fade rather than snap. */
+    height: var(--header-height);
+    background: var(--header-bg);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: none;
+    transition: background-color 0.2s ease;
 }
 
-.nav .name {
-    font-size: 0.9rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    white-space: nowrap;
-    /* Never squeezed — the bar's padding is what moves, not the type. */
-    flex-shrink: 0;
-}
-
-.nav-links {
+.site-header-inner {
+    width: 100%;
+    height: 100%;
+    max-width: var(--site-max);
+    margin: 0 auto;
+    padding: 0 var(--site-gutter);
     display: flex;
     align-items: center;
-    gap: 2px;
-    transition: opacity 0.2s ease;
+    justify-content: space-between;
+    gap: 24px;
 }
 
-.nav-links a {
-    font-size: 0.82rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    padding: 6px 14px;
-    /* --nav-chip-radius (20px), which on a 27.5px chip renders as a full
-       pill. All the chips in the bar — the links, the theme toggle, the
-       search and the hamburger — move together: they are the same control at
-       the same size in the same row, and a pill beside a rounded square on
-       hover reads as an oversight. */
-    border-radius: var(--nav-chip-radius) !important;
-    transition: background-image 0.15s;
+.site-wordmark {
+    font-family: var(--font-sans);
+    font-size: 1.08rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--textcolor);
+    line-height: 1;
+    white-space: nowrap;
+    transition: opacity 0.15s ease;
+}
+
+.site-wordmark:hover {
+    opacity: 0.65;
+}
+
+.site-nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.site-nav-link {
+    font-size: 0.92rem;
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: -0.01em;
+    transition: color 0.15s ease;
+    white-space: nowrap;
+    background: none;
+    cursor: pointer;
+}
+
+.site-nav-link:hover,
+.site-nav-active {
     color: var(--textcolor);
 }
 
-.nav-links a:hover {
-    background-image: linear-gradient(var(--nav-hover-tint), var(--nav-hover-tint));
+.site-nav-active {
+    font-weight: 500;
 }
 
-/* The one link with a menu under it. `inline-flex` so the caret sits on the
-   text's baseline row rather than below it, and the gap is in em so it tracks
-   the label the way `.arrow-out` and `.cal-icon` do. */
-.nav-links a.nav-has-menu {
+.site-nav-has-menu {
     display: inline-flex;
     align-items: center;
-    gap: 0.35em;
+    gap: 3px;
 }
 
-/* 1em, so it scales with the link instead of carrying a px size per caller --
-   the contract the rest of the inline icons use. */
 .nav-caret {
-    width: 1em;
-    height: 1em;
+    width: 0.8em;
+    height: 0.8em;
     flex-shrink: 0;
-    /* --muted against the link's --textcolor: the caret is a hint about the
-       link, not a second thing to read. It comes up to full strength with the
-       menu, which is the moment it is actually saying something. */
     color: var(--muted);
-    transition: transform 0.2s var(--ease-dock), color 0.2s ease;
+    transition: transform 0.2s ease, color 0.15s ease;
 }
 
-.nav-menu-open .nav-caret {
+.site-nav-menu-open .nav-caret {
     transform: rotate(180deg);
     color: var(--textcolor);
 }
 
-/* A caret that spins is exactly the motion this setting exists to suppress --
-   and the direction still reads, because it is a flip and not a journey. */
-@media (prefers-reduced-motion: reduce) {
-    .nav-caret {
-        transition: color 0.2s ease;
-    }
-}
-
-/* ---- Projects dropdown ------------------------------------------------- */
-/* A pointer affordance hanging under the "Projects" link. It is a SIBLING of
-   the pill, not a child of the link, and it has to be: `.nav` carries
-   `overflow: hidden` to clip the name and links as it collapses, and its own
-   `backdrop-filter` makes it the containing block for `position: fixed`
-   descendants too — so nothing inside the bar can hang below it.
-
-   `left` is set inline from the link's measured position; the rest is here. */
-.nav-dropdown {
-    position: fixed;
-    /* The bar's own bottom edge: top 12px + height 56px, and measured inline
-       rather than trusted, because the bar sits at two heights. */
-    top: 68px;
-    /* FLUSH, no bridging padding. The panel used to float 10px below the bar
-       as its own rounded island, and that padding was the pointer's bridge
-       across the gap. The panel now grows straight out of the bar's bottom
-       edge, so there is no gap and nothing to bridge. */
-    padding-top: 0;
-    /* ABOVE the bar (100), not below it, and that is what makes the join
-       invisible. The bar casts --nav-shadow downward; underneath it, the
-       panel's top 24px were painted over by that shadow and the two read as
-       two surfaces with a dark seam between them. They do not overlap -- the
-       panel starts exactly where the bar ends -- so nothing is hidden by
-       raising it. */
-    z-index: 101;
-}
-
-/* It is the BAR'S SURFACE CONTINUING DOWNWARD, not a panel floating under it.
-   Three things carry that, and none of them works alone:
-
-   - The top corners are SQUARE and the panel is flush against the bar, so the
-     join has no edge at all. The bar's own corners are 20px, but the Projects
-     link sits nowhere near one, and a pill's bottom edge is straight
-     everywhere in between -- so a square-topped box hung off it merges.
-   - There is no rim. `--nav-rim`'s bright `inset 0 1px 0` is a specular
-     highlight along a top edge, and this element no longer has a top edge to
-     light; drawn anyway it was a bright line straight across the seam.
-   - The shadow is `--nav-drop-shadow`, which casts only downward.
-     `--nav-shadow`'s second `0 1px 3px` component rings all four sides, and
-     the top of that ring landed on the join.
-
-   The bottom corners stay rounded, because that edge IS an edge. They are
-   10px. The panel was once 10px for a different reason: to look deliberately
-   SMALLER than the 20px pill it hung off, so it would not read as a second
-   pill. That reason is gone now that it is not a separate object. The only
-   constraint left is the one inside it: the rows are --nav-row-radius (8px),
-   and a container's corner has to stay looser than its contents'. */
-.nav-dropdown-panel {
-    display: flex;
-    flex-direction: column;
-    /* The pill's material exactly — same fill, blur and saturation, so the two
-       are literally the same surface. */
-    background-color: var(--nav-glass);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
-    box-shadow: var(--nav-drop-shadow);
-    border-radius: 0 0 10px 10px !important;
-    padding: 8px;
-    /* Wide enough for `Shipment Quoting Microservice` on one line, capped so a
-       future long label wraps instead of stretching the panel across the bar.
-       See `navLabel` in content/projects.ts. */
-    min-width: 232px;
-    max-width: 288px;
-}
-
-/* 400, a step lighter than the nav links' own 500: a menu of destinations
-   is a list to scan, and the bar's links are the things that look clickable. */
-.nav-dropdown-panel a {
-    font-size: 0.82rem;
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--textcolor);
-    padding: 9px 14px;
-    border-radius: var(--nav-row-radius) !important;
-    transition: background-image 0.15s;
-}
-
-/* The nav links' own hover, at the nav links' own tint. */
-.nav-dropdown-panel a:hover {
-    background-image: linear-gradient(var(--nav-hover-tint), var(--nav-hover-tint));
-}
-
-/* THERE IS NO DOCKED VARIANT OF THIS PANEL ANY MORE. It used to go flat with
-   the bar, reached by a general sibling selector (the panel is a sibling of
-   <nav>, not a child). The bar keeps its glass when it docks now, so the
-   panel does too by simply not being overridden — which is the whole point of
-   it taking the bar's material rather than declaring its own. */
-
-.theme-toggle {
-    font-size: 0.82rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    cursor: pointer;
-    user-select: none;
-    padding: 6px 14px;
-    /* With the nav links — see the note there. */
-    border-radius: var(--nav-chip-radius) !important;
-    transition: background-image 0.15s;
-    color: var(--muted);
-}
-
-.theme-toggle:hover {
-    background-image: linear-gradient(var(--nav-hover-tint), var(--nav-hover-tint));
-}
-
-/* Hamburger — hidden on desktop */
-.hamburger {
-    display: none;
-    background: none;
-    color: var(--textcolor);
-    font-size: 0.82rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    cursor: pointer;
-    padding: 6px 12px;
-    /* With the nav links — see the note there. */
-    border-radius: var(--nav-chip-radius) !important;
-    transition: background-image 0.15s;
-}
-
-.hamburger:hover {
-    background-image: linear-gradient(var(--nav-hover-tint), var(--nav-hover-tint));
-}
-
-/* Full-screen mobile menu */
-.mobile-menu {
-    display: none;
-}
-
-/* ---- Palette trigger ---------------------------------------------------- */
-/* The same chip as the nav links and the theme toggle beside it — same size,
-   same --nav-chip-radius corner, same tint on hover. It is a control in that
-   row, so it moves with them; see the note on `.nav-links a`. */
-.nav-search {
+.site-nav-icon-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 28px;
+    height: 28px;
     background: none;
     color: var(--muted);
     cursor: pointer;
-    /* 6px vertical to match the links' chip height, and square horizontally so
-       the glyph sits centred rather than left of centre. */
-    padding: 6px 10px;
-    border-radius: var(--nav-chip-radius) !important;
-    transition: background-image 0.15s, color 0.15s;
+    transition: color 0.15s ease;
 }
 
-.nav-search .search-icon {
-    width: 15px;
-    height: 15px;
-}
-
-.nav-search:hover {
-    background-image: linear-gradient(var(--nav-hover-tint), var(--nav-hover-tint));
+.site-nav-icon-btn:hover {
     color: var(--textcolor);
 }
 
-/* Hidden below 900px, and the number is deliberately not the measured one.
-   Under Inter the chip fit from 790px up — at 769px the links row ran 16.4px
-   past the bar's right padding and `.nav`'s own `overflow: hidden` clipped the
-   theme toggle. 790 left 4.6px of slack, which is the kind of margin one
-   typeface swap erases, so this backed off to a breakpoint the site already
-   uses. The swap came one commit later and proved the point: Google Sans Flex
-   is wider, and the bar's own slack at 769px went from 18.6px to 5.9px with no
-   chip in the row at all. 900 still holds, with 100.9px of measured headroom.
-   The shortcut itself works in the band; only the button goes. */
-@media (max-width: 900px) {
-    .nav-search {
-        display: none;
+.site-nav-icon-btn .search-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.site-nav-theme {
+    padding: 0;
+    border: none;
+}
+
+/* ── Pentagram Full-Width Search Drawer (Image #4) ────── */
+.nav-search-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background: rgba(0, 0, 0, 0.34);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+}
+
+.nav-search-drawer {
+    width: 100%;
+    background: var(--bgcolor);
+    color: var(--textcolor);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+    padding-bottom: 28px;
+}
+
+.nav-search-top {
+    width: 100%;
+    max-width: var(--site-max);
+    margin: 0 auto;
+    height: var(--header-height);
+    padding: 0 var(--site-gutter);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nav-search-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin-right: -8px;
+    background: none;
+    color: var(--textcolor);
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+}
+
+.nav-search-close:hover {
+    opacity: 0.55;
+}
+
+.nav-search-form {
+    width: 100%;
+    max-width: var(--site-max);
+    margin: clamp(18px, 3vw, 36px) auto 0;
+    padding: 0 var(--site-gutter) 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+    position: relative;
+}
+
+.nav-search-form::after {
+    content: '';
+    position: absolute;
+    left: var(--site-gutter);
+    right: var(--site-gutter);
+    bottom: 0;
+    height: 1px;
+    background: var(--rule);
+}
+
+.nav-search-input {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    color: var(--textcolor);
+    font-size: clamp(1.35rem, 2.4vw, 1.95rem);
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+}
+
+.nav-search-input::placeholder {
+    color: var(--muted);
+    opacity: 0.45;
+}
+
+.nav-search-submit {
+    background: none;
+    color: var(--muted-strong);
+    font-size: clamp(1.1rem, 1.8vw, 1.5rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 0.15s ease;
+}
+
+.nav-search-submit:hover {
+    color: var(--textcolor);
+}
+
+.nav-search-results {
+    width: 100%;
+    max-width: var(--site-max);
+    margin: 14px auto 0;
+    padding: 0 var(--site-gutter);
+    max-height: min(46vh, 380px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.nav-search-row {
+    width: 100%;
+    text-align: left;
+    background: none;
+    color: var(--textcolor);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 10px;
+    border-radius: 4px !important;
+    cursor: pointer;
+    transition: background-image 0.12s ease;
+}
+
+.nav-search-row-active {
+    background-image: linear-gradient(var(--hover-tint), var(--hover-tint));
+}
+
+.nav-search-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.nav-search-row-title {
+    font-size: 0.96rem;
+    font-weight: 500;
+    color: var(--textcolor);
+}
+
+.nav-search-row-sub {
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+.nav-search-row-snippet {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-top: 2px;
+}
+
+.nav-search-row-kind {
+    font-size: 0.72rem;
+    color: var(--muted);
+    flex-shrink: 0;
+}
+
+.nav-search-empty {
+    padding: 18px 0;
+    font-size: 0.94rem;
+    color: var(--muted);
+}
+
+.nav-search-foot {
+    width: 100%;
+    max-width: var(--site-max);
+    margin: 16px auto 0;
+    padding: 14px var(--site-gutter) 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 0.78rem;
+    color: var(--muted);
+}
+
+.nav-search-palette-link {
+    background: none;
+    color: var(--muted-strong);
+    font-size: 0.78rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.nav-search-palette-link:hover {
+    color: var(--textcolor);
+}
+
+/* ── Hover Dropdown Panel ─────────────────────────────── */
+.nav-dropdown {
+    position: fixed;
+    z-index: 110;
+    padding-top: 0;
+}
+
+.nav-dropdown-panel {
+    min-width: 248px;
+    background: var(--bgcolor);
+    border: 1px solid var(--rule);
+    box-shadow: var(--nav-drop-shadow);
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.nav-dropdown-panel a {
+    padding: 9px 18px;
+    font-size: 0.88rem;
+    font-weight: 400;
+    color: var(--muted-strong);
+    white-space: nowrap;
+    transition: background-image 0.12s ease, color 0.12s ease;
+}
+
+.nav-dropdown-panel a:hover,
+.nav-dropdown-active {
+    background-image: linear-gradient(var(--hover-tint), var(--hover-tint));
+    color: var(--textcolor);
+}
+
+.nav-dropdown-active {
+    font-weight: 500;
+}
+
+/* ── Mobile Header & Drawer ───────────────────────────── */
+.site-mobile-controls {
+    display: none;
+    align-items: center;
+    gap: 10px;
+}
+
+.site-hamburger {
+    background: none;
+    color: var(--textcolor);
+    font-size: 0.92rem;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 6px 2px;
+}
+
+.mobile-menu {
+    display: none;
+    position: fixed;
+    top: var(--header-height);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 99;
+    background: var(--bgcolor);
+    padding: 20px var(--site-gutter) 40px;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+.mobile-menu a,
+.mobile-menu-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    font-size: 1.35rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--textcolor);
+    background: none;
+    text-align: left;
+    border-bottom: 1px solid var(--rule);
+    cursor: pointer;
+}
+
+.mobile-menu-action {
+    font-size: 0.95rem;
+    color: var(--muted);
+    margin-top: 12px;
+    border-bottom: none;
+}
+
+@media (max-width: 980px) {
+    .site-nav {
+        gap: 14px;
+    }
+
+    .site-nav-link {
+        font-size: 0.86rem;
     }
 }
 
-/* ── Mobile ─────────────────────────────────── */
-@media (max-width: 768px) {
-    .nav {
-        /* The gutter token already moved to 16px here; the cap never binds at
-           this width, so only the padding needs restating. */
-        padding: 0 8px 0 18px;
-    }
-
-    /* Must be restated inside the query, all of it: these declarations have the
-       same specificity as the `.nav` rule above and lose to it on source order,
-       so without this the mobile inset would win and the bar would never reach
-       the screen's edges on a phone.
-       34 = 16 (inset) + 18 (padding), 24 = 16 + 8 — the same "contents don't
-       move" sum as on desktop, at the mobile gutter. */
-    .nav-docked {
-        top: 0;
-        width: 100%;
-        max-width: 100%;
-        /* 34 = 16 + 18, 24 = 16 + 8. No cap to clear at phone widths. */
-        padding: 0 24px 0 34px;
-    }
-
-    /* Shorter on mobile, purely for cost. `width` is a layout property and the
-       bar carries a backdrop-filter, so every frame re-rasterises a blur over a
-       changing area — the expensive part on a phone. Fewer frames is the one
-       lever that doesn't change how the bar looks. The blur is also on its way
-       to 0 here, which makes the back half of the dock progressively cheaper
-       than the old collapse ever was. */
-    .nav {
-        transition:
-            top 0.36s var(--ease-dock),
-            width 0.36s var(--ease-dock),
-            max-width 0.36s var(--ease-dock),
-            padding 0.36s var(--ease-dock),
-            border-radius 0.36s var(--ease-dock),
-            background-color 0.36s ease,
-            box-shadow 0.36s ease,
-            -webkit-backdrop-filter 0.36s ease,
-            backdrop-filter 0.36s ease;
-    }
-
-    .nav-links {
-        display: none;
-    }
-
-    /* There is no pointer to hover with, and the hamburger menu already
-       carries a plain Projects link. */
+@media (max-width: 860px) {
+    .site-nav,
     .nav-dropdown {
         display: none;
     }
 
-    .hamburger {
-        display: block;
+    .site-mobile-controls {
+        display: flex;
     }
 
     .mobile-menu {
         display: flex;
-        flex-direction: column;
-        position: fixed;
-        top: 78px;
-        left: 16px;
-        right: 16px;
-        bottom: auto;
-        max-height: calc(100vh - 92px);
-        background: var(--nav-glass);
-        -webkit-backdrop-filter: blur(24px) saturate(180%);
-        backdrop-filter: blur(24px) saturate(180%);
-        border-radius: 20px !important;
-        /* Same material as the pill, rim included (see --nav-rim in App.css):
-           fill + blur + the bar's quiet bevel + float.
-           It carries no `border` either: a solid line on glass reads as
-           drawn rather than lit, which is why one was removed here before. */
-        box-shadow: var(--nav-rim), var(--nav-shadow);
-        z-index: 99;
-        padding: 6px 24px;
-        overflow-y: auto;
     }
 
-    .mobile-menu a,
-    .mobile-menu-action,
-    .mobile-theme-toggle {
-        font-size: 0.9rem;
-        font-weight: 500;
-        letter-spacing: 0;
-        color: var(--textcolor);
-        padding: 20px 0;
-        border-bottom: 1px solid var(--card-border);
-        display: block;
-        transition: opacity 0.15s;
+    .nav-search-input {
+        font-size: 1.15rem;
     }
 
-    .mobile-menu-action {
-        cursor: pointer;
-        user-select: none;
+    .nav-search-submit {
+        font-size: 1rem;
     }
 
-    .mobile-theme-toggle {
-        cursor: pointer;
-        user-select: none;
-        color: var(--muted);
-    }
-
-    .mobile-menu a:hover,
-    .mobile-menu-action:hover,
-    .mobile-theme-toggle:hover {
-        opacity: 0.5;
-    }
-
-    /* No trailing rule against the panel's rounded bottom edge */
-    .mobile-menu>*:last-child {
-        border-bottom: none;
+    .nav-search-foot {
+        display: none;
     }
 }
 
-/* The bar still docks, and the line still draws — the state change has to stay
-   legible either way. What goes is the travel: a short cross-fade of the
-   properties rather than 450ms of a bar sliding across the screen. */
 @media (prefers-reduced-motion: reduce) {
-    .nav {
-        transition:
-            top 0.15s ease,
-            width 0.15s ease,
-            max-width 0.15s ease,
-            padding 0.15s ease,
-            border-radius 0.15s ease,
-            background-color 0.15s ease,
-            box-shadow 0.15s ease,
-            -webkit-backdrop-filter 0.15s ease,
-            backdrop-filter 0.15s ease;
+    .nav-caret,
+    .site-header {
+        transition: none;
     }
 }

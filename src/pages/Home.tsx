@@ -1,63 +1,103 @@
-import React, { useLayoutEffect } from 'react'
-import { useLocation } from 'react-router-dom';
-import { useTheme } from '../components/useTheme';
-import { useScrollRestore } from '../components/useScrollRestore';
+import React, { useLayoutEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { useTheme } from '../components/useTheme'
+import { useScrollRestore } from '../components/useScrollRestore'
 import './../styling/pages/Home.css'
 
-import About from '../components/About';
-import Education from '../components/Education';
-import Experience from '../components/Experience';
-import Contact from '../components/Contact';
-import Navbar from '../components/Navbar';
-import Proficiency from '../components/Proficiency';
-import Awards from '../components/Awards';
-import ScrollButton from '../components/Scroll';
-import Projects from '../components/Projects';
-import Footer from '../components/Footer';
+import Navbar from '../components/Navbar'
+import HeroShowcase from '../components/HeroShowcase'
+import Projects from '../components/Projects'
+import About from '../components/About'
+import Experience from '../components/Experience'
+import Education from '../components/Education'
+import Awards from '../components/Awards'
+import Proficiency from '../components/Proficiency'
+import Contact from '../components/Contact'
+import Footer from '../components/Footer'
+import ScrollButton from '../components/Scroll'
+import WorkFilterPill, {
+  type DisciplineFilter,
+  type DomainFilter,
+} from '../components/WorkFilterPill'
+import { openCoursework, type CourseworkId } from '../components/openCoursework'
 
 function Home() {
-  const { theme, switchTheme, isChecked } = useTheme();
-  const location = useLocation();
-  // Returning from a project page lands back at the card you left from.
-  useScrollRestore();
+  const { theme, switchTheme, isChecked } = useTheme()
+  const location = useLocation()
+  useScrollRestore()
 
-  // The command palette can send the reader to a section of this page from a
-  // reading page, which it does by naming one in the navigation's state.
-  //
-  // It has to be a LAYOUT effect, and it has to be declared after
-  // useScrollRestore: that hook scrolls a new history entry to the top in a
-  // layout effect of its own, and effects run in the order their hooks were
-  // called. Before paint, so the top never flashes on the way past.
+  const [discipline, setDiscipline] = useState<DisciplineFilter>('All Work')
+  const [domain, setDomain] = useState<DomainFilter>('All Areas')
+
   useLayoutEffect(() => {
-    const focus = (location.state as { focus?: string } | null)?.focus
-    if (!focus) return
-    const jump = () => document.getElementById(focus)?.scrollIntoView()
+    const state = location.state as { focus?: string; coursework?: CourseworkId } | null
+    if (!state?.focus) return
+    const jump = () => {
+      if (state.coursework) {
+        openCoursework(state.coursework)
+      } else {
+        document.getElementById(state.focus!)?.scrollIntoView()
+      }
+    }
     jump()
-    // The web font arriving changes line counts and so document height, which
-    // moves the target — the same reason useScrollRestore re-applies here.
     let cancelled = false
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
     fonts?.ready.then(() => { if (!cancelled) jump() })
     return () => { cancelled = true }
-  }, [location.key, location.state]);
+  }, [location.key, location.state])
+
+  const scrollToWork = () => {
+    const el = document.getElementById('projects')
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    // Only scroll if Selected Work isn't already prominently in view
+    if (rect.top > window.innerHeight * 0.45 || rect.bottom < 120) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  const handleDiscipline = (val: DisciplineFilter) => {
+    setDiscipline(val)
+    scrollToWork()
+  }
+
+  const handleDomain = (val: DomainFilter) => {
+    setDomain(val)
+    scrollToWork()
+  }
+
+  const resetFilters = () => {
+    setDiscipline('All Work')
+    setDomain('All Areas')
+  }
 
   return (
     <div className="home" data-theme={theme}>
       <Navbar switchTheme={switchTheme} isChecked={isChecked} />
-      <div className="cards-wrapper">
+      <main className="home-main">
+        <HeroShowcase />
+        <Projects
+          discipline={discipline}
+          domain={domain}
+          onResetFilters={resetFilters}
+        />
         <About />
-        <Education />
         <Experience />
-        <Projects />
-        <Proficiency />
-        {/* Last card in the stack, below Skills. Not in the nav yet. */}
+        <Education />
         <Awards />
+        <Proficiency />
         <Contact />
-      </div>
-      <Footer />
+      </main>
+      <Footer dark />
+      <WorkFilterPill
+        discipline={discipline}
+        domain={domain}
+        onChangeDiscipline={handleDiscipline}
+        onChangeDomain={handleDomain}
+      />
       <ScrollButton />
     </div>
-  );
+  )
 }
 
-export default Home;
+export default Home

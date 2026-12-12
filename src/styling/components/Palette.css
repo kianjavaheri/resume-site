@@ -54,7 +54,8 @@
        the rim is the only thing drawing its edge. They were one token, and
        the palette washed out the moment the bar's was cut. */
     box-shadow: var(--glass-rim), var(--nav-shadow);
-    border-radius: 20px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--rule);
     overflow: hidden;
 }
 
@@ -141,7 +142,7 @@
     padding: 9px 12px;
     /* Inside a 20px panel, so a step tighter than its container — the same
        call the nav dropdown's rows make inside their 10px one. */
-    border-radius: 8px !important;
+    border-radius: 4px !important;
     cursor: pointer;
 }
 

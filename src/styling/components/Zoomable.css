@@ -57,7 +57,7 @@
 .lightbox-pic-plate {
     background: #ffffff;
     padding: 12px;
-    border-radius: 10px !important;
+    border-radius: 0 !important;
 }
 
 /* The popup's buttons: white chips with a black glyph in BOTH themes. The
@@ -67,7 +67,7 @@
     position: absolute;
     width: 40px;
     height: 40px;
-    border-radius: 12px !important;
+    border-radius: 4px !important;
     background-color: #ffffff;
     color: #111111;
     cursor: pointer;

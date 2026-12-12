@@ -35,12 +35,42 @@ export interface WorkImage {
 // go-arrow is on every card now and holds the row's height on its own.
 export interface WorkLink {
   label: string
-  icon: 'paper' | 'pdf' | 'library' | 'site' | 'github' | 'curseforge'
+  icon: 'paper' | 'pdf' | 'library' | 'site' | 'company' | 'github' | 'curseforge'
   href: string
 }
 
+export type WorkDiscipline =
+  | 'Software & Apps'
+  | 'Backend & Systems'
+  | 'Machine Learning'
+  | 'Research & Policy'
+
+export type WorkDomain =
+  | 'Consumer & Product'
+  | 'Economics & Data'
+  | 'Enterprise & Infrastructure'
+
+export const WORK_DISCIPLINES: readonly WorkDiscipline[] = [
+  'Software & Apps',
+  'Backend & Systems',
+  'Machine Learning',
+  'Research & Policy',
+]
+
+export const WORK_DOMAINS: readonly WorkDomain[] = [
+  'Consumer & Product',
+  'Economics & Data',
+  'Enterprise & Infrastructure',
+]
+
 export interface WorkProps {
   image: WorkImage
+  // Optional higher-res or editorial full-bleed hero image for the homepage
+  // hero showcase and project case study cover.
+  heroSrc?: string
+  heroSrcLight?: string
+  heroPosition?: string
+  heroRank?: number
   // Where the card goes. Always a route on this site — every project has a
   // page under /projects/:slug, so there is no outbound-link case to handle.
   to: string
@@ -63,6 +93,8 @@ export interface WorkProps {
   // Two or three lines. See the note on the `works` array.
   blurb: string
   tags?: string[]
+  disciplines?: WorkDiscipline[]
+  domains?: WorkDomain[]
   links?: WorkLink[]
 }
 
@@ -84,29 +116,41 @@ export const works: Array<WorkProps> = [
     title: 'Revolution Parts Shipment Quoting Microservice',
     navLabel: 'Shipment Quoting Microservice',
     to: '/projects/cs-capstone',
+    heroRank: 4,
     // The poster, opened the way the resume is: in the PDF modal on desktop, in
     // a new tab on a phone. See WorkCard's `onOpenPdf`.
-    links: [{ label: 'View Poster PDF', icon: 'pdf', href: '/pdfs/cs-capstone/cs-capstone.pdf' }],
-    image: { src: '/images/projects/shipment-quoting.18712804.webp', width: 900, height: 534, alt: 'The quoting tool: shipment and package details on the left, live carrier rates and cache status on the right' },
+    links: [
+      { label: 'RevolutionParts', icon: 'company', href: 'https://www.revolutionparts.com/' },
+      { label: 'View Poster PDF', icon: 'pdf', href: '/pdfs/cs-capstone/cs-capstone.pdf' },
+    ],
+    image: { src: '/images/projects/shipment-quoting.d02f58bc.webp', width: 2000, height: 1146, alt: 'The Create Shipment quoting interface with validated Ship From and Ship To addresses, package dimensions, UPS selected for carrier comparison, and a Generate Rates panel' },
     blurb: 'A Dockerized caching layer sitting in front of carrier quote APIs, in Flask and PostgreSQL. Cut quoting latency 64.4%, a 2.8x speedup over live calls.',
     tags: ['Python', 'Flask', 'PostgreSQL', 'Docker'],
+    disciplines: ['Backend & Systems'],
+    domains: ['Enterprise & Infrastructure'],
   },
   {
     title: 'Public Perception vs. Actual Economic Effects of U.S.–China Trade Policy',
     navLabel: 'Barrett Honors Thesis',
     to: '/projects/thesis',
+    heroRank: 6,
     links: [{ label: 'View in ASU Library', icon: 'library', href: 'https://keep.lib.asu.edu/items/203948' }],
-    image: { src: '/images/projects/thesis-survey.bd86e9f6.webp', width: 900, height: 506, alt: 'The thesis survey as respondents saw it, asking whether the U.S. runs a trade deficit or a surplus' },
+    image: { src: '/images/projects/thesis-survey.65e848f6.webp', width: 1600, height: 900, alt: 'Editorial data summary of the Barrett Honors Thesis trade policy survey highlighting tariff incidence (80.5%), pass-through (90.7%), trade sentiment (94.8%), and EV tariff awareness (36.9%)' },
     blurb: 'Why the public read the 2018–2020 trade war so differently from the economy itself. A survey, and NLP over the open-ended answers. Barrett honors thesis.',
     tags: ['NLP', 'Survey Research', 'Qualtrics'],
+    disciplines: ['Research & Policy', 'Machine Learning'],
+    domains: ['Economics & Data'],
   },
   {
     title: 'Universal Basic Income vs. Targeted Welfare',
     navLabel: 'Universal Basic Income',
     to: '/projects/basic-income',
-    image: { src: '/images/projects/basic-income.9eabe994.webp', width: 700, height: 394, alt: 'An engraving of a hand holding banknotes, ringed by line drawings of the things a basic income pays for: housing, groceries, a car, healthcare' },
+    heroRank: 2,
+    image: { src: '/images/projects/basic-income.f93cb12c.webp', width: 700, height: 525, alt: 'A collage illustration on cobalt blue: a brown envelope filled with green dollar bills, a house, a red medical cross, and a past-due bill' },
     blurb: 'Five recent studies on whether a basic income is affordable, across developing and developed economies, and what the choice of funding does to growth.',
     tags: ['Macroeconomics', 'Policy Analysis'],
+    disciplines: ['Research & Policy'],
+    domains: ['Economics & Data'],
   },
   // HIDDEN, not deleted — A deliberate hold, Sep 2026: the project should be better understood the
   // project better before it represents him. Everything it needs is still here:
@@ -130,18 +174,22 @@ export const works: Array<WorkProps> = [
   {
     title: 'Santa Cruz Rental Price Model',
     to: '/projects/rental-prices',
+    heroRank: 3,
     links: [
       { label: 'View Live Site', icon: 'site', href: 'https://rental-prices.vercel.app/' },
       { label: 'View GitHub', icon: 'github', href: 'https://github.com/kianjavaheri/rental-prices' },
     ],
-    image: { src: '/images/projects/rental-prices.3ab58f9d.webp', width: 900, height: 506, alt: 'The rent model web app: a map of Santa Cruz with priced blocks, and an estimate panel showing a prediction interval' },
+    image: { src: '/images/projects/rental-prices.65af222f.webp', width: 2000, height: 1154, alt: 'The Santa Cruz Rent Model web app: a street map of Santa Cruz with priced blocks beside an estimate panel showing $2,542/mo, an 80% range, and feature attribution bars' },
     blurb: 'A rent model for studios and one-bedrooms across Santa Cruz and Monterey counties. Type an address, get a price and the range it probably falls in.',
     tags: ['LightGBM', 'Linear Regression', 'Gradient Boosting', 'Ridge Regression', 'Feature Engineering'],
+    disciplines: ['Machine Learning', 'Software & Apps'],
+    domains: ['Economics & Data'],
   },
   {
     release: 'Version 1.1.0',
     title: 'Material Boxes',
     to: '/projects/material-boxes',
+    heroRank: 5,
     links: [
       { label: 'View CurseForge', icon: 'curseforge', href: 'https://www.curseforge.com/minecraft/mc-mods/material-boxes' },
       { label: 'View GitHub', icon: 'github', href: 'https://github.com/kianjavaheri/material-boxes' },
@@ -150,6 +198,8 @@ export const works: Array<WorkProps> = [
     blurb: 'A client-side Fabric mod that tracks the materials a Minecraft build needs, color-coding chests by what is still missing.',
     // tags: ['Java', 'Fabric', 'Minecraft Modding', 'Claude API'],
     tags: ['Java', 'Fabric', 'Minecraft Modding'],
+    disciplines: ['Software & Apps'],
+    domains: ['Consumer & Product'],
   },
   // Three badges, each true: LIVE is derived from the web-app link below (the
   // web build is deployed and usable today), the green one is the version, and
@@ -160,12 +210,18 @@ export const works: Array<WorkProps> = [
     release: 'Version 1.0 Beta',
     title: 'Rerack',
     to: '/projects/rerack',
+    heroSrc: '/images/rerack/landing.03a24eec.webp',
+    heroSrcLight: '/images/rerack/landing-light.8ecce0fb.webp',
+    heroPosition: 'center top',
+    heroRank: 1,
     links: [
       { label: 'View Web App', icon: 'site', href: 'https://www.rerackapp.net' },
     ],
-    image: { src: '/images/projects/rerack.91cb7c84.webp', srcLight: '/images/projects/rerack-light.338c2eeb.webp', width: 900, height: 506, alt: 'The Rerack logo: a barbell whose bar runs through two split, hooked uprights, in solid white on black (dark) or near-black on white (light)' },
+    image: { src: '/images/projects/rerack.0a3f5b95.webp', srcLight: '/images/projects/rerack-light.f071a8ce.webp', width: 1280, height: 720, alt: 'The Rerack logo on a crimson red field: a barbell running through two split, hooked uprights, in white on red (dark) or charcoal on red (light)' },
     blurb: 'A workout tracker I built to replace my notes app: plan routines, log sets against last time, chart progress. On the web and in beta on iPhone.',
     tags: ['TypeScript', 'React', 'Swift', 'Firebase', 'Capacitor'],
+    disciplines: ['Software & Apps'],
+    domains: ['Consumer & Product'],
   },
   // LAST IN THE GRID, and that is the order it should keep: it is the site
   // itself, not a project, so it reads as a footnote to the five above rather
@@ -192,5 +248,7 @@ export const works: Array<WorkProps> = [
     // React and Vite here would claim exactly the thing the page is careful
     // not to.
     tags: ['System Design', 'Agentic Coding'],
+    disciplines: ['Software & Apps'],
+    domains: ['Consumer & Product'],
   },
 ]

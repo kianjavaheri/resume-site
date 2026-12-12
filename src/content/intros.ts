@@ -66,10 +66,10 @@ export const paperIntros: Record<string, PaperIntro> = {
     // the last-but-three section, so the one picture that shows what was built
     // sat below everything written about it; here it opens the page.
     figure: {
-      src: '/pdfs/cs-capstone/figure4.png',
-      width: 1937,
-      height: 1149,
-      alt: 'The quoting tool: ship-from and ship-to address forms and package details on the left, carrier selection in the middle, and a panel of USPS rates on the right showing a cache hit and the historical median price it was served from.',
+      src: '/images/projects/shipment-quoting.d02f58bc.webp',
+      width: 2000,
+      height: 1146,
+      alt: 'The Create Shipment quoting interface with validated Ship From and Ship To addresses, package dimensions, UPS selected for carrier comparison, and a Generate Rates panel.',
     },
   },
 }

@@ -1,472 +1,344 @@
-/* A grid of uniform tiles, one per project, each one a link to that project's
-   page. Modelled on the supplied reference portfolio: an edge-to-edge
-   picture, a flush-right title, a short justified blurb, then a rule and a
-   pipe-separated tag line — the footer bottom-pinned.
+/* Pentagram Image #2-inspired deep charcoal editorial band
+   with a pure black framed gallery tray */
+.work-band {
+    width: 100%;
+    background: var(--band-dark);
+    color: var(--band-dark-text);
+    padding: clamp(64px, 7vw, 104px) 0 clamp(64px, 7vw, 96px);
+    scroll-margin-top: var(--header-height);
+}
 
-   The reference's big corner counter was tried and CUT: at 2.6rem/700 it was
-   the loudest thing on a card that already leads with a picture, and it
-   numbered the grid without telling the reader anything. Don't reinstate it
-   without a reason beyond matching the reference.
+.work-band-header {
+    max-width: 720px;
+    margin-bottom: clamp(36px, 4.5vw, 56px);
+}
 
-   The blurb is a TEASER, two or three lines. The cards briefly carried the
-   projects' full descriptions, which ran 6 to 9 lines and set every card's
-   height individually, so the grid read as six different-sized things; they
-   then carried nothing at all, which lost the reference's look. Short purpose-
-   written copy is the version that does both. The full text is on each
-   project's page, which is also where the outbound links and the project type
-   live. */
+.work-band-title {
+    font-size: clamp(2.1rem, 4vw, 3.25rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    color: var(--band-dark-text);
+    margin-bottom: 20px;
+}
 
-/* Three across. It has to be written `.sub-cards-stack.work-grid`, not
-   `.work-grid`: both are 0-1-0 on their own, and App.css's
-   `.sub-cards-stack { display: flex }` loads AFTER this file, so the single
-   class silently loses and the container stays flex. Qualifying is enough;
-   no !important needed.
+.work-band-intro {
+    font-size: clamp(0.96rem, 1.15vw, 1.06rem);
+    font-weight: 400;
+    line-height: 1.62;
+    color: var(--band-dark-muted);
+}
 
-   `grid-auto-rows: 1fr` is deliberate HERE, where it was deliberately absent
-   from the row layout that preceded it. One height for every row is the
-   requirement, and the gap above the footer absorbs the difference. */
-.sub-cards-stack.work-grid {
+.work-filter-status {
+    margin-top: 22px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.84rem;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.work-filter-reset {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 4px !important;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.work-filter-reset:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+/* Pure black framed gallery tray matching Pentagram's industrial design showcase */
+.work-gallery-tray {
+    background: var(--band-dark-tray);
+    border-radius: 6px !important;
+    padding: clamp(16px, 2vw, 24px);
+}
+
+.work-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 1fr;
-    /* Wider than `.sub-cards-stack`'s own 8px. The gutter is the point — the
-       cards narrow only as a consequence (381px to 371px at 1280, about 2.5%),
-       which is the "slightly less wide, a bit more air between them"
-       asked for. The double class already beats App.css here, so this needs no
-       !important either. */
-    gap: 24px;
+    gap: clamp(18px, 2vw, 24px);
 }
 
-/* A div, not a link: the icon buttons in the footer are real <a>s and can't be
-   nested inside one. Column flex, with the footer taking `margin-top: auto`,
-   pins the rule and tags to the bottom edge of every card however the title
-   and blurb wrapped.
-
-   `overflow: hidden` clips the bled image to the card's rounded corners — the
-   radius comes from `.sub-card`. */
-.sub-card.project-card {
+.work-tile {
     display: flex;
     flex-direction: column;
-    color: var(--textcolor);
-    overflow: hidden;
-    transition: background-image 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    justify-content: space-between;
+    gap: 14px;
 }
 
-/* The clickable region: picture, title and blurb. `flex: 1` lets it absorb the
-   card's spare height so the footer stays on the bottom edge. */
-.project-main {
+.work-tile-main {
     display: flex;
     flex-direction: column;
-    flex: 1;
-    color: var(--textcolor);
-    cursor: pointer;
+    gap: 14px;
+    color: var(--band-dark-text);
 }
 
-.project-main:focus-visible {
-    outline: 2px solid var(--textcolor);
-    outline-offset: 3px;
-}
-
-/* Per the hover convention: the tint is LAYERED over the existing fill, and
-   the sub-card gradient has to be re-declared beneath it or a bare
-   background-image would replace the gradient and flatten the card.
-   The lift is what tells you the whole tile is clickable. */
-.sub-card.project-card:hover {
-    background-image:
-        linear-gradient(var(--hover-tint), var(--hover-tint)),
-        var(--sub-card-grad);
-    transform: translateY(-2px);
-    box-shadow: var(--card-shadow), var(--sub-card-shadow);
-}
-
-/* One frame for every card, which is the whole point — a grid of six different
-   silhouettes stops reading as one set of things, the same rule the course
-   cards' identical watermark follows.
-
-   16/9, and it is measured, not assumed. A portrait set was tried at 4/5 and
-   reverted — it made the cards 790px tall, which is too much for a three-up
-   grid. The landscape sources run 1.685 to 1.923 once the two outliers are
-   padded, so 16/9 (1.778) sits in the middle of them and the worst crop is
-   7.6%. `center top` takes the loss off the bottom of the taller ones, which on
-   a UI panel is the least informative part.
-
-   It BLEEDS to the card's left and right edges. That is how the picture got
-   bigger without costing any more crop: negative margins cancel `.sub-card`'s
-   26px of horizontal padding, so the image gains 52px of width and 29px of
-   height (329x185 -> 381x214, +16% in both) while the frame's ratio — and
-   therefore everything measured above — is untouched. Widening the ratio
-   instead would have made it taller only by cropping the sides harder.
-
-   The box is reserved by aspect-ratio, so the lazy-loaded images cannot shift
-   the grid as they arrive — the same failure the paper pages hit, solved the
-   same way. */
-.project-visual {
-    aspect-ratio: 16 / 9;
+.work-tile-media {
+    width: 100%;
+    aspect-ratio: 16 / 10;
     overflow: hidden;
-    background-color: var(--well-bg);
-    /* Bleeds to the TOP as well, now that the counter that used to sit above it
-       is gone: cancels `.sub-card`'s 20px of top padding so the picture starts
-       at the card's edge instead of floating under a band of empty fill. */
-    margin-top: -20px;
-    /* Cancels `.sub-card`'s 26px of horizontal padding exactly. App.css drops
-       that to 24px at ≤768px, so the mobile block below has to restate this or
-       the image overshoots the card by 2px a side — clipped by the card's
-       overflow, so it shows up as extra crop rather than as a visible bleed. */
-    margin-left: -26px;
-    margin-right: -26px;
+    background: #141414;
 }
 
-.project-visual img {
+.work-tile-img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center top;
     display: block;
+    transition: transform 0.55s var(--ease-editorial);
 }
 
-/* A thumbnail with a light twin (`srcLight`) renders both <img>s and shows the
-   one that matches the theme. Keyed off `data-theme`, which `useTheme` resolves
-   from the stored preference AND the OS setting, so `prefers-color-scheme`
-   would be wrong whenever the visitor has picked a theme by hand. The dark one
-   is the default if no theme has resolved yet. */
-.project-img-light,
-[data-theme='light'] .project-img-dark {
+.work-tile-main:hover .work-tile-img {
+    transform: scale(1.03);
+}
+
+.work-tile-img-light,
+[data-theme='light'] .work-tile-img-dark {
     display: none !important;
 }
 
-[data-theme='light'] .project-img-light {
+[data-theme='light'] .work-tile-img-light {
     display: block !important;
 }
 
-/* Left-aligned. The reference sets its titles flush right and that was tried
-   here, but these titles run to eleven words where the reference's run to three,
-   and four lines of ragged-left text is materially harder to read than one.
-   A deliberate call, and the right one. The card's shortened titles are kept — e.g.
-   "Universal Basic Income vs. Targeted Welfare" without its subtitle, the page
-   carries the full one — because a short label suits a grid tile either way.
+.work-tile-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
 
-   500. At 1.15rem across a 371px card these are the largest type on the tile,
-   and the weight came down in two steps: 700 shouted over the picture above
-   them, and 600 still read heavier than the card needed once Google Sans Flex
-   went in. `.exp-role` and `.exp-company` moved to 500 in the same pass, so
-   the site's headings now separate from body copy by SIZE rather than by
-   weight, and 600 is left to `.about-hero-name` as the loudest thing on the
-   page. Weight remains the first lever if a future face reads heavy — see
-   Typography in CLAUDE.md. */
-.project-title {
-    font-size: 1.15rem;
+.work-tile-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.work-tile-title {
+    font-size: 1rem;
     font-weight: 500;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
-    text-align: left;
-    margin-top: 20px;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    color: #ffffff;
+    transition: opacity 0.15s ease;
 }
 
-/* Short by design — two or three lines. Justified, like the reference, which
-   is what gives the block its flush rectangular edge against the right-aligned
-   title above it. */
-.project-blurb {
-    font-size: 0.8rem;
+.work-tile-main:hover .work-tile-title {
+    opacity: 0.72;
+}
+
+.work-tile-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.work-badge {
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 3px !important;
+    line-height: 1.1;
+}
+
+.work-badge-live {
+    background: rgba(56, 139, 253, 0.22);
+    color: #79b8ff;
+}
+
+.work-badge-release {
+    background: rgba(46, 160, 67, 0.22);
+    color: #7ee787;
+}
+
+.work-badge-wip {
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.work-tile-blurb {
+    font-size: 0.86rem;
     font-weight: 400;
-    line-height: 1.6;
-    color: var(--muted);
-    text-align: justify;
-    margin-top: 14px;
+    line-height: 1.55;
+    color: var(--band-dark-muted);
 }
 
-/* Pinned to the bottom, which puts ALL of a card's slack in the one gap the
-   reference also leaves open — between the blurb and the footer. Every card in
-   a row then draws its rule on the same line however the title and blurb
-   wrapped, and `grid-auto-rows: 1fr` has somewhere to put the extra height. */
-.project-foot {
-    margin-top: auto;
-    padding-top: 14px;
-    border-top: 1px solid var(--card-border);
-}
-
-/* Back to the site's `.tag` chips. They were briefly a pipe-separated line in
-   the reference's style, which read as a caption rather than as the same kind
-   of thing Experience lists — chips are the shared idiom and this section is
-   the odd one out without them.
-
-   `min-height` reserves TWO rows, which is what keeps the rule on one line
-   across a row of cards: the footer is bottom-pinned, so a card whose chips
-   wrap to two rows would start them — and draw its rule — ~29px higher than a
-   card whose chips fit on one. Derived from `.tag`'s own metrics in App.css so
-   it tracks them. A THREE-row card breaks it again; keep tag counts at four.
-
-   `align-content` and `align-items` are BOTH required, and leaving them out is
-   a bug that shipped once: `.tag-list` is a wrapping flex container, so with
-   spare vertical space the default `normal` resolves to `stretch` and a single
-   row of chips grew to fill the whole reserved box — 51px tall against a
-   natural 23px. `align-content` distributes the flex lines, `align-items`
-   sizes the chips within a line; one without the other leaves the stretch. */
-.project-card .tag-list {
-    min-height: calc(2 * (0.7rem + 12px) + 6px);
-    align-content: flex-start;
-    align-items: flex-start;
-}
-
-/* The bottom row: outbound icons in the left corner, go-arrow in the right.
-   `space-between` rather than a three-track grid, because there is nothing to
-   centre any more — the icons are pinned left and the arrow right, so the row
-   holds even on the two cards that carry no icons at all (the empty flex item
-   still occupies the left end and the arrow stays put).
-
-   `min-height` is the icon tile's own height, which is what keeps the footer
-   the same height on those two cards and so keeps the rules aligned. */
-.project-foot-row {
+.work-tile-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 12px;
-    min-height: 40px;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
 }
 
-/* Icon-only. Left corner, under the chips and in line with the title and blurb
-   that share that edge. 40px, up from 34: they were small enough to read as
-   decoration rather than as controls. Still well short of the 72px labelled
-   tiles they replaced, which competed with the card's own link. */
-.project-links {
+.work-tile-tags {
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
 }
 
-/* Bottom-right, the mark that says the card opens something. It is the SAME
-   arrow as "View Resume" and the contact cards (ArrowOut) — a bespoke
-   box-and-arrow glyph was tried here and never read right at this size.
-   Quiet on its own: a signpost, not a button, so it takes no fill and no
-   border unlike the recessed chips beside it, and it brightens with the card's
-   hover. */
-.project-go {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--muted);
-    transition: color 0.15s ease;
-}
-
-/* ArrowOut sizes itself at 1em, so the arrow tracks this font-size rather than
-   carrying px dimensions here — the same contract `.resume-link` and the
-   contact cards use. */
-.project-go {
-    font-size: 22px;
-}
-
-.project-card:hover .project-go {
-    color: var(--textcolor);
-}
-
-/* Recessed chips, NOT .scroll-top's inversion — a black square on a near-white
-   card (and white on the dark one) fought the card carrying it. Same treatment
-   as the tags above them, a step down from the sub-card per Nesting goes DOWN. */
-.project-icon-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-    border-radius: 8px !important;
-    background-color: var(--well-bg);
-    color: var(--textcolor);
-    box-shadow: var(--well-shadow);
-    cursor: pointer;
-    transition: background-image 0.15s ease;
-}
-
-/* Stated for :visited too. A visited <a> is styled by `a:visited` at 0-1-1,
-   which outranks this class on its own (0-1-0) — that's what turned visited
-   links' icons black-on-black back when the fill was inverted. Browsers hide
-   :visited from JS, so it only ever shows up on screen. */
-a.project-icon-link,
-a.project-icon-link:visited {
-    color: var(--textcolor);
-}
-
-/* --well-hover-tint, not --hover-tint: the latter is calibrated against the
-   page and is effectively invisible on --well-bg. */
-.project-icon-link:hover {
-    background-image:
-        linear-gradient(var(--well-hover-tint), var(--well-hover-tint));
-}
-
-.project-icon-link:focus-visible {
-    outline: 2px solid var(--textcolor);
-    outline-offset: 2px;
-}
-
-/* LinkIcon draws at 20px; scaled to suit the tile. */
-.project-icon-link svg {
-    display: block;
-    width: 19px;
-    height: 19px;
-}
-
-/* Badges sit inline after the project title: LIVE first, then release, then
-   WIP — most useful to a visitor first, since LIVE is the one that says "you
-   can click this and use it right now".
-   inline-block + their own line-height so the title's 1.35 doesn't stretch
-   them; nudged up to sit on the title's x-height rather than its baseline. */
-.project-live,
-.project-wip,
-.project-release {
-    display: inline-block;
-    font-size: 0.58rem;
-    font-weight: 600;
-    line-height: 1.4;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #ffffff;
-    border-radius: 4px !important;
-    padding: 1px 5px;
-    margin-left: 8px;
-    vertical-align: 0.15em;
-}
-
-/* Only the fill differs. Both are fixed colors, not theme tokens, and both
-   carry white text at the same ~4.3:1 — so neither badge shouts over the
-   other when a project has both. */
-.project-wip {
-    background: #e03e3e;
-}
-
-.project-release {
-    background: #2e8b57;
-}
-
-/* The site's own accent — `--about-ink`'s light value, the blue the About
-   card's ring is drawn in. Written as a LITERAL rather than as that token for
-   two reasons: these three badges are fixed colors in both themes (they sit
-   on a card, and a badge that changed color with the theme would read as
-   changing meaning), and `--about-ink` is pure white in dark, which would lose
-   the badge's white text entirely.
-
-   Measured 4.48:1 against its white text, against 4.26 and 4.25 for the other
-   two — the same band, so no badge shouts over another on a card carrying
-   several. A first attempt at #1a63d6 measured 5.53:1, which broke that. */
-.project-live {
-    background: rgb(3, 111, 252);
-}
-
-/* Keeps the badges together: they wrap onto the next line as a pair rather
-   than WIP breaking away from the release badge on a narrow card. */
-.project-badges {
+.work-tile-tag {
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.08);
+    padding: 4px 8px;
+    border-radius: 3px !important;
     white-space: nowrap;
 }
 
-/* THE WIDE CARD: a banner under the grid, no picture. Rendered in its own
-   stack rather than as a grid item spanning every column, because the grid's
-   `grid-auto-rows: 1fr` would stretch a short banner to the height of the tall
-   tiles above it.
-
-   Row layout: title and blurb on the left (the link, `flex: 1`), chips and
-   icons and the go-arrow on the right. The tile's bottom-pinned footer —
-   rule, two reserved chip rows, a 40px icon row — is a tile-shaped answer, so
-   it is flattened here: no rule, no reserved height, one line. */
-.sub-cards-stack.work-wide {
-    margin-top: 24px;
-}
-
-/* `.sub-card.project-card` above is 0-2-0 and sets the column direction, so
-   this has to be as specific or it silently loses. */
-.sub-card.project-card-wide {
-    flex-direction: row;
-    align-items: center;
-    gap: 32px;
-}
-
-.project-card-wide .project-main {
-    justify-content: center;
-}
-
-/* No picture above it, so no 20px to clear. */
-.project-card-wide .project-title {
-    margin-top: 0;
-}
-
-.project-card-wide .project-blurb {
-    margin-top: 8px;
-}
-
-.project-card-wide .project-foot {
+.work-tile-actions {
     display: flex;
     align-items: center;
-    gap: 20px;
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
+    gap: 10px;
     flex-shrink: 0;
 }
 
-.project-card-wide .tag-list {
-    min-height: 0;
-    flex-wrap: nowrap;
+.work-tile-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 
-.project-card-wide .project-foot-row {
-    margin-top: 0;
+.work-tile-icon-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    color: rgba(255, 255, 255, 0.65);
+    border-radius: 4px !important;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.work-tile-icon-link:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.10);
+}
+
+.work-tile-icon-link svg {
+    width: 15px;
+    height: 15px;
+}
+
+.work-tile-go {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.9rem;
+    transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.work-tile:hover .work-tile-go {
+    color: #ffffff;
+    transform: translate(2px, -2px);
+}
+
+.work-empty {
+    padding: 56px 24px;
+    text-align: center;
+    color: var(--band-dark-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     gap: 16px;
-    justify-content: flex-end;
+    font-size: 0.95rem;
 }
 
-/* Two across. Matches the Skills breakpoint rather than the site's ≤1024px
-   one: a card here has to hold a 16/9 picture AND a title that wraps beneath
-   it, so three stop working before the other grids do. */
+/* Colophon footnote beneath the tray */
+.work-colophon-row {
+    margin-top: 28px;
+    border-top: 1px solid var(--band-dark-rule);
+    padding-top: 24px;
+}
+
+.work-colophon-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    color: var(--band-dark-text);
+    transition: opacity 0.15s ease;
+}
+
+.work-colophon-link:hover {
+    opacity: 0.72;
+}
+
+.work-colophon-text {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+}
+
+.work-colophon-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--band-dark-muted);
+}
+
+.work-colophon-title {
+    font-size: 0.98rem;
+    font-weight: 500;
+    color: #ffffff;
+}
+
+.work-colophon-blurb {
+    font-size: 0.88rem;
+    color: var(--band-dark-muted);
+}
+
+.work-colophon-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.86rem;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.85);
+    white-space: nowrap;
+}
+
 @media (max-width: 1100px) {
-    .sub-cards-stack.work-grid {
+    .work-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (max-width: 768px) {
-
-    /* Tracks `.sub-card`'s 22px 24px padding at this width. */
-    .project-visual {
-        margin-top: -22px;
-        margin-left: -24px;
-        margin-right: -24px;
+    .work-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
     }
 
-    /* Stacks like a tile: the footer drops under the text with its rule back. */
-    .sub-card.project-card-wide {
+    .work-colophon-link {
         flex-direction: column;
-        align-items: stretch;
-        gap: 0;
-    }
-
-    .project-card-wide .project-foot {
-        display: block;
-        margin-top: 14px;
-        padding-top: 14px;
-        border-top: 1px solid var(--card-border);
-    }
-
-    .project-card-wide .tag-list {
-        flex-wrap: wrap;
-    }
-
-    .project-card-wide .project-foot-row {
-        margin-top: 12px;
-        justify-content: space-between;
-    }
-
-    .sub-cards-stack.work-grid {
-        grid-template-columns: minmax(0, 1fr);
-        /* One column, so every row is its own card and equalising heights
-           would only pad the short ones. */
-        grid-auto-rows: auto;
+        align-items: flex-start;
+        gap: 10px;
     }
 }
 
-/* The lift is a transform, which is exactly the motion this setting exists to
-   suppress. The tint stays — it carries the hover on its own. */
 @media (prefers-reduced-motion: reduce) {
-    .sub-card.project-card {
-        transition: background-image 0.15s ease;
-    }
-
-    .sub-card.project-card:hover {
+    .work-tile-img,
+    .work-tile-go {
+        transition: none;
         transform: none;
     }
 }

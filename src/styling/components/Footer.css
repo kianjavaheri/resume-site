@@ -1,96 +1,81 @@
-/* The footer is the counterpart to the paper pages' top bar and takes its
-   design: quiet in-flow type on the page itself, the name left and the year
-   right, with no fill of its own.
+.site-footer {
+    width: 100%;
+    background: var(--page-base);
+    color: var(--textcolor);
+    border-top: 1px solid var(--rule);
+    padding: 32px 0 80px;
+}
 
-   It used to be an inverted full-bleed slab (--footer-bg / --footer-text,
-   0.7rem/400 on both sides). Those tokens now feed nothing and are gone from
-   App.css. On a reading page the slab was the only heavy element on an
-   otherwise light page, and it sat under a header that was already this quiet
-   — so the two ends of the document didn't match. They do now. */
-footer {
+/* On Home, Footer continues the dark Contact band cleanly */
+.site-footer-dark {
+    background: var(--band-dark);
+    color: var(--band-dark-text);
+    border-top-color: var(--band-dark-rule);
+    padding: 32px 0 80px;
+}
+
+.site-footer-inner {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    position: relative;
-    /* A variable because the RULE below has to track it, not just the padding.
-       36px matches .paper-topbar exactly. */
-    --footer-gutter: 36px;
-    padding: 22px var(--footer-gutter);
+    justify-content: space-between;
+    gap: 24px;
 }
 
-/* A hairline separating the footer from the page above it. `--card-border` is
-   the internal-divider token, which is exactly what this is.
-
-   Drawn as a pseudo-element inset by `--footer-gutter`, NOT as `border-top` on
-   the footer itself: the footer is full-bleed on the home page, so a border
-   would run the whole viewport width while everything above it — the cards,
-   the nav, the footer's own text — stops at the gutter. Insetting lines the
-   rule up with the content it separates, at every breakpoint and on both
-   pages, because it reads the same variable the padding does. */
-footer::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: var(--footer-gutter);
-    right: var(--footer-gutter);
-    height: 1px;
-    background: var(--card-border);
+.footer-wordmark {
+    font-family: var(--font-sans);
+    font-size: 0.96rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: inherit;
+    transition: opacity 0.15s ease;
 }
 
-/* The home page's footer sits in the same capped, centred box as the cards
-   above it — otherwise, past `--page-max`, the footer's name would keep
-   sliding out toward the screen's edge while the card stack stopped, and the
-   0.0px flush this file measures for would only hold below the cap. */
-.home footer {
-    max-width: var(--page-max);
-    margin: 0 auto;
+.footer-wordmark:hover {
+    opacity: 0.65;
 }
 
-/* Same 0.9rem/600 as .paper-back, the name at the head of a paper page. */
-.footer-name {
-    font-size: 0.9rem;
-    font-weight: 500;
+.footer-right {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.footer-link {
+    font-size: 0.84rem;
+    color: var(--muted);
+    transition: color 0.15s ease;
+}
+
+.footer-link:hover {
     color: var(--textcolor);
 }
 
-/* Same 0.82rem/500 --muted as .paper-theme-toggle, the top bar's right-hand
-   item. The hierarchy is weight and color, as everywhere else on the site. */
+.site-footer-dark .footer-link {
+    color: var(--band-dark-muted);
+}
+
+.site-footer-dark .footer-link:hover {
+    color: #ffffff;
+}
+
 .footer-meta {
-    font-size: 0.82rem;
-    font-weight: 500;
+    font-size: 0.84rem;
     color: var(--muted);
+    font-variant-numeric: tabular-nums;
 }
 
-/* The footer renders on BOTH pages, and each one gutters differently — so the
-   page context, not the component, decides where its text sits. Both rules
-   live here rather than in Home.css/Paper.css so they stay in step.
-
-   Paper: the same box as .paper-topbar and .paper-inner, so the name at the
-   foot lands on the same left edge as the name at the head.
-
-   It READS the token; it used to hard-code 1180. That was correct while
-   --paper-max was also 1180, and silently wrong the moment that token went to
-   1320 — this rule kept the old literal and the footer's text drifted 10px
-   right of the content at 1280 and 30px at 1500+, with its right edge 106px
-   inside the article's. Exactly the drift every other shared measurement on
-   this site is a variable to prevent. Don't put a number back here. */
-.paper footer {
-    max-width: var(--paper-max);
-    margin: 0 auto;
+.site-footer-dark .footer-meta {
+    color: var(--band-dark-muted);
 }
 
-@media (max-width: 768px) {
-    footer {
-        --footer-gutter: 20px;
-        padding: 18px var(--footer-gutter);
+@media (max-width: 600px) {
+    .site-footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
     }
 
-    /* Home: .cards-wrapper drops to a 16px gutter on a phone where
-       .paper-topbar drops to 20px, and at 20px the footer's text sat 4px
-       inside the card edge above it. Desktop needs no equivalent — both are
-       36px there. Setting the variable moves the padding AND the rule
-       together; that is the reason it is a variable. */
-    .home footer {
-        --footer-gutter: 16px;
+    .site-footer-dark {
+        padding-bottom: 84px;
     }
 }

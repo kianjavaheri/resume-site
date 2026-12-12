@@ -1,11 +1,25 @@
 import React from 'react'
+import { Link } from 'react-router-dom'
 import './../styling/components/Footer.css'
 
-function Footer() {
+interface FooterProps {
+  dark?: boolean
+}
+
+function Footer({ dark = false }: FooterProps) {
   return (
-    <footer>
-      <p className="footer-name">Kian Javaheri</p>
-      <p className="footer-meta">©︎ {new Date().getFullYear()}</p>
+    <footer className={`site-footer${dark ? ' site-footer-dark' : ''}`}>
+      <div className="site-container site-footer-inner">
+        <Link to="/" className="footer-wordmark">
+          Kian Javaheri
+        </Link>
+        <div className="footer-right">
+          <Link to="/projects/colophon" className="footer-link">
+            Colophon
+          </Link>
+          <span className="footer-meta">©︎ {new Date().getFullYear()} Kian Javaheri</span>
+        </div>
+      </div>
     </footer>
   )
 }
