@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import '../styling/components/GitHubActivity.css'
 
-/* COMMITS TO THIS REPOSITORY OVER THE LAST 30 DAYS.
+/* COMMITS TO THIS REPOSITORY OVER THE LAST SIX MONTHS.
  *
  * NO TOKEN AND NO THIRD-PARTY SERVICE. GitHub's contribution GRAPH is only
  * available through the GraphQL API, which needs an authenticated request —
@@ -24,11 +24,15 @@ import '../styling/components/GitHubActivity.css'
 
 const OWNER = 'kianjavaheri'
 const REPO = 'resume-site'
-const DAYS = 30
-// Two pages of 100 is 200 commits in a month; past that the count saturates
-// and says so rather than lying. One page is the realistic case.
+// Six months (26 weeks), widened from 30 days in Dec 2026 so the calendar shows
+// the whole run of the site's history, not the last few weeks of it. The
+// realistic case is still one request: about 80 commits in six months.
+const DAYS = 182
+const PERIOD = 'last 6 months'
+// Five pages of 100 is 500 commits; past that the count saturates and says so
+// rather than lying, and a visitor never spends more than five requests.
 const PER_PAGE = 100
-const MAX_PAGES = 2
+const MAX_PAGES = 5
 
 type Day = { date: string; count: number }
 type Data = { days: Day[]; total: number; activeDays: number; saturated: boolean }
@@ -74,7 +78,7 @@ async function load(): Promise<Data | null> {
     const counts = new Map<string, number>()
     for (const d of dates) counts.set(d, (counts.get(d) ?? 0) + 1)
 
-    // A fixed 30-cell run ending today, so the strip is the same width whether
+    // A fixed DAYS-cell run ending today, so the strip is the same width whether
     // or not the quiet days had commits — a gap-free axis, not a list of hits.
     const today = startOfDayUTC(new Date())
     const days: Day[] = []
@@ -97,7 +101,7 @@ async function load(): Promise<Data | null> {
 }
 
 // Four steps, like GitHub's own. Thresholds are low because this is one repo
-// over one month, not a whole account over a year — at GitHub's scale almost
+// over six months, not a whole account over a year — at GitHub's scale almost
 // every day here would be the palest step and the strip would say nothing.
 function level(n: number) {
   if (n === 0) return 0
@@ -194,6 +198,10 @@ function GitHubActivity() {
   const [tip, setTip] = useState<Tip | null>(null)
   const calRef = useRef<HTMLDivElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
+  // On a phone 26 weeks don't fit at a tappable size, so the calendar scrolls
+  // inside its panel. It opens scrolled to the END: today is the column that
+  // matters, and GitHub's own graph opens the same way.
+  const scrollRef = useRef<HTMLDivElement>(null)
   // Resolved geometry, computed after measuring the pill. Null until then, and
   // the pill is `visibility: hidden` meanwhile so a pre-measurement position
   // can never be seen.
@@ -268,6 +276,14 @@ function GitHubActivity() {
     return () => document.removeEventListener('pointerdown', close)
   }, [tip])
 
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollLeft = el.scrollWidth
+  }, [data])
+
+  // A scrolled calendar moves the cells out from under an open tooltip.
+  const onScroll = () => setTip(null)
+
   // Nothing to show, or nothing worth showing. Renders null rather than an
   // empty frame or a spinner: this is a footnote on a reading page, and a
   // skeleton would draw more attention than the content it stands in for.
@@ -324,7 +340,7 @@ function GitHubActivity() {
           {data.saturated ? `${data.total}+` : data.total} commit
           {data.total === 1 ? '' : 's'}
         </strong>{' '}
-        to this repository in the last {DAYS} days, across {data.activeDays} day
+        to this repository in the {PERIOD}, across {data.activeDays} day
         {data.activeDays === 1 ? '' : 's'}.
       </p>
       {/* The calendar is decoration over the sentence above, which already
@@ -333,6 +349,12 @@ function GitHubActivity() {
           not focusable. The tooltip therefore ENHANCES and never gates: the
           totals are in the sentence, and only the per-day split is
           pointer-only. Same rule the thesis charts' tooltip follows. */}
+      <div
+        className="gh-activity-scroll"
+        ref={scrollRef}
+        onScroll={onScroll}
+        style={{ '--gh-cols': weeks.length } as CSSProperties}
+      >
       <div className="gh-activity-cal" aria-hidden="true">
         <div className="gh-activity-months">
           {labels.map((label, w) => (
@@ -361,6 +383,15 @@ function GitHubActivity() {
             </div>
           ))}
         </div>
+      </div>
+      </div>
+      {/* GitHub's own key, so the shades read as a scale without a hover. */}
+      <div className="gh-activity-legend" aria-hidden="true">
+        Less
+        {[0, 1, 2, 3, 4].map((l) => (
+          <span key={l} className={`gh-activity-cell gh-activity-l${l}`} />
+        ))}
+        More
       </div>
       {tip ? (
         <div

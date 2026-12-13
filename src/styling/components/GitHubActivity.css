@@ -6,8 +6,15 @@
  * site's accent — which is the opposite of the call `.project-live` makes two
  * files over, where a borrowed brand colour would have meant nothing.
  */
+/* A PANEL, so the calendar sits in a finished frame rather than floating in
+   the column's empty right half (Kian, Dec 2026). The same recessed panel the
+   thesis's survey blocks use: --surface-subtle, a 1px rule, 4px corners. */
 .gh-activity {
     margin: 26px 0 8px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--rule);
+    border-radius: 4px !important;
+    padding: 18px 22px 16px;
     /* The tooltip is absolutely positioned against this, not against the
        calendar: the calendar is 81px wide and a pill centred on its leftmost
        column would be clamped into nonsense, where this block is the article's
@@ -29,16 +36,30 @@
     color: var(--textcolor);
 }
 
+/* The scroller is the size container: the cell size is worked out from ITS
+   width, so 26 weeks fill the panel edge to edge on a desktop, and on a phone,
+   where that would make 8px squares, the floor takes over and the calendar
+   scrolls inside the panel instead (opened at today, see the component). */
+.gh-activity-scroll {
+    container-type: inline-size;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.gh-activity-scroll::-webkit-scrollbar {
+    display: none;
+}
+
 /* --gh-cell and --gh-gap drive the squares AND the month labels above them, so
    the labels sit over the right columns by construction rather than by a
-   second set of numbers that could drift. */
+   second set of numbers that could drift. --gh-cols is the week count, set
+   inline by the component. */
 .gh-activity-cal {
-    /* A touch larger than GitHub's own ~11px. Thirty days is only five
-       columns, so at their size the whole object is 67px wide and reads as a
-       postage stamp in a 780px column; 13px takes it to 81px without
-       stopping it looking like what it is. */
-    --gh-cell: 13px;
     --gh-gap: 4px;
+    --gh-cell: max(
+        12px,
+        calc((100cqw - (var(--gh-cols) - 1) * var(--gh-gap)) / var(--gh-cols))
+    );
     display: inline-block;
 }
 
@@ -132,6 +153,30 @@
     background: #39d353;
 }
 
+/* GitHub's Less / More key, bottom right, at the legend's own small size. */
+.gh-activity-legend {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    margin-top: 12px;
+    font-size: 0.68rem;
+    color: var(--muted);
+}
+
+.gh-activity-legend .gh-activity-cell {
+    width: 11px;
+    height: 11px;
+}
+
+.gh-activity-legend .gh-activity-l0 {
+    margin-left: 4px;
+}
+
+.gh-activity-legend .gh-activity-l4 {
+    margin-right: 4px;
+}
+
 .gh-activity-foot {
     font-size: 0.78rem;
     line-height: 1.5;
@@ -195,12 +240,18 @@
    the page chasing the cursor. */
 
 /* Bigger cells on a phone, because they become TAP TARGETS there rather than
-   hover targets. GitHub's ~11px square is comfortable to point at and far too
-   small to hit with a thumb; 20px is still unmistakably the same object and is
-   the most the five columns can take without crowding a 335px column. */
+   hover targets. 18px is the floor; 26 weeks at 18px don't fit a phone column,
+   so the calendar scrolls sideways inside the panel (never the page). */
 @media (max-width: 768px) {
+    .gh-activity {
+        padding: 16px 16px 14px;
+    }
+
     .gh-activity-cal {
-        --gh-cell: 20px;
-        --gh-gap: 5px;
+        --gh-gap: 4px;
+        --gh-cell: max(
+            18px,
+            calc((100cqw - (var(--gh-cols) - 1) * var(--gh-gap)) / var(--gh-cols))
+        );
     }
 }
