@@ -138,6 +138,13 @@
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
+    /* Visible at once on open, so the input can take focus in the same click.
+       A transitioning visibility stays `hidden` for the first frame, and
+       browsers refuse focus on a hidden element: the reader had to click the
+       field before typing. Closing keeps the 0.34s so the fade still plays. */
+    transition:
+        opacity 0.34s var(--ease-editorial),
+        visibility 0s;
 }
 
 .nav-search-drawer {
@@ -337,8 +344,6 @@
     background: none;
     color: var(--muted-strong);
     font-size: 0.78rem;
-    text-decoration: underline;
-    text-underline-offset: 3px;
     cursor: pointer;
     transition: color 0.15s ease;
 }

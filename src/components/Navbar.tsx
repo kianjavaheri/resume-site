@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { works } from '../content/projects'
 import { excerpt, search, type SearchEntry, type SearchKind } from '../content/search'
+import { flushSync } from 'react-dom'
 import SearchIcon from './SearchIcon'
 import CaretDown from './CaretDown'
 import { openPalette, shortcutLabel } from './openPalette'
@@ -40,6 +41,15 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
     setSearchOpen(false)
   }, [location.pathname])
 
+  // Open the drawer and focus its input inside the click itself. flushSync
+  // applies the open class before focus() runs, and focusing within the user's
+  // gesture is what lets iOS raise the keyboard (a focus from a later frame
+  // is refused there). The effect below keeps a frame-later focus as backup.
+  const openSearch = () => {
+    flushSync(() => setSearchOpen(true))
+    searchInputRef.current?.focus()
+  }
+
   // Focus input & handle Escape when the Pentagram search drawer opens
   useEffect(() => {
     if (!searchOpen) return
@@ -60,7 +70,14 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
   }, [searchQuery])
 
   const searchResults = useMemo(
-    () => (searchOpen ? search(searchQuery) : []),
+    // An empty field lists the site's sections only, not the projects: the
+    // drawer opens on the nav, and the projects are a keystroke away.
+    () =>
+      searchOpen
+        ? searchQuery.trim()
+          ? search(searchQuery)
+          : search('').filter((e) => e.kind === 'section')
+        : [],
     [searchOpen, searchQuery]
   )
 
@@ -183,7 +200,7 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
               className="site-nav-icon-btn"
               onClick={() => {
                 setWorkMenuOpen(false)
-                setSearchOpen(true)
+                openSearch()
               }}
               aria-label="Search"
               title={`Search (${shortcutLabel()} for command palette)`}
@@ -207,7 +224,7 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
               className="site-nav-icon-btn"
               onClick={() => {
                 close()
-                setSearchOpen(true)
+                openSearch()
               }}
               aria-label="Search"
             >
