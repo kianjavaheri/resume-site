@@ -62,6 +62,14 @@ The three expected divergences are all Table 3's **"Q10: Price Increase Awarenes
 - Gender is the one dimension that doesn't sum to the full sample on any question: two respondents didn't state one.
 - The generated figure blocks after the cut heading are **dropped from the flow**, not rendered. `surveyExplorers` in `content/papers.ts` names the paper, section and heading to cut at; the heading itself stays visible above the explorer.
 
+### The survey description is an outline
+
+The thesis's "Description of Survey" (Data and Methods) was fourteen loose paragraphs: two section intros, ten one-line question notes, and Q11 run into the end of Q10. It now renders as **one `surveyOutline` block** (`SurveyOutline.tsx`): a strip of Q1-Q16 grouped by section (the scored Q7-Q11 run inverted), then each section with its questions as rows (number, the explorer's `short` name, the thesis's own sentence, and a small tag where the answer feeds Table 4 or is scored differently). Kian asked for it to be "easier to look at than plain text", at the stature of the explorer, so it uses the explorer's panel, micro-label and chip shapes and nothing new.
+
+- **The prose is the thesis's, split at its own seams.** Content lives in `surveyOutline` in `content/survey.ts`; only the extraction faults are corrected (Q11 split from Q10, Q15's reversed quote marks).
+- **The swap is declared** in `surveyOutlines` in `content/papers.ts` (heading to cut after, paragraph prefix to stop at) and applied by `outlineCut()` in `paper-view.ts`. If a regeneration moves either marker, the cut finds nothing and the paragraphs render as before.
+- **Search still finds the text**: `textOf()` in `search.ts` reads `surveyOutlineText()` for the block.
+
 ### The render layer is shared with the search index
 
 **`src/content/paper-view.ts` is what a reading page actually renders, as data.** `Paper.tsx` used to compute this inline, which was fine while it was the only consumer. The command palette's index is a second one, and it has to agree with the page exactly: an indexed paragraph the page drops is a result that scrolls to nothing, and an indexed subheading whose id the page never renders is a dead deep link. So the three transforms that decide what survives live there, once:

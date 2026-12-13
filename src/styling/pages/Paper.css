@@ -1013,6 +1013,229 @@
 }
 
 /* ---- Survey explorer --------------------------------------------------- */
+/* The survey outline: the thesis's "Description of Survey" as structure
+   instead of fourteen paragraphs. It borrows the explorer's vocabulary — the
+   same recessed panel, the same micro-label, chips with the same 4px corners —
+   so the two survey blocks on the page read as one family. Static: nothing
+   here is clickable, so nothing takes a hover. */
+.paper-outline {
+    background: var(--surface-subtle);
+    border: 1px solid var(--rule);
+    border-radius: 4px !important;
+    padding: 20px 22px 6px;
+    margin: 0 0 28px;
+}
+
+/* Sixteen numbered cells in three groups: the shape of the survey at a glance,
+   before any of it is read. */
+.paper-outline-strip {
+    display: flex;
+    gap: 14px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--rule);
+}
+
+.paper-outline-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.paper-outline-group:nth-child(1) { flex: 6; }
+.paper-outline-group:nth-child(2),
+.paper-outline-group:nth-child(3) { flex: 5; }
+
+.paper-outline-cells {
+    display: flex;
+    gap: 3px;
+}
+
+.paper-outline-cell {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--rule);
+    border-radius: 3px !important;
+    background: var(--bgcolor);
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Knowledge questions are scored, opinions are not: the one distinction worth
+   carrying into the strip. The scored run inverts like a selected chip. */
+.paper-outline-cell-2 {
+    background: var(--textcolor);
+    border-color: var(--textcolor);
+    color: var(--bgcolor);
+}
+
+.paper-outline-group-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.paper-outline-section {
+    padding: 22px 0 20px;
+}
+
+.paper-outline-section+.paper-outline-section {
+    border-top: 1px solid var(--rule);
+}
+
+.paper-outline-kicker {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+}
+
+.paper-outline-range {
+    margin-left: 6px;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+}
+
+.paper-outline-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0 0 6px;
+}
+
+.paper-outline-summary {
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--muted);
+    margin: 0;
+}
+
+.paper-outline-fields {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 14px 0 0;
+    padding: 0;
+}
+
+.paper-outline-field {
+    padding: 6px 11px;
+    border: 1px solid var(--rule);
+    border-radius: 4px !important;
+    background: var(--bgcolor);
+    font-size: 0.78rem;
+    line-height: 1.3;
+}
+
+/* The filter question drives every subgroup split in the thesis, so it is the
+   one field that inverts. */
+.paper-outline-field-filter {
+    background: var(--textcolor);
+    border-color: var(--textcolor);
+    color: var(--bgcolor);
+}
+
+.paper-outline-field-key {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    opacity: 0.6;
+    margin-right: 6px;
+}
+
+.paper-outline-questions {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.paper-outline-q {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 0 10px;
+    align-items: baseline;
+}
+
+.paper-outline-q-num {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.paper-outline-q-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin-bottom: 3px;
+}
+
+.paper-outline-q-name {
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.paper-outline-tag {
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 2px 7px;
+    border: 1px solid var(--rule);
+    border-radius: 3px !important;
+    background: var(--bgcolor);
+}
+
+.paper-outline-q-detail {
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--muted-strong);
+    margin: 0;
+}
+
+@media (max-width: 768px) {
+    .paper-outline {
+        padding: 16px 16px 4px;
+    }
+
+    .paper-outline-strip {
+        gap: 8px;
+    }
+
+    .paper-outline-cell {
+        height: 24px;
+        font-size: 0.6rem;
+    }
+
+    .paper-outline-cells {
+        gap: 2px;
+    }
+
+    .paper-outline-q {
+        grid-template-columns: 34px 1fr;
+    }
+}
+
 /* The thesis's survey section, drawn from its response counts instead of shown
    as its twenty-three chart images. See components/SurveyExplorer.tsx for why
    the controls are a question picker plus a dimension picker, and why they sit

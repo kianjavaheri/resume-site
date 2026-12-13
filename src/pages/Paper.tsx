@@ -11,6 +11,7 @@ import { useScrollRestore } from '../components/useScrollRestore'
 import { useReadingProgress } from '../components/useReadingProgress'
 import { useTheme } from '../components/useTheme'
 import SurveyExplorer from '../components/SurveyExplorer'
+import SurveyOutline from '../components/SurveyOutline'
 import FigureCarousel from '../components/FigureCarousel'
 import FigureChart from '../components/FigureChart'
 import GitHubActivity from '../components/GitHubActivity'
@@ -138,6 +139,9 @@ function renderBlock(b: Block, i: number) {
   }
   if (b.type === 'table') {
     return <PaperTableBlock key={i} table={b.table} />
+  }
+  if (b.type === 'surveyOutline') {
+    return <SurveyOutline key={i} />
   }
   if (b.type === 'activity') {
     return <GitHubActivity key={i} />

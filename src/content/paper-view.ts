@@ -4,7 +4,7 @@
 // consumer. The search index is a second one, and it has to agree with the page
 // exactly: an indexed paragraph that the page drops is a result that scrolls to
 // nothing, and an indexed subheading whose id the page never renders is a dead
-// deep link. So the three transforms that decide what survives live here, once:
+// deep link. So the transforms that decide what survives live here, once:
 //
 //   1. `paperEdits` — already applied by the `papers` registry itself.
 //   2. The SURVEY CUT. A section can end in a run of charts that the interactive
@@ -16,7 +16,7 @@
 //
 // Subheading ids are minted here too, for the same reason: the heading anchors
 // on the page and the deep links in the palette have to be the same strings.
-import { papers, surveyExplorers } from './papers'
+import { papers, surveyExplorers, surveyOutlines } from './papers'
 import type { Block, PaperSection } from './papers'
 import { paperIntros } from './intros'
 import { paperTables } from './tables'
@@ -41,6 +41,18 @@ export function headingId(sectionId: string, text: string): string {
   return slug ? `${sectionId}-${slug}` : sectionId
 }
 
+// 4. The OUTLINE swap: the paragraphs between a heading and a marker paragraph
+//    become one `surveyOutline` block. Finds nothing -> blocks unchanged.
+function outlineCut(slug: string, sectionId: string, blocks: Block[]): Block[] {
+  const o = surveyOutlines[slug]
+  if (!o || o.sectionId !== sectionId) return blocks
+  const start = blocks.findIndex((b) => b.type === 'h3' && b.text === o.afterHeading)
+  if (start === -1) return blocks
+  const end = blocks.findIndex((b, i) => i > start && b.type === 'p' && b.text.startsWith(o.until))
+  if (end === -1) return blocks
+  return [...blocks.slice(0, start + 1), { type: 'surveyOutline' }, ...blocks.slice(end)]
+}
+
 function sectionView(slug: string, section: PaperSection): RenderedSection {
   const explorer = surveyExplorers[slug]
   const cut =
@@ -51,12 +63,14 @@ function sectionView(slug: string, section: PaperSection): RenderedSection {
       : -1
   const stacked = cut === -1 ? section.blocks : section.blocks.slice(0, cut + 1)
 
+  const outlined = outlineCut(slug, section.id, stacked)
+
   const absorbed = new Set(
     stacked.flatMap((b) => (b.type === 'figure' ? paperTables[b.src]?.absorbs ?? [] : []))
   )
   const visible = absorbed.size
-    ? stacked.filter((b) => !(b.type === 'p' && absorbed.has(b.text.trim())))
-    : stacked
+    ? outlined.filter((b) => !(b.type === 'p' && absorbed.has(b.text.trim())))
+    : outlined
 
   // Repeated subheading text inside one section gets a counted suffix, so the
   // ids stay unique even though they are derived from the text.

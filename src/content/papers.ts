@@ -43,6 +43,10 @@ export type Block =
   // a marker like `activity`, for the same reason: the number changes after
   // the build. See CurseForgeDownloads.tsx for where it comes from.
   | { type: 'downloads'; projectId: number; href: string }
+  // The thesis's survey description drawn as a structured outline. A marker
+  // like `activity`: the content is in content/survey.ts, and the block is put
+  // in place of the generated paragraphs by `surveyOutlines` below.
+  | { type: 'surveyOutline' }
   // Figures shown one at a time instead of stacked. Written inline on a
   // hand-written page; on a GENERATED one the module can't be hand-edited, so
   // Paper.tsx folds a run of consecutive figures into this same shape from
@@ -254,4 +258,18 @@ export const papers: Record<string, Paper> = {
 // so regenerating can't drop it. `afterHeading` must match the heading exactly.
 export const surveyExplorers: Record<string, { sectionId: string; afterHeading: string }> = {
   thesis: { sectionId: 'discussion', afterHeading: 'Bar Graph Breakdowns' },
+}
+
+// Runs of generated paragraphs replaced by the structured survey outline
+// (components/SurveyOutline.tsx, content in content/survey.ts). Everything
+// after `afterHeading` up to — not including — the first paragraph starting
+// with `until` becomes one `surveyOutline` block. Declared here for the same
+// reason as `surveyExplorers`: thesis.ts is regenerated from the PDF. If a
+// regeneration moves either marker, the cut finds nothing and the paragraphs
+// simply render as before.
+export const surveyOutlines: Record<
+  string,
+  { sectionId: string; afterHeading: string; until: string }
+> = {
+  thesis: { sectionId: 'data-and-methods', afterHeading: 'Description of Survey', until: 'Methods:' },
 }

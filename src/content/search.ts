@@ -16,6 +16,7 @@ import { skillGroups } from './skills'
 import { papers } from './papers'
 import { paperIntros } from './intros'
 import { renderedSections } from './paper-view'
+import { surveyOutlineText } from './survey'
 import type { Block } from './papers'
 
 export type SearchKind = 'section' | 'project' | 'course' | 'skill' | 'heading' | 'text'
@@ -72,6 +73,7 @@ const shortTitles = new Map(works.map((w) => [slugOf(w.to), w.navLabel ?? w.titl
 function textOf(b: Block): string[] {
   if (b.type === 'p' || b.type === 'quote') return [b.text]
   if (b.type === 'list') return b.items
+  if (b.type === 'surveyOutline') return surveyOutlineText()
   if (b.type === 'deflist') return b.items.map((i) => `${i.term} — ${i.detail}`)
   return []
 }

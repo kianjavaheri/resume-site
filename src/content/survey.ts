@@ -405,3 +405,127 @@ function openEnded(): SurveyQuestion {
 }
 
 export const surveyQuestions: SurveyQuestion[] = [...closed, openEnded()]
+
+// The thesis's "Description of Survey", drawn as a structured outline instead
+// of fourteen loose paragraphs. The prose is the thesis's own, split at its
+// own seams: the PDF ran Q11 into the end of Q10's paragraph, and Q15's quote
+// marks came out of extraction reversed ("” objectively “U.S. consumers"),
+// both put right here. Q7-Q16 take their names from `short` above, so the
+// outline and the explorer's picker can't disagree about what a question is
+// called. The generated paragraphs it replaces are named in
+// `surveyOutlines` in content/papers.ts.
+export interface SurveyOutlineQuestion {
+  number: number
+  detail: string
+  // A small marker beside the name: what the answer feeds, or how it's scored.
+  tag?: string
+}
+
+export interface SurveyOutlineSection {
+  title: string
+  // One word for the strip above the sections, which has a third of a phone
+  // column per section.
+  short: string
+  range: string
+  summary: string
+  // Section 1 lists fields instead of questions. `filter` is the one that
+  // drives every subgroup split in the thesis.
+  fields?: string[]
+  filter?: string
+  questions?: SurveyOutlineQuestion[]
+}
+
+export const surveyOutline: SurveyOutlineSection[] = [
+  {
+    title: 'Demographics',
+    short: 'Demographics',
+    range: 'Q1–6',
+    summary:
+      'The first section of the survey establishes the baseline characteristics of the respondents. To maintain anonymity, no personally identifiable information was collected. Most importantly, it included a filter question asking if the respondent had ever taken a formal class in economics or international trade.',
+    fields: ['Age', 'Gender', 'Race/ethnicity', 'Employment status', 'Highest level of education'],
+    filter: 'Formal class in economics or international trade',
+  },
+  {
+    title: 'Base Economic Knowledge',
+    short: 'Knowledge',
+    range: 'Q7–11',
+    summary:
+      'This section functioned as an objective literacy test to determine the respondents’ awareness of the current economic environment and the mechanics of international trade.',
+    questions: [
+      {
+        number: 7,
+        detail:
+          'Respondents were asked to identify if the U.S. currently runs a trade deficit or surplus to gauge their understanding of basic bilateral flows.',
+      },
+      {
+        number: 8,
+        detail:
+          'Respondents were given a list of goods and asked which good the U.S. primarily imports from China. This gauged the participant’s awareness of what goods are generally imported from China.',
+      },
+      {
+        number: 9,
+        detail:
+          'Respondents were asked to identify the current tariff rate on Chinese electric vehicles. This gauged the participant’s awareness of the current tariff policy.',
+      },
+      {
+        number: 10,
+        detail:
+          'Respondents were asked to identify the change in prices of everyday goods over the past year. This measured awareness of inflation trends. This question has a sense of subjectivity. However, the answers “Increased significantly” and “Increased slightly” are considered correct as per the Consumer Price Index (CPI).',
+        tag: 'Scored by CPI',
+      },
+      {
+        number: 11,
+        detail:
+          'Respondents were given a hypothetical scenario and asked for the new price of a $100 crate of apples following a 10% tariff. This served as a simple question to gauge whether the participant had a basic understanding of the mathematical implementation of tariffs.',
+      },
+    ],
+  },
+  {
+    title: 'Opinions on Trade and Tariffs',
+    short: 'Opinions',
+    range: 'Q12–16',
+    summary:
+      'The final section measured normative views on trade policy and the respondents’ understanding of who bears the costs of tariffs.',
+    questions: [
+      {
+        number: 12,
+        detail:
+          'Respondents rated whether international trade is generally a “good” or “bad” thing for the U.S. economy.',
+      },
+      {
+        number: 13,
+        detail:
+          'This measured attitudes toward the trade deficit specifically, providing data for the weighted average scores used in Table 4.',
+        tag: 'Table 4',
+      },
+      {
+        number: 14,
+        detail:
+          'Respondents evaluated the effectiveness of tariffs as a tool for protecting domestic labor. Answers for this question are also calculated using the weighted average in Table 4.',
+        tag: 'Table 4',
+      },
+      {
+        number: 15,
+        detail:
+          'Respondents were asked who primarily pays for tariff costs. This was crucial in gauging the perception gap. Though framed as a subjective question, the answer is more or less objectively “U.S. consumers.”',
+        tag: 'Perception gap',
+      },
+      {
+        number: 16,
+        detail:
+          'The final question was an open-ended prompt that allowed respondents to explain their reasoning in their own words. These responses were analyzed through an LLM.',
+        tag: 'Open-ended',
+      },
+    ],
+  },
+]
+
+// Everything the outline says, for the search index — the palette has to find
+// what the page shows, and the paragraphs it replaced are no longer rendered.
+export function surveyOutlineText(): string[] {
+  const names = new Map(surveyQuestions.map((q) => [q.number, q.short]))
+  return surveyOutline.flatMap((s) => [
+    `${s.title} (${s.range}) ${s.summary}`,
+    ...(s.questions ?? []).map((q) => `Q${q.number} ${names.get(q.number) ?? ''}. ${q.detail}`),
+  ])
+}
