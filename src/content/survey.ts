@@ -428,8 +428,10 @@ export interface SurveyOutlineSection {
   short: string
   range: string
   summary: string
-  // Section 1 lists fields instead of questions. `filter` is the one that
-  // drives every subgroup split in the thesis.
+  // Section 1 lists fields instead of questions. `filter` is the coursework
+  // question behind the Econ Yes / Econ No split, drawn as an annotation. It
+  // carries the summary's old last sentence ("Most importantly, it included a
+  // filter question…"), so that sentence is not printed twice.
   fields?: string[]
   filter?: string
   questions?: SurveyOutlineQuestion[]
@@ -441,9 +443,10 @@ export const surveyOutline: SurveyOutlineSection[] = [
     short: 'Demographics',
     range: 'Q1–6',
     summary:
-      'The first section of the survey establishes the baseline characteristics of the respondents. To maintain anonymity, no personally identifiable information was collected. Most importantly, it included a filter question asking if the respondent had ever taken a formal class in economics or international trade.',
+      'The first section of the survey establishes the baseline characteristics of the respondents. To maintain anonymity, no personally identifiable information was collected.',
     fields: ['Age', 'Gender', 'Race/ethnicity', 'Employment status', 'Highest level of education'],
-    filter: 'Formal class in economics or international trade',
+    filter:
+      'Has the respondent ever taken a formal class in economics or international trade? This splits the sample into Econ Yes and Econ No.',
   },
   {
     title: 'Base Economic Knowledge',
@@ -525,7 +528,7 @@ export const surveyOutline: SurveyOutlineSection[] = [
 export function surveyOutlineText(): string[] {
   const names = new Map(surveyQuestions.map((q) => [q.number, q.short]))
   return surveyOutline.flatMap((s) => [
-    `${s.title} (${s.range}) ${s.summary}`,
+    `${s.title} (${s.range}) ${s.summary} ${(s.fields ?? []).join(', ')} ${s.filter ?? ''}`.trim(),
     ...(s.questions ?? []).map((q) => `Q${q.number} ${names.get(q.number) ?? ''}. ${q.detail}`),
   ])
 }

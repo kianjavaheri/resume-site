@@ -1026,8 +1026,11 @@
     margin: 0 0 28px;
 }
 
-/* Sixteen numbered cells in three groups: the shape of the survey at a glance,
-   before any of it is read. */
+/* Sixteen question numbers in three groups, drawn as a RULER rather than a
+   row of boxes: Kian's read of the boxed version was that it looked
+   clickable, and nothing in this block is. Plain numbers under a line; the
+   scored knowledge run gets the heavy line. No fills, no borders around
+   anything, so nothing reads as a control. */
 .paper-outline-strip {
     display: flex;
     gap: 14px;
@@ -1048,31 +1051,27 @@
 
 .paper-outline-cells {
     display: flex;
-    gap: 3px;
+    border-top: 1px solid var(--muted);
+    padding-top: 6px;
+}
+
+.paper-outline-group:nth-child(2) .paper-outline-cells {
+    border-top: 3px solid var(--textcolor);
+    padding-top: 4px;
 }
 
 .paper-outline-cell {
     flex: 1;
     min-width: 0;
-    height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--rule);
-    border-radius: 3px !important;
-    background: var(--bgcolor);
-    font-size: 0.68rem;
-    font-weight: 600;
+    text-align: center;
+    font-size: 0.7rem;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
 }
 
-/* Knowledge questions are scored, opinions are not: the one distinction worth
-   carrying into the strip. The scored run inverts like a selected chip. */
 .paper-outline-cell-2 {
-    background: var(--textcolor);
-    border-color: var(--textcolor);
-    color: var(--bgcolor);
+    color: var(--textcolor);
+    font-weight: 600;
 }
 
 .paper-outline-group-label {
@@ -1123,38 +1122,47 @@
     margin: 0;
 }
 
-.paper-outline-fields {
-    list-style: none;
+/* Section 1's fields are a plain line of text, not chips: chips are what the
+   explorer's pickers look like, and these pick nothing. */
+.paper-outline-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    align-items: baseline;
+    gap: 4px 12px;
     margin: 14px 0 0;
-    padding: 0;
 }
 
-.paper-outline-field {
-    padding: 6px 11px;
-    border: 1px solid var(--rule);
-    border-radius: 4px !important;
-    background: var(--bgcolor);
-    font-size: 0.78rem;
-    line-height: 1.3;
-}
-
-/* The filter question drives every subgroup split in the thesis, so it is the
-   one field that inverts. */
-.paper-outline-field-filter {
-    background: var(--textcolor);
-    border-color: var(--textcolor);
-    color: var(--bgcolor);
-}
-
-.paper-outline-field-key {
-    font-size: 0.68rem;
+.paper-outline-meta-key {
+    font-size: 0.65rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    opacity: 0.6;
-    margin-right: 6px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-right: 10px;
+}
+
+.paper-outline-meta-val {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--muted-strong);
+}
+
+/* The coursework question, as an annotation: a rule down the left, the way a
+   pull note sits in print. The previous inverted chip read as a filter you
+   could switch on. */
+.paper-outline-note {
+    margin: 14px 0 0;
+    padding: 2px 0 2px 14px;
+    border-left: 2px solid var(--textcolor);
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--textcolor);
+}
+
+.paper-outline-note .paper-outline-meta-key {
+    display: block;
+    margin: 0 0 2px;
 }
 
 .paper-outline-questions {
@@ -1194,16 +1202,13 @@
     font-weight: 600;
 }
 
+/* Plain text, no box: a bordered tag is a chip, and chips look pressable. */
 .paper-outline-tag {
     font-size: 0.62rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
-    padding: 2px 7px;
-    border: 1px solid var(--rule);
-    border-radius: 3px !important;
-    background: var(--bgcolor);
 }
 
 .paper-outline-q-detail {
@@ -1223,12 +1228,7 @@
     }
 
     .paper-outline-cell {
-        height: 24px;
         font-size: 0.6rem;
-    }
-
-    .paper-outline-cells {
-        gap: 2px;
     }
 
     .paper-outline-q {

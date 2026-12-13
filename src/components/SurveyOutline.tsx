@@ -37,17 +37,17 @@ export default function SurveyOutline() {
           <p className="paper-outline-summary">{s.summary}</p>
 
           {s.fields ? (
-            <ul className="paper-outline-fields">
-              {s.fields.map((f) => (
-                <li key={f} className="paper-outline-field">{f}</li>
-              ))}
-              {s.filter ? (
-                <li className="paper-outline-field paper-outline-field-filter">
-                  <span className="paper-outline-field-key">Filter</span>
-                  {s.filter}
-                </li>
-              ) : null}
-            </ul>
+            <dl className="paper-outline-meta">
+              <dt className="paper-outline-meta-key">Collected</dt>
+              <dd className="paper-outline-meta-val">{s.fields.join(' · ')}</dd>
+            </dl>
+          ) : null}
+
+          {s.filter ? (
+            <p className="paper-outline-note">
+              <span className="paper-outline-meta-key">Key question</span>
+              {s.filter}
+            </p>
           ) : null}
 
           {s.questions ? (
