@@ -86,53 +86,6 @@
     object-fit: contain;
 }
 
-/* PRINTED TILES. The look is the Poetry Foundation site's: flat spot colours
-   on grained paper, pieces laid straight and cropped by the frame. Grain on a
-   screenshot reads as a bad scan, so it lives in the GROUND (::after, under
-   the picture) and the screenshot sits on top, sharp. The colours are print
-   inks, the same in both themes: the tile is an object on the page, not part
-   of its chrome. */
-.hero-showcase {
-    --print-paper: #ebe4d4;
-    --print-ochre: #e3a63c;
-    --print-olive: #6c7150;
-    --print-vermilion: #c63f2a;
-    --print-ink: #1d1b19;
-}
-
-.print-paper { background: var(--print-paper); }
-.print-ochre { background: var(--print-ochre); }
-.print-olive { background: var(--print-olive); }
-.print-vermilion { background: var(--print-vermilion); }
-.print-ink { background: var(--print-ink); }
-
-/* SVG fractal noise, multiplied into the ink. Static on purpose: an animated
-   or filtered layer stalls phones. */
-.print-ground::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    mix-blend-mode: multiply;
-    opacity: 0.32;
-}
-
-/* The plate: flat, straight, no shadow, running off the bottom-right edge the
-   way their posters run off the frame. A hairline keeps a white screenshot
-   from melting into a pale ground. */
-.puzzle-img.print-plate {
-    position: absolute;
-    z-index: 1;
-    left: 9%;
-    top: 12%;
-    width: 112%;
-    height: auto;
-    max-width: none;
-    outline: 1px solid rgba(0, 0, 0, 0.12);
-}
-
 .hero-img-light,
 [data-theme='light'] .hero-img-dark {
     display: none !important;

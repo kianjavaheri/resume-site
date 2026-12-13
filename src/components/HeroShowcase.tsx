@@ -17,10 +17,6 @@ interface PuzzleTile {
   pos?: string
   plate?: boolean
   tileBg?: string
-  // A printed tile: the screenshot set flat on a spot-colour ground that
-  // carries the grain, bleeding off the bottom-right corner. The texture is on
-  // the ground only, never on the screenshot. See the `.print-*` rules.
-  print?: 'paper' | 'ochre' | 'olive' | 'vermilion' | 'ink'
 }
 
 interface CollageSlide {
@@ -55,11 +51,12 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         id: 'capstone-ui',
         to: '/projects/cs-capstone',
         label: 'Shipment Quoting Microservice',
-        src: '/images/cs-capstone/create-shipment-filled.afbe2f7b.webp',
-        alt: 'The Create Shipment screen, Ship From, Ship To, Package Details and Select Carriers filled in, printed flat on an ochre ground',
+        src: '/images/projects/shipment-quoting.714e8227.webp',
+        alt: 'Cards from the Create Shipment screen (Ship From, Package Details, Select Carriers, Rates and Ship To) cut out and laid flat on grained green with a blue circle',
         col: '8 / 13',
         row: '1 / 4',
-        print: 'ochre',
+        fit: 'cover',
+        pos: 'center center',
       },
       {
         id: 'mb-chest',
@@ -225,7 +222,7 @@ function HeroShowcase() {
                     key={tile.id}
                     to={tile.to}
                     tabIndex={isCurrent ? 0 : -1}
-                    className={`puzzle-tile${tile.plate ? ' puzzle-tile-plate' : ''}${tile.id === 'rerack-home' ? ' puzzle-tile-phones' : ''}${tile.print ? ` print-ground print-${tile.print}` : ''}`}
+                    className={`puzzle-tile${tile.plate ? ' puzzle-tile-plate' : ''}${tile.id === 'rerack-home' ? ' puzzle-tile-phones' : ''}`}
                     style={{
                       gridColumn: tile.col,
                       gridRow: tile.row,
@@ -237,7 +234,7 @@ function HeroShowcase() {
                       src={tile.src}
                       alt={tile.alt}
                       loading={i === 0 ? 'eager' : 'lazy'}
-                      className={`puzzle-img${tile.print ? ' print-plate' : ` puzzle-fit-${tile.fit ?? 'cover'}`}${tile.srcLight ? ' hero-img-dark' : ''}`}
+                      className={`puzzle-img puzzle-fit-${tile.fit ?? 'cover'}${tile.srcLight ? ' hero-img-dark' : ''}`}
                       style={tile.pos ? { objectPosition: tile.pos } : undefined}
                     />
                     {tile.srcLight && (
@@ -245,7 +242,7 @@ function HeroShowcase() {
                         src={tile.srcLight}
                         alt={tile.alt}
                         loading={i === 0 ? 'eager' : 'lazy'}
-                        className={`puzzle-img${tile.print ? ' print-plate' : ` puzzle-fit-${tile.fit ?? 'cover'}`} hero-img-light`}
+                        className={`puzzle-img puzzle-fit-${tile.fit ?? 'cover'} hero-img-light`}
                         style={tile.pos ? { objectPosition: tile.pos } : undefined}
                       />
                     )}

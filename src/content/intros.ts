@@ -66,10 +66,10 @@ export const paperIntros: Record<string, PaperIntro> = {
     // the last-but-three section, so the one picture that shows what was built
     // sat below everything written about it; here it opens the page.
     figure: {
-      src: '/images/projects/shipment-quoting.70efefb2.webp',
+      src: '/images/projects/shipment-quoting.714e8227.webp',
       width: 2000,
-      height: 1200,
-      alt: 'Layered Revolution Parts Create Shipment interface cards (Ship From, Ship To, Package Details, Select Carriers, and Rates) over an emerald-to-cobalt backdrop.',
+      height: 1150,
+      alt: 'Cards from the Create Shipment screen (Ship From, Package Details, Select Carriers, Rates and Ship To) cut out and laid flat on grained green with a blue circle.',
     },
   },
 }
