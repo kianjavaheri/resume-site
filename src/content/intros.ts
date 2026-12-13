@@ -66,10 +66,10 @@ export const paperIntros: Record<string, PaperIntro> = {
     // the last-but-three section, so the one picture that shows what was built
     // sat below everything written about it; here it opens the page.
     figure: {
-      src: '/images/projects/shipment-quoting.4aab03f2.webp',
+      src: '/images/projects/shipment-quoting.f935a0a2.webp',
       width: 2000,
       height: 1150,
-      alt: 'Cards from the Create Shipment screen (Ship From, Package Details, Select Carriers, Rates and Ship To) cut out and laid flat on grained paper with an orange and a red disc.',
+      alt: 'Cards from the Create Shipment screen (Ship From, Package Details, Select Carriers, Rates and Ship To) cut out and laid flat across grained paper, orange and red sheets.',
     },
   },
 }
