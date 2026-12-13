@@ -33,9 +33,11 @@
     padding: 10px 18px;
     border-radius: 6px !important;
     background: var(--pill-bg);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-    border: 1px solid var(--pill-border);
+    /* Prefixed first, or the minifier drops the unprefixed one (see
+       docs/components.md, PDF modal). Saturate puts the colour back that the
+       blur averages out, so the glass takes on the tile under it. */
+    -webkit-backdrop-filter: blur(22px) saturate(190%);
+    backdrop-filter: blur(22px) saturate(190%);
     box-shadow: var(--pill-shadow);
     color: var(--pill-text);
     font-size: 0.9rem;
