@@ -27,7 +27,7 @@
 .site-wordmark {
     font-family: var(--font-sans);
     font-size: 1.08rem;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: -0.025em;
     color: var(--textcolor);
     line-height: 1;
@@ -47,10 +47,10 @@
 
 .site-nav-link {
     font-size: 0.92rem;
-    font-weight: 400;
-    color: var(--muted);
+    font-weight: 500;
+    color: var(--textcolor);
     letter-spacing: -0.01em;
-    transition: color 0.15s ease;
+    transition: opacity 0.15s ease;
     white-space: nowrap;
     background: none;
     cursor: pointer;
@@ -61,8 +61,12 @@
     color: var(--textcolor);
 }
 
+.site-nav-link:hover {
+    opacity: 0.65;
+}
+
 .site-nav-active {
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .site-nav-has-menu {
@@ -75,8 +79,8 @@
     width: 0.8em;
     height: 0.8em;
     flex-shrink: 0;
-    color: var(--muted);
-    transition: transform 0.2s ease, color 0.15s ease;
+    color: var(--textcolor);
+    transition: transform 0.2s ease, opacity 0.15s ease;
 }
 
 .site-nav-menu-open .nav-caret {
@@ -91,13 +95,13 @@
     width: 28px;
     height: 28px;
     background: none;
-    color: var(--muted);
+    color: var(--textcolor);
     cursor: pointer;
-    transition: color 0.15s ease;
+    transition: opacity 0.15s ease;
 }
 
 .site-nav-icon-btn:hover {
-    color: var(--textcolor);
+    opacity: 0.65;
 }
 
 .site-nav-icon-btn .search-icon {
@@ -110,22 +114,63 @@
     border: none;
 }
 
-/* ── Pentagram Full-Width Search Drawer (Image #4) ────── */
+/* ── Pentagram Full-Width Search Drawer (smooth slide + frosted blur veil) ── */
 .nav-search-backdrop {
     position: fixed;
     inset: 0;
     z-index: 1050;
-    background: rgba(0, 0, 0, 0.34);
-    -webkit-backdrop-filter: blur(2px);
-    backdrop-filter: blur(2px);
+    background: rgba(255, 255, 255, 0.45);
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity 0.34s var(--ease-editorial),
+        visibility 0.34s;
+}
+
+[data-theme='dark'] .nav-search-backdrop {
+    background: rgba(12, 12, 12, 0.56);
+}
+
+.nav-search-backdrop.nav-search-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 .nav-search-drawer {
     width: 100%;
     background: var(--bgcolor);
     color: var(--textcolor);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.16);
     padding-bottom: 28px;
+    transform: translateY(-100%);
+    transition: transform 0.4s var(--ease-editorial);
+    will-change: transform;
+}
+
+.nav-search-open .nav-search-drawer {
+    transform: translateY(0);
+}
+
+.nav-search-form,
+.nav-search-results,
+.nav-search-foot {
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+        opacity 0.24s ease,
+        transform 0.32s var(--ease-editorial);
+}
+
+.nav-search-open .nav-search-form,
+.nav-search-open .nav-search-results,
+.nav-search-open .nav-search-foot {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0.08s;
 }
 
 .nav-search-top {
@@ -346,12 +391,20 @@
 }
 
 .site-hamburger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin-right: -6px;
     background: none;
     color: var(--textcolor);
-    font-size: 0.92rem;
-    font-weight: 500;
     cursor: pointer;
-    padding: 6px 2px;
+    transition: opacity 0.15s ease;
+}
+
+.site-hamburger:hover {
+    opacity: 0.6;
 }
 
 .mobile-menu {
@@ -401,7 +454,7 @@
     }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 768px) {
     .site-nav,
     .nav-dropdown {
         display: none;
@@ -430,7 +483,12 @@
 
 @media (prefers-reduced-motion: reduce) {
     .nav-caret,
-    .site-header {
+    .site-header,
+    .nav-search-backdrop,
+    .nav-search-drawer,
+    .nav-search-form,
+    .nav-search-results,
+    .nav-search-foot {
         transition: none;
     }
 }

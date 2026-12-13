@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
@@ -11,13 +11,14 @@ import { useScrollRestore } from '../components/useScrollRestore'
 import { useReadingProgress } from '../components/useReadingProgress'
 import { useTheme } from '../components/useTheme'
 import SurveyExplorer from '../components/SurveyExplorer'
+import FigureCarousel from '../components/FigureCarousel'
 import FigureChart from '../components/FigureChart'
 import GitHubActivity from '../components/GitHubActivity'
 import CurseForgeDownloads from '../components/CurseForgeDownloads'
 import ProjectNav from '../components/ProjectNav'
 import PdfModal, { withViewerParams } from '../components/PdfModal'
 import { figureCarousels, papers } from '../content/papers'
-import type { Block, PaperTable } from '../content/papers'
+import type { Block, CarouselFigure, PaperTable } from '../content/papers'
 import { linkableIds, renderedSections } from '../content/paper-view'
 import { paperTables } from '../content/tables'
 import { paperCharts } from '../content/charts'
@@ -66,29 +67,86 @@ function PaperTableBlock({ table }: { table: PaperTable }) {
         </table>
       </div>
       {table.notes?.length ? (
-        <div className="paper-table-notes">{table.notes.map(renderTextBlock)}</div>
+        <div className="paper-table-notes">{table.notes.map(renderBlock)}</div>
       ) : null}
     </div>
   )
 }
 
-function renderTextBlock(b: Block, i: number) {
+function groupFigures(blocks: Block[], labels: Record<string, string>): Block[] {
+  const out: Block[] = []
+  const made = new Set<Block>()
+  for (const b of blocks) {
+    const last = out[out.length - 1]
+    if (b.type === 'figure' && !paperTables[b.src] && !paperCharts[b.src] && last) {
+      if (last.type === 'carousel' && made.has(last)) {
+        last.figures.push({ ...b, label: labels[b.src] ?? b.caption })
+        continue
+      }
+      if (last.type === 'figure' && !paperTables[last.src] && !paperCharts[last.src]) {
+        out.pop()
+        const carousel: Block = {
+          type: 'carousel',
+          figures: [
+            { ...last, label: labels[last.src] ?? last.caption },
+            { ...b, label: labels[b.src] ?? b.caption },
+          ],
+        }
+        made.add(carousel)
+        out.push(carousel)
+        continue
+      }
+    }
+    out.push(b)
+  }
+  return out
+}
+
+function renderBlock(b: Block, i: number) {
   if (b.type === 'figure') {
-    // Rebuilt HTML tables stay inline in the reading text
     const table = paperTables[b.src]
     if (table) return <PaperTableBlock key={i} table={table} />
-    // Pictures and charts live in the unpacked visual stream on the left
-    return null
-  }
-  if (b.type === 'carousel' || b.type === 'downloads') {
-    // Unpacked into the visual stream on the left
-    return null
+
+    const chart = paperCharts[b.src]
+    if (chart) return <FigureChart key={i} chart={chart} caption={b.caption} />
+
+    return (
+      <figure key={i} className={`paper-figure${b.plain ? ' paper-figure-plain' : ''}`}>
+        <Zoomable>
+          <img
+            src={b.src}
+            alt={b.alt ?? b.caption ?? ''}
+            width={b.width}
+            height={b.height}
+            loading="lazy"
+            className={b.srcLight ? 'paper-img-dark' : undefined}
+          />
+          {b.srcLight ? (
+            <img
+              src={b.srcLight}
+              alt={b.alt ?? b.caption ?? ''}
+              width={b.width}
+              height={b.height}
+              loading="lazy"
+              className="paper-img-light"
+            />
+          ) : null}
+        </Zoomable>
+        {b.caption ? <figcaption>{b.caption}</figcaption> : null}
+      </figure>
+    )
   }
   if (b.type === 'table') {
     return <PaperTableBlock key={i} table={b.table} />
   }
   if (b.type === 'activity') {
     return <GitHubActivity key={i} />
+  }
+  if (b.type === 'downloads') {
+    return <CurseForgeDownloads key={i} projectId={b.projectId} href={b.href} />
+  }
+  if (b.type === 'carousel') {
+    return <FigureCarousel key={i} figures={b.figures} plain={b.plain} />
   }
   if (b.type === 'list') {
     const items = b.items.map((item, j) => <li key={j}>{item}</li>)
@@ -132,66 +190,49 @@ function renderTextBlock(b: Block, i: number) {
   return <p key={i} className="paper-para">{b.text}</p>
 }
 
-interface GalleryItem {
-  key: string
-  kind: 'image' | 'chart' | 'explorer' | 'downloads' | 'table'
-  src?: string
-  srcLight?: string
-  alt?: string
-  caption?: string
-  plain?: boolean
-  width?: number
-  height?: number
-  chartKey?: string
-  explorerHeading?: string
-  projectId?: number
-  href?: string
-  table?: PaperTable
-}
-
-// Curated high-craft editorial graphics for the Barrett Honors Thesis
-const THESIS_EDITORIAL_VISUALS: GalleryItem[] = [
+// Custom high-craft Swiss editorial graphics for the Barrett Honors Thesis,
+// surfaced inline in the survey discussion right alongside the SurveyExplorer.
+const THESIS_SURVEY_GRAPHICS: CarouselFigure[] = [
   {
-    key: 'thesis-cover',
-    kind: 'image',
-    src: '/images/projects/thesis-survey.65e848f6.webp',
-    alt: 'Editorial summary of the Barrett Honors Thesis trade policy survey findings (N = 84)',
-    caption: 'Headline survey findings: tariff incidence, pass-through, trade sentiment, and EV tariff awareness',
-    plain: true,
-    width: 1600,
-    height: 900,
-  },
-  {
-    key: 'thesis-gap',
-    kind: 'image',
     src: '/images/thesis/perception-gap.d9824d9b.webp',
-    alt: 'Economic literacy breakdown comparing respondents with and without economics coursework across Q7, Q8, Q11, and Q9',
-    caption: 'Economic literacy breakdown by economics coursework background (Q7, Q8, Q11, Q9)',
-    plain: true,
     width: 1400,
     height: 880,
+    label: 'Economic literacy breakdown by economics coursework background (Q7, Q8, Q11, Q9)',
   },
   {
-    key: 'thesis-attitudes',
-    kind: 'image',
     src: '/images/thesis/attitudes-cost.085f9ef7.webp',
-    alt: 'Public sentiment stacked bar breakdown across everyday costs, international trade, trade deficits, and tariff job protection',
-    caption: 'Perceived everyday costs, trade attitudes, deficit views, and tariff effectiveness (Q10, Q12–Q14)',
-    plain: true,
     width: 1400,
     height: 880,
+    label: 'Perceived everyday costs, trade attitudes, deficit views, and tariff effectiveness (Q10, Q12–Q14)',
   },
   {
-    key: 'thesis-nlp',
-    kind: 'image',
     src: '/images/thesis/nlp-drivers.3333f91d.webp',
-    alt: 'NLP classification of open-ended trade policy opinion drivers across full sample and demographic subgroups',
-    caption: 'NLP classification of open-ended trade policy opinion drivers (Q16)',
-    plain: true,
     width: 1400,
     height: 880,
+    label: 'NLP classification of open-ended trade policy opinion drivers (Q16)',
   },
 ]
+
+// Full Create Shipment UI views surfaced inline in the Results section
+// (without editing the generated cs-capstone.ts module).
+const CAPSTONE_UI_CAROUSEL: Block = {
+  type: 'carousel',
+  plain: true,
+  figures: [
+    {
+      src: '/images/cs-capstone/create-shipment-filled.afbe2f7b.webp',
+      width: 1986,
+      height: 1146,
+      label: 'Validated Create Shipment workflow ready to generate live carrier quotes',
+    },
+    {
+      src: '/images/cs-capstone/create-shipment-form.608b9f9d.webp',
+      width: 1996,
+      height: 1151,
+      label: 'Initial Create Shipment form with multi-carrier comparison (UPS, FedEx, USPS)',
+    },
+  ],
+}
 
 function decodeHash(hash: string): string {
   const raw = hash ? hash.slice(1) : ''
@@ -214,24 +255,31 @@ function Paper() {
   useScrollRestore()
   const progressRef = useReadingProgress()
   const [pdfModalSrc, setPdfModalSrc] = useState<string | null>(null)
+  const [activeId, setActiveId] = useState<string>('')
+  const fullReadRef = useRef<HTMLDivElement>(null)
 
   const sections = slug ? renderedSections(slug) : []
-  const figureLabels = (slug ? figureCarousels[slug]?.labels : undefined) ?? {}
+  const carouselCfg = slug ? figureCarousels[slug] : undefined
+  const carouselSections = useMemo(
+    () => new Set(carouselCfg?.sections ?? []),
+    [carouselCfg]
+  )
+  const figureLabels = carouselCfg?.labels ?? {}
 
   const rawHash = decodeHash(location.hash)
   const targetHash = slug && rawHash && linkableIds(slug).has(rawHash) ? rawHash : ''
 
   const intro = slug ? paperIntros[slug] : undefined
   const isTextOnlyPage = slug === 'colophon'
+  const isAcademicPaper = slug === 'thesis' || slug === 'basic-income'
 
-  // Opening a deep link (#results, #accuracy, etc.) automatically opens the full write-up
-  const [aboutOpen, setAboutOpen] = useState(() => Boolean(targetHash))
-  const [expanded, setExpanded] = useState(() => Boolean(targetHash))
-  const showFull = !intro?.gated || expanded
+  // Every visual project opens on the concise split view (1 main image on left +
+  // short About/Abstract on right). Clicking the expand button — or arriving via
+  // a deep-link hash — expands the full original inline reading layout below.
+  const [expanded, setExpanded] = useState(() => Boolean(targetHash && targetHash !== 'intro'))
 
   useEffect(() => {
-    setAboutOpen(Boolean(targetHash))
-    setExpanded(Boolean(targetHash))
+    setExpanded(Boolean(targetHash && targetHash !== 'intro'))
   }, [slug, targetHash])
 
   useLayoutEffect(() => {
@@ -242,7 +290,7 @@ function Paper() {
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
     fonts?.ready.then(() => { if (!cancelled) jump() })
     return () => { cancelled = true }
-  }, [location.key, targetHash, aboutOpen, showFull])
+  }, [location.key, targetHash, expanded])
 
   useEffect(() => {
     if (!paper) return
@@ -250,162 +298,106 @@ function Paper() {
     return () => { document.title = 'Kian Javaheri' }
   }, [paper])
 
-  // Build the unpacked top-to-bottom visual gallery for the project
-  const galleryItems = useMemo<GalleryItem[]>(() => {
+  // Determine the 1 main image shown on the left of the initial split view
+  const leadImage = useMemo(() => {
+    if (!paper || !work || isTextOnlyPage) return null
+    const src = work.heroSrc ?? intro?.figure?.src ?? work.image.src
+    const srcLight = work.heroSrc ? work.heroSrcLight : work.image.srcLight
+    const alt = intro?.figure?.alt ?? work.image.alt ?? paper.title
+    const width = work.heroSrc ? undefined : (intro?.figure?.width ?? work.image.width)
+    const height = work.heroSrc ? undefined : (intro?.figure?.height ?? work.image.height)
+    return { src, srcLight, alt, width, height }
+  }, [paper, work, intro, isTextOnlyPage])
+
+  // Derive the concise About/Abstract shown on the right of the initial split view.
+  // - Generated papers/posters use their explicit `paperIntros[slug]` entry.
+  // - Hand-written project pages lift their first 1–2 opening paragraphs from
+  //   `overview` so the short right-hand intro is never duplicated when expanded.
+  const splitAbout = useMemo(() => {
+    if (!paper || isTextOnlyPage) return null
+    if (intro) {
+      return {
+        heading: intro.title,
+        paragraphs: intro.paragraphs,
+        liftedCount: 0,
+      }
+    }
+    const overview = sections[0]
+    if (!overview) return null
+    const openingParas: string[] = []
+    for (const b of overview.blocks) {
+      if (b.type === 'p') {
+        if (openingParas.length > 0 && b.text.trimEnd().endsWith(':')) break
+        openingParas.push(b.text)
+        if (openingParas.length >= 2) break
+      } else if (openingParas.length > 0) {
+        break
+      }
+    }
+    if (!openingParas.length && work?.blurb) {
+      openingParas.push(work.blurb)
+    }
+    return {
+      heading: 'About',
+      paragraphs: openingParas,
+      liftedCount: openingParas.length,
+    }
+  }, [paper, intro, sections, work, isTextOnlyPage])
+
+  // Prepare the sections rendered in the expanded full-read layout:
+  // - Skip repeating the lead image if it already sits in the split hero above.
+  // - Skip repeating the opening paragraphs already lifted into the split About.
+  // - Group consecutive figures in configured carousel sections (cs-capstone Design).
+  // - Insert the extra CS Capstone form screenshot in Results.
+  const expandedSections = useMemo(() => {
     if (!paper || !slug || isTextOnlyPage) return []
-    const items: GalleryItem[] = []
-    const seen = new Set<string>()
+    const liftedSet = new Set(splitAbout?.liftedCount ? splitAbout.paragraphs : [])
 
-    const pushImage = (item: Omit<GalleryItem, 'kind'>) => {
-      if (!item.src || seen.has(item.src)) return
-      seen.add(item.src)
-      items.push({ ...item, kind: 'image' })
-    }
-
-    if (slug === 'thesis') {
-      // Lead with the 4 custom high-craft Swiss editorial survey graphics
-      for (const v of THESIS_EDITORIAL_VISUALS) {
-        items.push(v)
-        if (v.src) seen.add(v.src)
-      }
-      // Followed by the interactive inline SVG charts and interactive SurveyExplorer
-      for (const s of sections) {
-        for (const b of s.blocks) {
-          if (b.type === 'figure' && paperCharts[b.src] && !seen.has(b.src)) {
-            seen.add(b.src)
-            items.push({
-              key: `chart-${b.src}`,
-              kind: 'chart',
-              chartKey: b.src,
-              caption: b.caption,
-            })
-          }
-        }
-        if (s.explorerHeading) {
-          items.push({
-            key: `explorer-${s.id}`,
-            kind: 'explorer',
-            explorerHeading: s.explorerHeading,
-          })
-        }
-      }
-      return items
-    }
-
-    // Lead with the hero cover / intro figure when not already first in sections
-    const leadSrc = work?.heroSrc ?? intro?.figure?.src ?? work?.image.src
-    const leadSrcLight = work?.heroSrc ? work.heroSrcLight : work?.image.srcLight
-    const leadAlt = intro?.figure?.alt ?? work?.image.alt ?? paper.title
-    const leadPlain =
-      slug === 'rerack' ||
-      slug === 'basic-income' ||
-      slug === 'material-boxes' ||
-      slug === 'rental-prices' ||
-      slug === 'cs-capstone'
-
-    if (leadSrc && slug !== 'material-boxes' && slug !== 'rental-prices') {
-      pushImage({
-        key: `lead-${leadSrc}`,
-        src: leadSrc,
-        srcLight: leadSrcLight,
-        alt: leadAlt,
-        caption:
-          slug === 'cs-capstone'
-            ? 'Create Shipment flow — validated addresses, package specifications, and carrier selection ready to fetch rates'
-            : undefined,
-        plain: leadPlain,
-        width: slug === 'cs-capstone' ? work?.image.width : undefined,
-        height: slug === 'cs-capstone' ? work?.image.height : undefined,
-      })
-    }
-
-    if (slug === 'cs-capstone') {
-      pushImage({
-        key: 'capstone-empty-form',
-        src: '/images/cs-capstone/create-shipment-form.882602de.webp',
-        alt: 'Initial Create Shipment form showing Ship From, Ship To, Package Details, Advanced Shipping Options, carrier selection for UPS, FedEx, and USPS, and the Rates panel',
-        caption: 'Initial Create Shipment layout with multi-carrier comparison (UPS, FedEx, USPS)',
-        plain: true,
-        width: 2000,
-        height: 1155,
-      })
-    }
-
-    // Unpack every visual block (figures, carousels, charts, downloads) top-to-bottom
-    for (const s of sections) {
-      for (const b of s.blocks) {
-        if (b.type === 'downloads') {
-          items.push({
-            key: `dl-${b.projectId}`,
-            kind: 'downloads',
-            projectId: b.projectId,
-            href: b.href,
-          })
-        } else if (b.type === 'figure') {
-          if (paperTables[b.src]) continue
-          if (paperCharts[b.src]) {
-            if (!seen.has(b.src)) {
-              seen.add(b.src)
-              items.push({
-                key: `chart-${b.src}`,
-                kind: 'chart',
-                chartKey: b.src,
-                caption: b.caption,
-              })
-            }
-            continue
-          }
-          pushImage({
-            key: `fig-${b.src}`,
-            src: b.src,
-            srcLight: b.srcLight,
-            alt: b.alt ?? b.caption ?? '',
-            caption: figureLabels[b.src] ?? b.caption,
-            plain: b.plain,
-            width: b.width,
-            height: b.height,
-          })
-        } else if (b.type === 'carousel') {
-          for (const fig of b.figures) {
-            pushImage({
-              key: `car-${fig.src}`,
-              src: fig.src,
-              srcLight: fig.srcLight,
-              alt: fig.label ?? '',
-              caption: fig.label,
-              plain: b.plain,
-              width: fig.width,
-              height: fig.height,
-            })
-          }
-        }
-      }
-      if (s.explorerHeading) {
-        items.push({
-          key: `explorer-${s.id}`,
-          kind: 'explorer',
-          explorerHeading: s.explorerHeading,
+    return sections
+      .map((s, sIdx) => {
+        let blocks = s.blocks.filter((b) => {
+          if (b.type === 'figure' && leadImage && b.src === leadImage.src) return false
+          if (sIdx === 0 && b.type === 'p' && liftedSet.has(b.text)) return false
+          return true
         })
-      }
-    }
 
-    // For single-image modeling projects like rental-prices, include its key summary tables in the visual stream
-    if (slug === 'rental-prices') {
-      for (const s of sections) {
-        for (const b of s.blocks) {
-          if (b.type === 'table' && b.table.columns[0] === 'Model') {
-            items.push({
-              key: `tbl-${s.id}`,
-              kind: 'table',
-              table: b.table,
-            })
-          }
+        if (carouselSections.has(s.id)) {
+          blocks = groupFigures(blocks, figureLabels)
         }
-      }
-    }
 
-    return items
-  }, [paper, slug, isTextOnlyPage, work, intro, sections, figureLabels])
+        if (slug === 'cs-capstone' && s.id === 'results') {
+          blocks = [...blocks, CAPSTONE_UI_CAROUSEL]
+        }
+
+        return { ...s, blocks }
+      })
+      .filter((s) => s.blocks.length > 0 || Boolean(s.explorerHeading))
+  }, [paper, slug, isTextOnlyPage, sections, splitAbout, leadImage, carouselSections, figureLabels])
+
+  // Track active TOC section while reading the expanded document
+  useEffect(() => {
+    if (!expanded || isTextOnlyPage || !expandedSections.length) return
+    const ids = [
+      ...expandedSections.map((s) => s.id),
+      ...(paper?.references?.length ? ['references'] : []),
+    ]
+    const els = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el))
+    if (!els.length) return
+
+    const onScroll = () => {
+      let current = els[0].id
+      for (const el of els) {
+        if (el.getBoundingClientRect().top <= 140) current = el.id
+        else break
+      }
+      setActiveId(current)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [expanded, isTextOnlyPage, expandedSections, paper?.references])
 
   if (!paper) {
     return (
@@ -418,8 +410,6 @@ function Paper() {
   }
 
   // Merge all homepage card links + page-level actions (deduplicated by href)
-  // so every link available on the homepage is immediately clickable at the top
-  // of the project page too.
   const projectLinks: Array<{ label: string; href: string; icon?: string; isPdf?: boolean }> = []
   const seenHrefs = new Set<string>()
   for (const l of work?.links ?? []) {
@@ -443,7 +433,7 @@ function Paper() {
     projectLinks.push({ label: a.label, href, icon, isPdf: Boolean(a.pdfSrc) })
   }
 
-  // Adjacent visual projects for the bottom "More Work" strip (excludes wide Colophon footnote)
+  // Adjacent visual projects for the bottom "More Work" strip
   const visualWorks = works.filter((w) => !w.wide)
   const vIdx = work ? visualWorks.findIndex((w) => w.to === work.to) : -1
   const moreWorks =
@@ -459,25 +449,19 @@ function Paper() {
     ...(work?.tags ?? []).filter((t) => t.toLowerCase() !== paper.eyebrow.toLowerCase()),
   ]
 
-  // Prepare right-panel text sections (omitting image/carousel blocks already unpacked on the left)
-  const textSections = showFull
-    ? sections
-        .map((s) => ({
-          section: s,
-          rendered: s.blocks
-            .map((b, i) => renderTextBlock(b, i))
-            .filter((node) => node !== null),
-        }))
-        .filter((entry) => entry.rendered.length > 0)
-    : []
+  const expandLabel = isAcademicPaper ? 'Read the full paper' : 'Read full overview'
+  const collapseLabel = isAcademicPaper ? 'Collapse full paper' : 'Collapse full overview'
 
-  const openFullAbout = () => {
-    setAboutOpen(true)
-    if (window.innerWidth <= 960) {
-      requestAnimationFrame(() => {
-        document.getElementById('case-about-pane')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      })
-    }
+  const toggleExpanded = () => {
+    setExpanded((prev) => {
+      const next = !prev
+      if (next) {
+        requestAnimationFrame(() => {
+          fullReadRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        })
+      }
+      return next
+    })
   }
 
   return (
@@ -500,8 +484,8 @@ function Paper() {
               </div>
             </div>
 
-            <div className="case-head-right">
-              {projectLinks.length > 0 && (
+            {projectLinks.length > 0 && (
+              <div className="case-head-right">
                 <div className="case-head-links" aria-label="Project links">
                   {projectLinks.map((l) => (
                     <a
@@ -527,32 +511,18 @@ function Paper() {
                     </a>
                   ))}
                 </div>
-              )}
-
-              {!isTextOnlyPage && (
-                <button
-                  type="button"
-                  className={`case-about-toggle${aboutOpen ? ' case-about-toggle-open' : ''}`}
-                  aria-expanded={aboutOpen}
-                  onClick={() => setAboutOpen((v) => !v)}
-                >
-                  <span>About the project</span>
-                  <span className="case-about-glyph" aria-hidden="true">
-                    {aboutOpen ? '×' : '+'}
-                  </span>
-                </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </header>
 
-        {/* Colophon: clean text-only editorial page with no stale cover animation */}
+        {/* Colophon: clean text-only editorial page */}
         {isTextOnlyPage ? (
           <div className="colophon-page-body">
             <div className="colophon-prose">
               {sections.map((s) => (
                 <section key={s.id} className="paper-section">
-                  {s.blocks.map((b, i) => renderTextBlock(b, i))}
+                  {s.blocks.map((b, i) => renderBlock(b, i))}
                 </section>
               ))}
             </div>
@@ -588,199 +558,64 @@ function Paper() {
             </dl>
           </div>
         ) : (
-          /* Visual-first Pentagram workspace:
-             - Closed: unpacked top-to-bottom visual stream + compact bottom About strip.
-             - Open: unpacked visual stream stays on the left; FULL project write-up
-               & metadata opens sticky on the right (zero duplicated text). */
-          <div className={`case-workspace${aboutOpen ? ' case-workspace-split' : ''}`}>
-            <div className="case-primary">
-              <div className="case-gallery" aria-label="Project visuals">
-                {galleryItems.map((item) => {
-                  if (item.kind === 'downloads' && item.projectId && item.href) {
-                    return (
-                      <div key={item.key} className="case-gallery-note">
-                        <CurseForgeDownloads projectId={item.projectId} href={item.href} />
-                      </div>
-                    )
-                  }
-                  if (item.kind === 'chart' && item.chartKey && paperCharts[item.chartKey]) {
-                    return (
-                      <div key={item.key} className="case-gallery-chart">
-                        <FigureChart chart={paperCharts[item.chartKey]} caption={item.caption} />
-                      </div>
-                    )
-                  }
-                  if (item.kind === 'explorer' && item.explorerHeading) {
-                    return (
-                      <div key={item.key} className="case-gallery-explorer">
-                        <SurveyExplorer heading={item.explorerHeading} />
-                      </div>
-                    )
-                  }
-                  if (item.kind === 'table' && item.table) {
-                    return (
-                      <div key={item.key} className="case-gallery-table">
-                        <PaperTableBlock table={item.table} />
-                      </div>
-                    )
-                  }
-                  if (item.kind === 'image' && item.src) {
-                    return (
-                      <figure
-                        key={item.key}
-                        className={`case-gallery-figure${item.plain ? ' case-gallery-plain' : ''}`}
-                      >
-                        <Zoomable>
-                          <img
-                            src={item.src}
-                            alt={item.alt ?? ''}
-                            width={item.width}
-                            height={item.height}
-                            loading={item.key.startsWith('lead-') || item.key === 'thesis-cover' ? 'eager' : 'lazy'}
-                            className={item.srcLight ? 'paper-img-dark' : undefined}
-                          />
-                          {item.srcLight ? (
-                            <img
-                              src={item.srcLight}
-                              alt={item.alt ?? ''}
-                              width={item.width}
-                              height={item.height}
-                              loading={item.key.startsWith('lead-') ? 'eager' : 'lazy'}
-                              className="paper-img-light"
-                            />
-                          ) : null}
-                        </Zoomable>
-                        {item.caption ? <figcaption>{item.caption}</figcaption> : null}
-                      </figure>
-                    )
-                  }
-                  return null
-                })}
-              </div>
+          <>
+            {/* Initial Split View: 1 main image on the left + short About/Abstract on the right */}
+            <section className="case-split-intro" aria-label="Project overview">
+              {leadImage && (
+                <div className="case-split-media">
+                  <figure className="case-split-figure">
+                    <Zoomable>
+                      <img
+                        src={leadImage.src}
+                        alt={leadImage.alt}
+                        width={leadImage.width}
+                        height={leadImage.height}
+                        loading="eager"
+                        className={leadImage.srcLight ? 'paper-img-dark' : undefined}
+                      />
+                      {leadImage.srcLight ? (
+                        <img
+                          src={leadImage.srcLight}
+                          alt={leadImage.alt}
+                          width={leadImage.width}
+                          height={leadImage.height}
+                          loading="eager"
+                          className="paper-img-light"
+                        />
+                      ) : null}
+                    </Zoomable>
+                  </figure>
+                </div>
+              )}
 
-              {/* Compact bottom About summary strip when the full panel is closed */}
-              {!aboutOpen && (
-                <section className="case-bottom-brief" aria-label="Project details">
-                  <div className="case-bottom-brief-top">
-                    <div className="case-bottom-meta">
-                      <div className="case-summary-item">
-                        <span className="case-summary-label">Category</span>
-                        <span className="case-summary-val">{paper.eyebrow}</span>
-                      </div>
-                      {paper.meta.map((m) => (
-                        <div key={m.label} className="case-summary-item">
-                          <span className="case-summary-label">{m.label}</span>
-                          <span className="case-summary-val">{m.value}</span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="case-bottom-actions">
-                      {projectLinks.map((l) => (
-                        <a
-                          key={l.href}
-                          href={l.isPdf ? withViewerParams(l.href) : l.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="paper-link"
-                          onClick={
-                            l.isPdf
-                              ? (e) => {
-                                  if (window.innerWidth > 768) {
-                                    e.preventDefault()
-                                    setPdfModalSrc(l.href)
-                                  }
-                                }
-                              : undefined
-                          }
-                        >
-                          {l.label}<ArrowOut />
-                        </a>
-                      ))}
-                    </div>
+              <div className="case-split-about">
+                {splitAbout && (
+                  <div className="case-split-copy">
+                    <h2 id="intro" className="case-split-heading">
+                      {splitAbout.heading}
+                      <HeadingAnchor id="intro" />
+                    </h2>
+                    {splitAbout.paragraphs.map((text, i) => (
+                      <p key={i} className="paper-para">{text}</p>
+                    ))}
                   </div>
+                )}
 
-                  <div className="case-bottom-cta">
+                {expandedSections.length > 0 && (
+                  <div className="case-split-cta">
                     <button
                       type="button"
-                      className="case-read-btn"
-                      onClick={openFullAbout}
+                      className="paper-expand-btn"
+                      aria-expanded={expanded}
+                      onClick={toggleExpanded}
                     >
-                      <span>{intro?.gated ? 'Read abstract & full paper' : 'About the project'}</span>
-                      <span aria-hidden="true">+</span>
+                      <span>{expanded ? collapseLabel : expandLabel}</span>
+                      <span className="case-expand-glyph" aria-hidden="true">
+                        {expanded ? '−' : '+'}
+                      </span>
                     </button>
                   </div>
-                </section>
-              )}
-            </div>
-
-            {/* Sticky right-hand FULL write-up & metadata panel (opened via "About the project +") */}
-            {aboutOpen && (
-              <aside id="case-about-pane" className="case-about-pane" aria-label="About the project">
-                <div className="case-about-pane-head">
-                  <span className="case-about-pane-label">About the project</span>
-                  <button
-                    type="button"
-                    className="case-about-close"
-                    onClick={() => setAboutOpen(false)}
-                    aria-label="Close about panel"
-                  >
-                    Close ×
-                  </button>
-                </div>
-
-                <div className="case-about-full">
-                  {intro ? (
-                    <section className="paper-section">
-                      <h2 id="intro" className="paper-section-title">
-                        {intro.title}
-                        <HeadingAnchor id="intro" />
-                      </h2>
-                      {intro.paragraphs.map((text, i) => (
-                        <p key={i} className="paper-para">{text}</p>
-                      ))}
-                    </section>
-                  ) : null}
-
-                  {intro?.gated && !expanded ? (
-                    <div className="case-about-expand">
-                      <button
-                        type="button"
-                        className="paper-expand-btn"
-                        onClick={() => setExpanded(true)}
-                      >
-                        Read the full paper
-                      </button>
-                    </div>
-                  ) : null}
-
-                  {textSections.map(({ section: s, rendered }) => (
-                    <section
-                      key={s.id}
-                      className={`paper-section${s.id === 'references' ? ' paper-section-references' : ''}`}
-                    >
-                      <h2 id={s.id} className="paper-section-title">
-                        {s.title}
-                        <HeadingAnchor id={s.id} />
-                      </h2>
-                      {rendered}
-                    </section>
-                  ))}
-
-                  {showFull && paper.references?.length ? (
-                    <section className="paper-section">
-                      <h2 id="references" className="paper-section-title">
-                        References
-                        <HeadingAnchor id="references" />
-                      </h2>
-                      <ul className="paper-references">
-                        {paper.references.map((r, i) => (
-                          <li key={i}>{r}</li>
-                        ))}
-                      </ul>
-                    </section>
-                  ) : null}
-                </div>
+                )}
 
                 <dl className="case-meta-grid">
                   <div className="case-meta-item">
@@ -793,81 +628,121 @@ function Paper() {
                       <dd>{m.value}</dd>
                     </div>
                   ))}
-                  {projectLinks.length > 0 && (
-                    <div className="case-meta-item case-meta-links">
-                      <dt>Links</dt>
-                      <dd>
-                        {projectLinks.map((l) => (
-                          <a
-                            key={l.href}
-                            href={l.isPdf ? withViewerParams(l.href) : l.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="case-meta-link"
-                            onClick={
-                              l.isPdf
-                                ? (e) => {
-                                    if (window.innerWidth > 768) {
-                                      e.preventDefault()
-                                      setPdfModalSrc(l.href)
-                                    }
-                                  }
-                                : undefined
-                            }
-                          >
-                            {l.label} <ArrowOut />
-                          </a>
-                        ))}
-                      </dd>
-                    </div>
-                  )}
                 </dl>
-              </aside>
+              </div>
+            </section>
+
+            {/* Expanded Full Inline Read (original reading layout: figures, charts,
+                tables, and explorers appear inline right after their paragraphs) */}
+            {expanded && (
+              <div ref={fullReadRef} className="paper-layout paper-full-read">
+                <nav className="paper-toc" aria-label="Contents">
+                  <span className="paper-toc-label">Contents</span>
+                  {expandedSections.map((s) => (
+                    <a
+                      key={s.id}
+                      href={`#${s.id}`}
+                      className={`paper-toc-link${activeId === s.id ? ' paper-toc-active' : ''}`}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                      }}
+                    >
+                      {s.title}
+                    </a>
+                  ))}
+                  {paper.references?.length ? (
+                    <a
+                      href="#references"
+                      className={`paper-toc-link${activeId === 'references' ? ' paper-toc-active' : ''}`}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        document.getElementById('references')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                      }}
+                    >
+                      References
+                    </a>
+                  ) : null}
+                </nav>
+
+                <article className="paper-article">
+                  {expandedSections.map((s) => (
+                    <section
+                      key={s.id}
+                      className={`paper-section${s.id === 'references' ? ' paper-section-references' : ''}`}
+                    >
+                      <h2 id={s.id} className="paper-section-title">
+                        {s.title}
+                        <HeadingAnchor id={s.id} />
+                      </h2>
+                      {s.blocks.map((b, i) => renderBlock(b, i))}
+                      {slug === 'thesis' && s.explorerHeading ? (
+                        <FigureCarousel figures={THESIS_SURVEY_GRAPHICS} plain />
+                      ) : null}
+                      {s.explorerHeading ? (
+                        <SurveyExplorer heading={s.explorerHeading} />
+                      ) : null}
+                    </section>
+                  ))}
+
+                  {paper.references?.length ? (
+                    <section className="paper-section">
+                      <h2 id="references" className="paper-section-title">
+                        References
+                        <HeadingAnchor id="references" />
+                      </h2>
+                      <ul className="paper-references">
+                        {paper.references.map((r, i) => (
+                          <li key={i}>{r}</li>
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+                </article>
+              </div>
             )}
-          </div>
+          </>
         )}
 
-        {/* Bottom "More Work" Strip */}
-        {moreWorks.length > 0 && (
-          <section className="case-more" aria-label="More projects">
-            <div className="case-more-header">
-              <h2 className="case-more-title">More Work</h2>
-              <Link to="/" state={{ focus: 'projects' }} className="case-more-all">
-                All projects <ArrowOut />
-              </Link>
-            </div>
-            <div className="case-more-grid">
-              {moreWorks.map((m, idx) => (
-                <Link key={m.to} to={m.to} className="case-more-card">
-                  <div className="case-more-media">
+        <section className="case-more" aria-label="More work">
+          <div className="case-more-header">
+            <h2 className="case-more-title">More Work</h2>
+            <Link to="/#projects" className="case-more-all">
+              All Work <ArrowOut />
+            </Link>
+          </div>
+          <div className="case-more-grid">
+            {moreWorks.map((w) => (
+              <Link key={w.to} to={w.to} className="case-more-card">
+                <div className="case-more-media">
+                  <img
+                    src={w.image.src}
+                    alt={w.image.alt}
+                    loading="lazy"
+                    className={w.image.srcLight ? 'paper-img-dark' : undefined}
+                  />
+                  {w.image.srcLight ? (
                     <img
-                      src={m.image.src}
-                      alt={m.image.alt}
+                      src={w.image.srcLight}
+                      alt={w.image.alt}
                       loading="lazy"
-                      className={m.image.srcLight ? 'paper-img-dark' : undefined}
+                      className="paper-img-light"
                     />
-                    {m.image.srcLight && (
-                      <img
-                        src={m.image.srcLight}
-                        alt={m.image.alt}
-                        loading="lazy"
-                        className="paper-img-light"
-                      />
-                    )}
-                  </div>
-                  <span className="case-more-dir">{idx === 0 ? 'Previous' : 'Next'}</span>
-                  <h3 className="case-more-name">{m.navLabel ?? m.title}</h3>
-                  <p className="case-more-blurb">{m.blurb}</p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
+                  ) : null}
+                </div>
+                <span className="case-more-dir">{w.disciplines?.[0] ?? 'Project'}</span>
+                <span className="case-more-name">{w.title}</span>
+                <span className="case-more-blurb">{w.blurb}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
       </main>
+
+      {pdfModalSrc && <PdfModal src={pdfModalSrc} onClose={() => setPdfModalSrc(null)} />}
 
       <Footer />
       <ScrollButton />
-      {pdfModalSrc && <PdfModal src={pdfModalSrc} onClose={() => setPdfModalSrc(null)} />}
     </div>
   )
 }

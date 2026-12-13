@@ -151,7 +151,7 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-:focus-visible:not(.palette-input) {
+:focus-visible:not(.palette-input):not(.nav-search-input) {
     outline: 2px solid var(--accent-ink) !important;
     outline-offset: 2px;
 }

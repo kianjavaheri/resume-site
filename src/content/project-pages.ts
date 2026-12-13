@@ -224,18 +224,10 @@ export const rentalPrices: Paper = {
       blocks: [
         {
           type: 'figure',
-          src: '/images/projects/rental-prices.65af222f.webp',
+          src: '/images/projects/rental-prices.302fe624.webp',
           width: 2000,
-          height: 1154,
-          caption: 'Pricing a 1-bedroom condo on Frederick St, Santa Cruz — estimate, 80% prediction interval, historical listing, and feature attributions',
-          plain: true,
-        },
-        {
-          type: 'figure',
-          src: '/images/rental-prices/map-overview.f13f1517.webp',
-          width: 2000,
-          height: 1154,
-          caption: 'County-wide street-block map covering 1,455 priced blocks and 2,665 units across Santa Cruz and Monterey counties',
+          height: 1114,
+          caption: 'Pricing a studio on Clinton St, Santa Cruz — estimate, 80% prediction interval, historical listing, and feature attributions',
           plain: true,
         },
         {
@@ -267,6 +259,14 @@ export const rentalPrices: Paper = {
           type: 'p',
           text: 'A date slider runs from 2020 to two years out and re-prices the same unit against the market on whatever date you choose. This is not a forecast. Where the market sits on a future date comes off a fitted trend line, not off any evidence about that date.',
         },
+        {
+          type: 'figure',
+          src: '/images/rental-prices/estimate-panel.7e06cc9a.webp',
+          width: 876,
+          height: 1078,
+          caption: 'Estimate readout for Clinton St, Santa Cruz — monthly rent, 80% range, comparison against a typical studio, trend-line caveat, and historical block listing',
+          plain: true,
+        },
       ],
     },
     {
@@ -293,6 +293,14 @@ export const rentalPrices: Paper = {
               ['Street blocks on the map', '1,455'],
             ],
           },
+        },
+        {
+          type: 'figure',
+          src: '/images/rental-prices/map-overview.c0dcb6d0.webp',
+          width: 2000,
+          height: 1115,
+          caption: 'County-wide street-block map covering 1,455 priced blocks and 2,665 units across Santa Cruz and Monterey counties',
+          plain: true,
         },
         {
           type: 'p',
@@ -327,6 +335,14 @@ export const rentalPrices: Paper = {
         {
           type: 'p',
           text: 'The 24 features are bedroom and bathroom counts, size, property type, distances computed in EPSG:3310 (to the coastline, UCSC, CSUMB, Highway 17, the nearest town centre and Santa Cruz downtown), Census place and county, and tract-level demographics alongside Zillow ZORI rent indices. Three obvious candidates are left out: price_per_sqft and rent_vs_zip_zori are both computed from price, and daysOnMarket is downstream of it.',
+        },
+        {
+          type: 'figure',
+          src: '/images/rental-prices/attributions-comps.bc5da1fe.webp',
+          width: 876,
+          height: 1380,
+          caption: 'Feature attributions showing how each input moves the estimate up or down, followed by the closest comparable listings in the data',
+          plain: true,
         },
         {
           type: 'p',
@@ -635,12 +651,12 @@ export const rerack: Paper = {
   eyebrow: 'Personal Project',
   title: 'Rerack',
   meta: [
-    { label: 'Platform', value: 'iPhone, web, installable PWA' },
+    { label: 'Platform', value: 'iPhone & Apple Watch' },
     { label: 'Status', value: 'TestFlight beta, App Store soon' },
-    { label: 'Stack', value: 'React, TypeScript, Firebase, Capacitor, Swift' },
+    { label: 'Stack', value: 'React 19, TypeScript, Firebase, Capacitor 8, Swift, SwiftUI' },
   ],
   actions: [
-    { label: 'View Web App', href: 'https://www.rerackapp.net' },
+    { label: 'View Website', href: 'https://www.rerackapp.net' },
   ],
   sections: [
     {
@@ -648,21 +664,18 @@ export const rerack: Paper = {
       title: 'Overview',
       blocks: [
         {
-          // The landing page, 3372x1878, in both themes (`srcLight` is the
-          // light capture) — `plain`, no white plate. It opens the page, ahead
-          // of the text, as the first thing a reader sees.
           type: 'figure',
-          src: '/images/rerack/landing.03a24eec.webp',
-          srcLight: '/images/rerack/landing-light.8ecce0fb.webp',
+          src: '/images/rerack/landing.2b98ec43.webp',
+          srcLight: '/images/rerack/landing-light.f122a15e.webp',
           caption: 'The Rerack landing page',
           alt: 'The Rerack landing page on a crimson backdrop: the headline \u201cRerack — Log the lift. Skip the noise.\u201d beside an iPhone showing the app\u2019s home screen with the week, the next workout and recent workouts',
           plain: true,
-          width: 1912,
-          height: 1080,
+          width: 2000,
+          height: 1126,
         },
         {
           type: 'p',
-          text: 'Rerack is a workout tracker I built to replace the notes app I was logging my lifts in. It runs on the web, as a home-screen app, and as an iPhone app, which is in beta on TestFlight and coming soon to the App Store.',
+          text: 'A workout tracker for iPhone and Apple Watch I built to replace the notes app I was logging my lifts in.',
         },
         {
           // Three 2100x1650 slides, each pair of real iPhone screenshots set on
@@ -706,19 +719,23 @@ export const rerack: Paper = {
           items: [
             {
               term: 'Plan',
-              detail: 'Build workouts and group them into routines, with optional days of the week. Paste a plan from your notes and it turns it into workouts, asking about anything it can\u2019t work out.',
+              detail: 'Build workouts and routines on fixed weekdays or in rotation (every N days), set up alternating exercises that take turns automatically, and shift upcoming weeks temporarily without changing your standard schedule. Start from built-in programs, share plans by link, or paste a plan straight from your notes.',
             },
             {
               term: 'Log',
-              detail: 'Start a workout and fill in sets as you go. Last time\u2019s numbers show in each set, so you know what to beat. Checking off a set starts a rest timer.',
+              detail: 'Start a workout and fill in sets as you go. Last time\u2019s numbers show in each set so you know what to beat, alongside supersets, warm-ups, drop sets, per-side barbell plate math, exercise illustrations and instructions, and automatic rest timers.',
             },
             {
               term: 'Track',
-              detail: 'A training heatmap, a week-over-week summary, and progress charts for each exercise and workout: estimated 1RM, or total reps for bodyweight moves.',
+              detail: 'Week-over-week summaries, progress charts for each exercise and workout (estimated 1RM, or total reps for bodyweight moves), a training activity heatmap, and body weight tracking on your profile.',
             },
             {
               term: 'Look back',
-              detail: 'A notes-style log of each exercise\u2019s last day, and a full history of every workout.',
+              detail: 'A notes-style Lift Log of every exercise\u2019s latest day and a full workout history by month.',
+            },
+            {
+              term: 'Customize',
+              detail: 'Light, Dark, and Bamboo themes, custom accent colours with matching home-screen app icons, and Liquid Glass surfaces.',
             },
           ],
         },
@@ -726,14 +743,27 @@ export const rerack: Paper = {
     },
     {
       id: 'iphone',
-      title: 'On the iPhone',
+      title: 'On iPhone & Apple Watch',
       blocks: [
         {
-          type: 'list',
+          type: 'deflist',
           items: [
-            'The live workout sits on the lock screen and in the Dynamic Island: the current exercise and set, and the rest countdown.',
-            'A notification when your rest is over, haptics, and finished workouts saved to Apple Health.',
-            'Swipe between tabs, press and hold for menus, and drag to reorder.',
+            {
+              term: 'Apple Watch app',
+              detail: 'Log sets, adjust weights and reps, and run rest timers from your wrist, synced live with the phone and saved to Apple Health.',
+            },
+            {
+              term: 'Lock screen, Dynamic Island & widget',
+              detail: 'The live workout\u2019s current exercise, set, and rest countdown stay on the lock screen and Dynamic Island, alongside a weekly Home Screen widget.',
+            },
+            {
+              term: 'Smart alerts',
+              detail: 'Rest-over notifications, workout-day reminders, and optional geofenced gym arrival alerts (with multiple gyms and custom radii) that jump straight into your up-next workout.',
+            },
+            {
+              term: 'Native feel',
+              detail: 'Apple Health saving, haptics, edge swipe-back, press-and-hold menus, and drag to reorder.',
+            },
           ],
         },
       ],
@@ -745,10 +775,9 @@ export const rerack: Paper = {
         {
           type: 'list',
           items: [
-            'React 19, TypeScript and Vite, with the domain logic (stats, progression, supersets, import parsing) kept in plain TypeScript, separate from the UI.',
-            'Firebase sign-in (Apple or Google) and Firestore sync that works offline, or no account at all, with everything kept on the device in IndexedDB.',
-            'Capacitor for the iPhone app, with Swift for the Live Activity, haptics and HealthKit.',
-            'An installable PWA that opens with no signal.',
+            'React 19, TypeScript and Vite, with the domain logic (stats, progression, supersets, alternating turns, schedule overrides, import parsing) kept in plain TypeScript, separate from the UI.',
+            'Firebase sign-in (Apple or Google) and offline-first Firestore sync \u2014 or no account at all, with everything kept on the device in IndexedDB.',
+            'Capacitor 8 and Swift for the iPhone app, SwiftUI Apple Watch companion (WatchConnectivity + HealthKit), WidgetKit Live Activity and Home Screen widget, CoreLocation gym geofencing, StoreKit 2, and haptics.',
           ],
         },
       ],

@@ -83,7 +83,7 @@ a.project-nav:visited:hover {
  * and the command palette, so nothing becomes unreachable — but there is also
  * no prev/next on a laptop, which is the real cost of a viewport-edge control
  * on a page this wide. */
-@media (max-width: 2059px) {
+@media (max-width: 1719px) {
     .project-nav {
         display: none;
     }

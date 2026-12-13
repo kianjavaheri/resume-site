@@ -4,15 +4,8 @@ import { works } from '../content/projects'
 import { excerpt, search, type SearchEntry, type SearchKind } from '../content/search'
 import SearchIcon from './SearchIcon'
 import CaretDown from './CaretDown'
-import PdfModal, { withViewerParams } from './PdfModal'
 import { openPalette, shortcutLabel } from './openPalette'
-import { openCoursework } from './openCoursework'
 import './../styling/components/Nav.css'
-
-const courseworkLinks = [
-  { id: 'cs', label: 'Computer Science Courses' },
-  { id: 'econ', label: 'Economics Courses' },
-] as const
 
 const KIND_LABEL: Record<SearchKind, string> = {
   section: 'Section',
@@ -34,7 +27,6 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchSel, setSearchSel] = useState(0)
-  const [resumeOpen, setResumeOpen] = useState(false)
 
   const searchInputRef = useRef<HTMLInputElement>(null)
   const location = useLocation()
@@ -44,7 +36,7 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
 
   useEffect(() => {
     setMenuOpen(false)
-    setOpenMenu(null)
+    setWorkMenuOpen(false)
     setSearchOpen(false)
   }, [location.pathname])
 
@@ -106,19 +98,15 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
 
   const close = () => setMenuOpen(false)
 
-  type MenuId = 'work' | 'education'
-  const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
+  const [workMenuOpen, setWorkMenuOpen] = useState(false)
   const [drop, setDrop] = useState({ left: 0, top: 0 })
   const navRef = useRef<HTMLElement>(null)
-  const menuRefs = {
-    work: useRef<HTMLAnchorElement>(null),
-    education: useRef<HTMLAnchorElement>(null),
-  }
+  const workLinkRef = useRef<HTMLAnchorElement>(null)
   const closeTimer = useRef<number>()
 
-  const openDropdown = (id: MenuId) => {
+  const openDropdown = () => {
     window.clearTimeout(closeTimer.current)
-    const link = menuRefs[id].current
+    const link = workLinkRef.current
     const nav = navRef.current
     if (link && nav) {
       const rect = link.getBoundingClientRect()
@@ -126,56 +114,34 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
       const maxLeft = Math.max(16, window.innerWidth - 280)
       setDrop({ left: Math.min(rect.left, maxLeft), top: navRect.bottom })
     }
-    setOpenMenu(id)
+    setWorkMenuOpen(true)
   }
 
   const keepDropdown = () => window.clearTimeout(closeTimer.current)
 
   const closeDropdown = () => {
     window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setOpenMenu(null), 120)
+    closeTimer.current = window.setTimeout(() => setWorkMenuOpen(false), 120)
   }
 
   useEffect(() => {
-    if (!openMenu) return
-    const onResize = () => setOpenMenu(null)
+    if (!workMenuOpen) return
+    const onResize = () => setWorkMenuOpen(false)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [openMenu])
+  }, [workMenuOpen])
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), [])
 
   const goToSection = (id: string) => (e: React.MouseEvent) => {
     e.preventDefault()
     close()
-    setOpenMenu(null)
+    setWorkMenuOpen(false)
     if (isHome) {
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
       history.replaceState(null, '', '/')
     } else {
       navigate('/', { state: { focus: id } })
-    }
-  }
-
-  const openResume = (e: React.MouseEvent) => {
-    e.preventDefault()
-    close()
-    if (window.innerWidth <= 768) {
-      window.open(withViewerParams('/pdfs/resume.pdf'), '_blank', 'noopener,noreferrer')
-    } else {
-      setResumeOpen(true)
-    }
-  }
-
-  const handleCoursework = (id: 'cs' | 'econ') => (e: React.MouseEvent) => {
-    e.preventDefault()
-    setOpenMenu(null)
-    close()
-    if (isHome) {
-      history.replaceState(null, '', '/')
-      openCoursework(id)
-    } else {
-      navigate('/', { state: { focus: 'education', coursework: id } })
     }
   }
 
@@ -197,10 +163,10 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
           <nav className="site-nav" aria-label="Primary">
             <a
               href="/#projects"
-              ref={menuRefs.work}
-              className={`site-nav-link site-nav-has-menu${isWorkPage ? ' site-nav-active' : ''}${openMenu === 'work' ? ' site-nav-menu-open' : ''}`}
+              ref={workLinkRef}
+              className={`site-nav-link site-nav-has-menu${isWorkPage ? ' site-nav-active' : ''}${workMenuOpen ? ' site-nav-menu-open' : ''}`}
               onClick={goToSection('projects')}
-              onMouseEnter={() => openDropdown('work')}
+              onMouseEnter={openDropdown}
               onMouseLeave={closeDropdown}
             >
               Work
@@ -209,20 +175,6 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
             <a href="/#about" className="site-nav-link" onClick={goToSection('about')}>
               About
             </a>
-            <a href="/#experience" className="site-nav-link" onClick={goToSection('experience')}>
-              Experience
-            </a>
-            <a
-              href="/#education"
-              ref={menuRefs.education}
-              className={`site-nav-link site-nav-has-menu${openMenu === 'education' ? ' site-nav-menu-open' : ''}`}
-              onClick={goToSection('education')}
-              onMouseEnter={() => openDropdown('education')}
-              onMouseLeave={closeDropdown}
-            >
-              Education
-              <CaretDown />
-            </a>
             <a href="/#contact" className="site-nav-link" onClick={goToSection('contact')}>
               Contact
             </a>
@@ -230,7 +182,7 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
               type="button"
               className="site-nav-icon-btn"
               onClick={() => {
-                setOpenMenu(null)
+                setWorkMenuOpen(false)
                 setSearchOpen(true)
               }}
               aria-label="Search"
@@ -238,15 +190,6 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
             >
               <SearchIcon />
             </button>
-            <a
-              href={withViewerParams('/pdfs/resume.pdf')}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="site-nav-link"
-              onClick={openResume}
-            >
-              Resume
-            </a>
             <button
               type="button"
               className="site-nav-link site-nav-theme"
@@ -275,9 +218,17 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
               className="site-hamburger"
               onClick={() => setMenuOpen(!menuOpen)}
               aria-expanded={menuOpen}
-              aria-label="Toggle menu"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             >
-              {menuOpen ? 'Close' : 'Menu'}
+              {menuOpen ? (
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 4L16 16M16 4L4 16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+                </svg>
+              ) : (
+                <svg width="22" height="20" viewBox="0 0 22 20" fill="none" aria-hidden="true">
+                  <path d="M1 6.5H21M1 13.5H21" stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" />
+                </svg>
+              )}
             </button>
           </div>
         </div>
@@ -288,57 +239,61 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
       </header>
 
       {/* Pentagram-style full-width top search drawer (Command Palette remains on ⌘K / /) */}
-      {searchOpen && (
-        <div
-          className="nav-search-backdrop"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setSearchOpen(false)
-          }}
-        >
-          <div className="nav-search-drawer" role="dialog" aria-modal="true" aria-label="Search">
-            <div className="nav-search-top">
-              <Link
-                to="/"
-                className="site-wordmark"
-                onClick={() => setSearchOpen(false)}
-              >
-                Kian Javaheri
-              </Link>
-              <button
-                type="button"
-                className="nav-search-close"
-                onClick={() => setSearchOpen(false)}
-                aria-label="Close search"
-              >
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                  <path d="M4 4L14 14M14 4L4 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              </button>
-            </div>
-
-            <form
-              className="nav-search-form"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (searchResults[searchSel]) runSearchEntry(searchResults[searchSel])
-              }}
+      <div
+        className={`nav-search-backdrop${searchOpen ? ' nav-search-open' : ''}`}
+        aria-hidden={!searchOpen}
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setSearchOpen(false)
+        }}
+      >
+        <div className="nav-search-drawer" role="dialog" aria-modal={searchOpen} aria-label="Search">
+          <div className="nav-search-top">
+            <Link
+              to="/"
+              className="site-wordmark"
+              tabIndex={searchOpen ? 0 : -1}
+              onClick={() => setSearchOpen(false)}
             >
-              <input
-                ref={searchInputRef}
-                type="text"
-                className="nav-search-input"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={onSearchKeyDown}
-                placeholder="Find work by project, topic, skill, or course"
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <button type="submit" className="nav-search-submit">
-                Search
-              </button>
-            </form>
+              Kian Javaheri
+            </Link>
+            <button
+              type="button"
+              className="nav-search-close"
+              tabIndex={searchOpen ? 0 : -1}
+              onClick={() => setSearchOpen(false)}
+              aria-label="Close search"
+            >
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <path d="M4 4L14 14M14 4L4 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
 
+          <form
+            className="nav-search-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (searchResults[searchSel]) runSearchEntry(searchResults[searchSel])
+            }}
+          >
+            <input
+              ref={searchInputRef}
+              type="text"
+              className="nav-search-input"
+              tabIndex={searchOpen ? 0 : -1}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={onSearchKeyDown}
+              placeholder="Find work by project, topic, skill, or course"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <button type="submit" className="nav-search-submit" tabIndex={searchOpen ? 0 : -1}>
+              Search
+            </button>
+          </form>
+
+          {searchOpen && (
             <div className="nav-search-results" role="listbox" aria-label="Search results">
               {searchResults.length === 0 ? (
                 <p className="nav-search-empty">Nothing matches “{searchQuery.trim()}”.</p>
@@ -369,25 +324,26 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
                 ))
               )}
             </div>
+          )}
 
-            <div className="nav-search-foot">
-              <span>Enter to open · Esc to close</span>
-              <button
-                type="button"
-                className="nav-search-palette-link"
-                onClick={() => {
-                  setSearchOpen(false)
-                  requestAnimationFrame(() => openPalette())
-                }}
-              >
-                Open quick palette ({shortcutLabel()})
-              </button>
-            </div>
+          <div className="nav-search-foot">
+            <span>Enter to open · Esc to close</span>
+            <button
+              type="button"
+              className="nav-search-palette-link"
+              tabIndex={searchOpen ? 0 : -1}
+              onClick={() => {
+                setSearchOpen(false)
+                requestAnimationFrame(() => openPalette())
+              }}
+            >
+              Open quick palette ({shortcutLabel()})
+            </button>
           </div>
         </div>
-      )}
+      </div>
 
-      {openMenu && !searchOpen && (
+      {workMenuOpen && !searchOpen && (
         <div
           className="nav-dropdown"
           style={{ left: drop.left, top: drop.top }}
@@ -395,23 +351,16 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
           onMouseLeave={closeDropdown}
         >
           <div className="nav-dropdown-panel">
-            {openMenu === 'work' &&
-              works.map((w) => (
-                <Link
-                  key={w.to}
-                  to={w.to}
-                  className={location.pathname === w.to ? 'nav-dropdown-active' : undefined}
-                  onClick={() => setOpenMenu(null)}
-                >
-                  {w.navLabel ?? w.title}
-                </Link>
-              ))}
-            {openMenu === 'education' &&
-              courseworkLinks.map((c) => (
-                <a key={c.id} href="/#education" onClick={handleCoursework(c.id)}>
-                  {c.label}
-                </a>
-              ))}
+            {works.map((w) => (
+              <Link
+                key={w.to}
+                to={w.to}
+                className={location.pathname === w.to ? 'nav-dropdown-active' : undefined}
+                onClick={() => setWorkMenuOpen(false)}
+              >
+                {w.navLabel ?? w.title}
+              </Link>
+            ))}
           </div>
         </div>
       )}
@@ -420,18 +369,7 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
         <div className="mobile-menu" role="dialog" aria-label="Navigation menu">
           <a href="/#projects" onClick={goToSection('projects')}>Work</a>
           <a href="/#about" onClick={goToSection('about')}>About</a>
-          <a href="/#experience" onClick={goToSection('experience')}>Experience</a>
-          <a href="/#education" onClick={goToSection('education')}>Education</a>
-          <a href="/#skills" onClick={goToSection('skills')}>Skills</a>
           <a href="/#contact" onClick={goToSection('contact')}>Contact</a>
-          <a
-            href={withViewerParams('/pdfs/resume.pdf')}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={openResume}
-          >
-            Resume
-          </a>
           <button
             type="button"
             className="mobile-menu-action"
@@ -444,8 +382,6 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
           </button>
         </div>
       )}
-
-      {resumeOpen && <PdfModal src="/pdfs/resume.pdf" onClose={() => setResumeOpen(false)} />}
     </>
   )
 }

@@ -14,12 +14,12 @@
     max-height: 820px;
     overflow: hidden;
     background: var(--page-base);
-    padding: 0 10px;
+    padding: 0;
 }
 
 .hero-slide {
     position: absolute;
-    inset: 0 10px;
+    inset: 0;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -50,6 +50,7 @@
     height: 100%;
     overflow: hidden;
     background: var(--surface-subtle);
+    cursor: pointer;
 }
 
 .puzzle-tile-plate {
@@ -63,11 +64,18 @@
     border-color: transparent;
 }
 
+.puzzle-tile-phones {
+    background: #141414;
+}
+
+[data-theme='light'] .puzzle-tile-phones {
+    background: #e6e8ec;
+}
+
 .puzzle-img {
     width: 100%;
     height: 100%;
     display: block;
-    transition: transform 0.55s var(--ease-editorial);
 }
 
 .puzzle-fit-cover {
@@ -78,10 +86,6 @@
     object-fit: contain;
 }
 
-.puzzle-tile:hover .puzzle-img {
-    transform: scale(1.025);
-}
-
 .hero-img-light,
 [data-theme='light'] .hero-img-dark {
     display: none !important;
@@ -89,35 +93,6 @@
 
 [data-theme='light'] .hero-img-light {
     display: block !important;
-}
-
-/* Subtle hover pill identifying which project each puzzle piece opens */
-.puzzle-tile-badge {
-    position: absolute;
-    left: 12px;
-    bottom: 12px;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 6px 10px;
-    border-radius: 4px !important;
-    background: rgba(17, 17, 17, 0.82);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    color: #ffffff;
-    font-size: 0.76rem;
-    font-weight: 500;
-    line-height: 1.2;
-    opacity: 0;
-    transform: translateY(4px);
-    transition: opacity 0.18s ease, transform 0.18s ease;
-    pointer-events: none;
-}
-
-.puzzle-tile:hover .puzzle-tile-badge,
-.puzzle-tile:focus-visible .puzzle-tile-badge {
-    opacity: 1;
-    transform: translateY(0);
 }
 
 /* Prev / Next edge arrows */
@@ -266,7 +241,7 @@
         height: auto;
         min-height: 0;
         max-height: none;
-        padding: 0 8px;
+        padding: 0;
     }
 
     .hero-slide {
@@ -282,7 +257,7 @@
     .puzzle-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-rows: auto;
-        gap: 8px;
+        gap: 6px;
     }
 
     .puzzle-tile {
@@ -328,29 +303,8 @@
     }
 }
 
-.puzzle-tile-badge-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-}
-
-@media (hover: none), (max-width: 900px) {
-    .puzzle-tile-badge {
-        opacity: 1;
-        transform: translateY(0);
-        left: 8px;
-        bottom: 8px;
-        padding: 4px 8px;
-        font-size: 0.7rem;
-        max-width: calc(100% - 16px);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .hero-slide,
-    .puzzle-img,
-    .puzzle-tile-badge {
+    .hero-slide {
         transition: none;
         transform: none;
     }

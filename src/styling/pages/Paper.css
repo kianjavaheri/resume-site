@@ -2,7 +2,7 @@
     background: var(--page-base);
     color: var(--textcolor);
     min-height: 100vh;
-    --paper-max: var(--site-max);
+    --paper-max: 1560px;
     --paper-gutter: var(--site-gutter);
 }
 
@@ -129,21 +129,72 @@
     line-height: 1;
 }
 
-/* ── Case Study Workspace (Unpacked Gallery ↔ Sticky Split Pane) ── */
-.case-workspace {
+/* ── Initial Split Intro (1 main image on left + short About on right) ── */
+.case-split-intro {
     margin-top: 24px;
+    padding-top: 32px;
+    border-top: 1px solid var(--rule);
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: clamp(32px, 4vw, 60px);
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
+    gap: clamp(32px, 4vw, 56px);
     align-items: start;
 }
 
-.case-workspace-split {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+.case-split-media {
+    min-width: 0;
 }
 
-.case-primary {
+.case-split-figure {
+    margin: 0;
+    width: 100%;
+    overflow: hidden;
+    background: transparent;
+}
+
+.case-split-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: min(74vh, 660px);
+    object-fit: contain;
+    margin: 0 auto;
+}
+
+.case-split-about {
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.case-split-heading {
+    font-size: 1.06rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--textcolor);
+    margin-bottom: 16px;
+    scroll-margin-top: 96px;
+}
+
+.case-split-copy .paper-para:last-child {
+    margin-bottom: 0;
+}
+
+.case-split-cta {
+    margin-top: 24px;
+    display: flex;
+}
+
+.case-expand-glyph {
+    font-size: 1.05rem;
+    line-height: 1;
+}
+
+/* Expanded full inline read (original reading flow beneath split intro) */
+.paper-full-read {
+    margin-top: clamp(52px, 6vw, 80px);
+    padding-top: clamp(40px, 5vw, 60px);
+    border-top: 1px solid var(--rule);
+    scroll-margin-top: calc(var(--header-height) + 16px);
 }
 
 /* Unpacked top-to-bottom Pentagram visual scroll */
@@ -587,12 +638,15 @@
 }
 
 .paper-expand-btn {
-    font-size: 0.84rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.86rem;
     font-weight: 500;
     color: var(--bgcolor);
     background-color: var(--textcolor);
     border-radius: 4px !important;
-    padding: 13px 24px;
+    padding: 12px 20px;
     cursor: pointer;
     transition: background-image 0.15s;
 }
@@ -728,8 +782,10 @@
 
 .paper-figure img {
     display: block;
-    width: 100%;
+    width: auto;
+    max-width: 100%;
     height: auto;
+    max-height: min(62vh, 500px);
     border-radius: 0 !important;
     background: #ffffff;
     padding: 12px;
@@ -775,6 +831,7 @@
    for why every slide stays mounted and why the frame reserves its height. */
 .paper-carousel {
     margin: 0 0 28px;
+    max-width: 700px;
 }
 
 /* The white plate .paper-figure img carries, moved onto the frame so the
@@ -1631,24 +1688,13 @@ circle.paper-chart-s2 {
 }
 
 @media (max-width: 960px) {
-    .case-workspace-split,
+    .case-split-intro,
     .colophon-page-body {
         grid-template-columns: 1fr;
     }
 
-    .case-about-pane {
-        position: static;
-        max-height: none;
-        overflow: visible;
-        padding-right: 0;
-        order: -1;
-        padding-bottom: 28px;
-        border-bottom: 1px solid var(--rule);
-    }
-
-    .case-about-pane-head {
-        top: var(--header-height);
-        padding-top: 12px;
+    .case-split-figure img {
+        max-height: min(56vh, 420px);
     }
 
     .paper-toc {
@@ -1658,7 +1704,7 @@ circle.paper-chart-s2 {
     .paper-layout {
         grid-template-columns: minmax(0, 1fr);
         gap: 0;
-        margin-top: 32px;
+        margin-top: 36px;
     }
 }
 

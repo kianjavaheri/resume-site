@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import ArrowOut from './ArrowOut'
 import './../styling/components/HeroShowcase.css'
 
 const AUTOPLAY_MS = 7000
@@ -27,13 +26,9 @@ interface CollageSlide {
   tiles: PuzzleTile[]
 }
 
-/* Strictly 1–2 pictures per project across 2 balanced interlocking puzzle collages:
-   - Rerack: 2 (crimson landing + Home/Programs phones)
-   - Material Boxes: 2 (chest progress UI + CurseForge showcase)
-   - Shipment Quoting Microservice: 2 (quoting UI + rate sequence diagram)
-   - Barrett Honors Thesis: 2 (headline findings poster + knowledge breakdown)
-   - Santa Cruz Rental Price Model: 1 (interactive map & rent panel)
-   - Universal Basic Income: 1 (cobalt-blue collage illustration) */
+/* Two balanced interlocking puzzle collages:
+   - Slide 1: Rerack (landing + iPhone screens), Shipment Quoting Microservice, Material Boxes (chest + CurseForge)
+   - Slide 2: Universal Basic Income, Santa Cruz Rental Price Model (estimate + county map), Barrett Honors Thesis (cover + breakdown) */
 const COLLAGE_SLIDES: CollageSlide[] = [
   {
     id: 'software-products',
@@ -44,31 +39,31 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         id: 'rerack-landing',
         to: '/projects/rerack',
         label: 'Rerack',
-        src: '/images/rerack/landing.03a24eec.webp',
-        srcLight: '/images/rerack/landing-light.8ecce0fb.webp',
+        src: '/images/rerack/landing.2b98ec43.webp',
+        srcLight: '/images/rerack/landing-light.f122a15e.webp',
         alt: 'Rerack workout tracker landing page on a crimson backdrop',
         col: '1 / 8',
         row: '1 / 5',
         fit: 'cover',
-        pos: 'center top',
+        pos: 'center center',
       },
       {
         id: 'capstone-ui',
         to: '/projects/cs-capstone',
         label: 'Shipment Quoting Microservice',
-        src: '/images/projects/shipment-quoting.d02f58bc.webp',
-        alt: 'Revolution Parts Create Shipment interface with validated addresses, package details, carrier selection, and rate generation',
+        src: '/images/projects/shipment-quoting.70efefb2.webp',
+        alt: 'Layered Create Shipment quoting interface cards floating over a vibrant emerald-to-cobalt backdrop',
         col: '8 / 13',
         row: '1 / 4',
         fit: 'cover',
-        pos: 'center top',
+        pos: 'center center',
       },
       {
         id: 'mb-chest',
         to: '/projects/material-boxes',
         label: 'Material Boxes',
-        src: '/images/material-boxes/nearly-complete.10e38921.webp',
-        alt: 'Material Boxes Minecraft mod chest with color-coded build progress slots',
+        src: '/images/projects/material-boxes.bdeb473e.webp',
+        alt: 'Material Boxes Minecraft mod chest UI framed in a pixelated grass-block border',
         col: '1 / 5',
         row: '5 / 7',
         fit: 'cover',
@@ -87,12 +82,12 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         id: 'rerack-home',
         to: '/projects/rerack',
         label: 'Rerack — iPhone App',
-        src: '/images/rerack/home-programs.5adc7f35.webp',
-        srcLight: '/images/rerack/home-programs-light.cec11626.webp',
-        alt: 'Rerack iPhone Home and Programs screens',
+        src: '/images/rerack/four-screens.8dc00394.webp',
+        srcLight: '/images/rerack/four-screens-light.84debfca.webp',
+        alt: 'Four Rerack iPhone screens side by side: live workout logging, workout summary, 1RM analytics, and lift log',
         col: '8 / 13',
         row: '4 / 7',
-        fit: 'cover',
+        fit: 'contain',
       },
     ],
   },
@@ -115,8 +110,8 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         id: 'rental-map',
         to: '/projects/rental-prices',
         label: 'Santa Cruz Rental Price Model',
-        src: '/images/projects/rental-prices.65af222f.webp',
-        alt: 'Santa Cruz Rental Price Model interactive map, $2,542/mo estimate, and feature attribution panel',
+        src: '/images/projects/rental-prices.302fe624.webp',
+        alt: 'Santa Cruz Rental Price Model interactive map, $2,432/mo estimate, and feature attribution panel',
         col: '5 / 13',
         row: '1 / 5',
         fit: 'cover',
@@ -145,15 +140,15 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         tileBg: '#f6f5f0',
       },
       {
-        id: 'capstone-seq',
-        to: '/projects/cs-capstone',
-        label: 'Shipment Quoting Microservice',
-        src: '/pdfs/cs-capstone/figure2.png',
-        alt: 'Rate request sequence diagram for the shipment quoting caching layer',
+        id: 'rental-overview',
+        to: '/projects/rental-prices',
+        label: 'Santa Cruz Rental Price Model',
+        src: '/images/rental-prices/map-overview.c0dcb6d0.webp',
+        alt: 'County-wide street-block map covering 1,455 priced blocks across Santa Cruz and Monterey counties',
         col: '9 / 13',
         row: '5 / 7',
-        fit: 'contain',
-        plate: true,
+        fit: 'cover',
+        pos: 'center top',
       },
     ],
   },
@@ -227,7 +222,7 @@ function HeroShowcase() {
                     key={tile.id}
                     to={tile.to}
                     tabIndex={isCurrent ? 0 : -1}
-                    className={`puzzle-tile${tile.plate ? ' puzzle-tile-plate' : ''}`}
+                    className={`puzzle-tile${tile.plate ? ' puzzle-tile-plate' : ''}${tile.id === 'rerack-home' ? ' puzzle-tile-phones' : ''}`}
                     style={{
                       gridColumn: tile.col,
                       gridRow: tile.row,
@@ -251,10 +246,6 @@ function HeroShowcase() {
                         style={tile.pos ? { objectPosition: tile.pos } : undefined}
                       />
                     )}
-                    <span className="puzzle-tile-badge" aria-hidden="true">
-                      <span className="puzzle-tile-badge-text">{tile.label}</span>
-                      <ArrowOut />
-                    </span>
                   </Link>
                 ))}
               </div>

@@ -1,13 +1,19 @@
-/* Pentagram signature floating bottom-center filter pill
-   ("We design [Everything v] for [Everyone v]") */
+/* Pentagram floating filter pill:
+   Starts centered in the middle of the hero, then smoothly glides down to the
+   bottom of the viewport once the navbar height scrolls out of frame. */
 .filter-pill-wrap {
     position: fixed;
     left: 50%;
     bottom: 24px;
-    transform: translateX(-50%);
+    transform: translate(-50%, 0);
     z-index: 90;
     pointer-events: none;
-    transition: opacity 0.25s ease, transform 0.25s var(--ease-editorial);
+    transition: opacity 0.25s ease, transform 0.55s var(--ease-editorial);
+    will-change: transform;
+}
+
+.filter-pill-centered {
+    transform: translate(-50%, calc(-50vh + 50% + 24px));
 }
 
 .filter-pill-hidden {
@@ -78,7 +84,7 @@
     opacity: 1;
 }
 
-/* Drop-UP menu above the floating pill */
+/* Drop-UP menu when docked at bottom; drop-DOWN when centered over hero */
 .filter-pill-menu {
     position: absolute;
     bottom: calc(100% + 12px);
@@ -93,6 +99,11 @@
     flex-direction: column;
     gap: 2px;
     z-index: 95;
+}
+
+.filter-pill-centered .filter-pill-menu {
+    bottom: auto;
+    top: calc(100% + 10px);
 }
 
 .filter-pill-menu-right {
@@ -136,6 +147,10 @@
         max-width: calc(100vw - 24px);
     }
 
+    .filter-pill-centered {
+        transform: translate(-50%, calc(-50vh + 50% + max(14px, env(safe-area-inset-bottom))));
+    }
+
     .filter-pill {
         max-width: 100%;
         flex-wrap: wrap;
@@ -167,5 +182,11 @@
         right: auto;
         transform: translateX(-50%);
         width: min(260px, calc(100vw - 32px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .filter-pill-wrap {
+        transition: none;
     }
 }

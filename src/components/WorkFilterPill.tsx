@@ -26,7 +26,25 @@ function WorkFilterPill({
 }: WorkFilterPillProps) {
   const [openMenu, setOpenMenu] = useState<'discipline' | 'domain' | null>(null)
   const [hidden, setHidden] = useState(false)
+  const [centered, setCentered] = useState(() =>
+    typeof window !== 'undefined' ? window.scrollY < 60 : true
+  )
   const pillRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const syncPosition = () => {
+      const header = document.querySelector('.site-header')
+      const threshold = header ? header.getBoundingClientRect().height : 60
+      setCentered(window.scrollY < threshold)
+    }
+    syncPosition()
+    window.addEventListener('scroll', syncPosition, { passive: true })
+    window.addEventListener('resize', syncPosition, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', syncPosition)
+      window.removeEventListener('resize', syncPosition)
+    }
+  }, [])
 
   useEffect(() => {
     const contact = document.getElementById('contact')
@@ -73,7 +91,7 @@ function WorkFilterPill({
 
   return (
     <div
-      className={`filter-pill-wrap${hidden ? ' filter-pill-hidden' : ''}`}
+      className={`filter-pill-wrap${centered && !hidden ? ' filter-pill-centered' : ''}${hidden ? ' filter-pill-hidden' : ''}`}
       ref={pillRef}
       aria-hidden={hidden}
     >
