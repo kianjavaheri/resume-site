@@ -74,24 +74,33 @@ function PaperTableBlock({ table }: { table: PaperTable }) {
   )
 }
 
-function groupFigures(blocks: Block[], labels: Record<string, string>): Block[] {
+function groupFigures(
+  blocks: Block[],
+  labels: Record<string, string>,
+  swap: Record<string, { src: string; width: number; height: number }> = {},
+  plain = false
+): Block[] {
   const out: Block[] = []
   const made = new Set<Block>()
+  // Labels are keyed by the ORIGINAL src, so look them up before swapping.
+  const slide = (f: Extract<Block, { type: 'figure' }>) => ({
+    ...f,
+    ...(swap[f.src] ?? {}),
+    label: labels[f.src] ?? f.caption,
+  })
   for (const b of blocks) {
     const last = out[out.length - 1]
     if (b.type === 'figure' && !paperTables[b.src] && !paperCharts[b.src] && last) {
       if (last.type === 'carousel' && made.has(last)) {
-        last.figures.push({ ...b, label: labels[b.src] ?? b.caption })
+        last.figures.push(slide(b))
         continue
       }
       if (last.type === 'figure' && !paperTables[last.src] && !paperCharts[last.src]) {
         out.pop()
         const carousel: Block = {
           type: 'carousel',
-          figures: [
-            { ...last, label: labels[last.src] ?? last.caption },
-            { ...b, label: labels[b.src] ?? b.caption },
-          ],
+          figures: [slide(last), slide(b)],
+          plain,
         }
         made.add(carousel)
         out.push(carousel)
@@ -366,7 +375,7 @@ function Paper() {
         })
 
         if (carouselSections.has(s.id)) {
-          blocks = groupFigures(blocks, figureLabels)
+          blocks = groupFigures(blocks, figureLabels, carouselCfg?.swap, carouselCfg?.plain)
         }
 
         if (slug === 'cs-capstone' && s.id === 'results') {
@@ -376,7 +385,7 @@ function Paper() {
         return { ...s, blocks }
       })
       .filter((s) => s.blocks.length > 0 || Boolean(s.explorerHeading))
-  }, [paper, slug, isTextOnlyPage, sections, splitAbout, leadImage, carouselSections, figureLabels])
+  }, [paper, slug, isTextOnlyPage, sections, splitAbout, leadImage, carouselSections, figureLabels, carouselCfg])
 
   // Track active TOC section while reading the expanded document
   useEffect(() => {

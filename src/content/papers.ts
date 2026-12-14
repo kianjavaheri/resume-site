@@ -198,9 +198,18 @@ export const paperEdits: Record<string, PaperEdit> = {
 // captions of its own, so these are written for the page: a carousel whose only
 // caption is "2 / 3" tells the reader nothing about what they're flipping
 // between.
+//
+// `swap` replaces a slide's picture by src, for a figure redrawn for the page
+// (the PDF crop stays the generated module's source of truth), and `plain`
+// drops the white plate, for slides that bring their own ground.
 export const figureCarousels: Record<
   string,
-  { sections: string[]; labels?: Record<string, string> }
+  {
+    sections: string[]
+    labels?: Record<string, string>
+    swap?: Record<string, { src: string; width: number; height: number }>
+    plain?: boolean
+  }
 > = {
   // Three architecture diagrams stacked ran 1,210px of a 3,862px page.
   'cs-capstone': {
@@ -209,6 +218,18 @@ export const figureCarousels: Record<
       '/pdfs/cs-capstone/figure1.png': 'The capstone API in place of EasyPost',
       '/pdfs/cs-capstone/figure2.png': 'Rate request sequence',
       '/pdfs/cs-capstone/figure3.png': 'Cache hit and miss flow',
+    },
+    // The three diagrams were drawn on a dotted gray canvas (figure 2 on white)
+    // and sat on the white plate at three different ratios, so every slide
+    // letterboxed in white. Redrawn at figure 1's ratio with the dotted ground
+    // carried out to the edges: figure 3's own dot rows repeated above and
+    // below (and its pale right strip trimmed), figure 2 as a white sheet on
+    // the same dotted ground. Figure 1 already ran to its edges.
+    plain: true,
+    swap: {
+      '/pdfs/cs-capstone/figure1.png': { src: '/images/cs-capstone/capstone-api.f79a9bec.webp', width: 1435, height: 743 },
+      '/pdfs/cs-capstone/figure2.png': { src: '/images/cs-capstone/rate-sequence.3a1d9639.webp', width: 2169, height: 1123 },
+      '/pdfs/cs-capstone/figure3.png': { src: '/images/cs-capstone/cache-flow.8d8f4af1.webp', width: 1589, height: 825 },
     },
   },
 }
