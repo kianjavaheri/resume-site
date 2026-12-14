@@ -123,7 +123,7 @@ export const works: Array<WorkProps> = [
       { label: 'RevolutionParts', icon: 'company', href: 'https://www.revolutionparts.com/' },
       { label: 'View Poster PDF', icon: 'pdf', href: '/pdfs/cs-capstone/cs-capstone.pdf' },
     ],
-    image: { src: '/images/projects/shipment-quoting.f935a0a2.webp', width: 2000, height: 1150, alt: 'Cards from the Create Shipment screen (Ship From, Package Details, Select Carriers, Rates and Ship To) cut out and laid flat across grained paper, orange and red sheets' },
+    image: { src: '/images/projects/shipment-quoting.38703a9b.webp', width: 2000, height: 1200, alt: 'Hand-lettered word Quote in warm white on black, the tail of the Q running under the word like a delivery route and ending in a small lumpy parcel, over REVOLUTION PARTS in spaced capitals' },
     blurb: 'A Dockerized caching layer sitting in front of carrier quote APIs, in Flask and PostgreSQL. Cut quoting latency 64.4%, a 2.8x speedup over live calls.',
     tags: ['Python', 'Flask', 'PostgreSQL', 'Docker'],
     disciplines: ['Backend & Systems'],

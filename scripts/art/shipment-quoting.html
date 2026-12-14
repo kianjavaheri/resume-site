@@ -1,0 +1,141 @@
+<!-- Source of public/images/projects/shipment-quoting.<hash>.webp (the CS capstone card).
+     Hand-drawn "Quote": every letter is a list of centreline points plus a width
+     per point, stamped as discs along a Catmull-Rom spline. To redraw, open this
+     page in Chrome at a 2000x1200 viewport, screenshot it, then
+     `cwebp -q 92 -m 6`, rename to the md5 hash and run `npm run og-images`.
+     Lettering after the Moss New York logotype in spirit, not in form: blunt
+     rubbery strokes, letters off a shared baseline, one trailing gesture. -->
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;background:#0a0a0a}
+  canvas{display:block}
+</style></head>
+<body><canvas id="c" width="2000" height="1200"></canvas>
+<script>
+window.onerror = (m) => { window.__err = String(m) }
+const W = 2000, H = 1200
+const cv = document.getElementById('c'), g = cv.getContext('2d')
+const INK = '#f3efe6'
+g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, W, H)
+
+// Seeded noise so every render is the same drawing.
+let seed = 7
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+function smoothNoise(n) {
+  const k = Array.from({ length: n }, () => rnd() * 2 - 1)
+  return (t) => {
+    const x = t * (n - 1), i = Math.floor(x), f = x - i
+    const a = k[Math.max(0, Math.min(n - 1, i))], b = k[Math.max(0, Math.min(n - 1, i + 1))]
+    const s = f * f * (3 - 2 * f)
+    return a + (b - a) * s
+  }
+}
+
+// Centripetal Catmull-Rom through the control points.
+function spline(P, steps = 40) {
+  const pts = [P[0], ...P, P[P.length - 1]]
+  const out = []
+  for (let i = 0; i < pts.length - 3; i++) {
+    const [p0, p1, p2, p3] = [pts[i], pts[i + 1], pts[i + 2], pts[i + 3]]
+    const d = (a, b) => Math.pow(Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-3, 0.5)
+    const t0 = 0, t1 = t0 + d(p0, p1), t2 = t1 + d(p1, p2), t3 = t2 + d(p2, p3)
+    for (let s = 0; s < steps; s++) {
+      const t = t1 + (t2 - t1) * (s / steps)
+      const L = (a, b, ta, tb) => [0, 1].map((j) => ((tb - t) / (tb - ta)) * a[j] + ((t - ta) / (tb - ta)) * b[j])
+      const A1 = L(p0, p1, t0, t1), A2 = L(p1, p2, t1, t2), A3 = L(p2, p3, t2, t3)
+      const B1 = L(A1, A2, t0, t2), B2 = L(A2, A3, t1, t3)
+      out.push({ p: L(B1, B2, t1, t2), seg: i + s / steps })
+    }
+  }
+  out.push({ p: P[P.length - 1], seg: P.length - 1 })
+  return out
+}
+
+// A brush stroke: discs stamped every pixel along the spline. Width is given
+// per control point and interpolated, then roughened with low-frequency noise
+// so the edge wobbles like a pen dragged over paper.
+function stroke(P, Wd, { rough = 0.09, jitter = 1.2 } = {}) {
+  const S = spline(P)
+  const nW = smoothNoise(14), nX = smoothNoise(10), nY = smoothNoise(10)
+  // resample by arc length
+  const dense = []
+  for (let i = 0; i < S.length - 1; i++) {
+    const a = S[i].p, b = S[i + 1].p
+    const L = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.7))
+    for (let k = 0; k < L; k++) {
+      const f = k / L
+      dense.push({ p: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], seg: S[i].seg + (S[i + 1].seg - S[i].seg) * f })
+    }
+  }
+  g.fillStyle = INK
+  dense.forEach((d, i) => {
+    const t = i / (dense.length - 1)
+    const j = Math.min(Wd.length - 2, Math.floor(d.seg)), f = d.seg - j
+    const w = (Wd[j] + (Wd[j + 1] - Wd[j]) * f) * (1 + rough * nW(t))
+    g.beginPath()
+    g.arc(d.p[0] + jitter * nX(t), d.p[1] + jitter * nY(t), Math.max(0.6, w / 2), 0, Math.PI * 2)
+    g.fill()
+  })
+}
+
+// A lumpy closed blob (the parcel at the end of the route).
+function blob(cx, cy, r, rot, lumps, ex = 3.2) {
+  g.fillStyle = INK
+  g.beginPath()
+  const N = 220
+  for (let i = 0; i <= N; i++) {
+    const a = (i / N) * Math.PI * 2
+    // squircle-ish box with soft lumps
+    const sq = 1 / Math.pow(Math.pow(Math.abs(Math.cos(a)), ex) + Math.pow(Math.abs(Math.sin(a)), ex), 1 / ex)
+    let rr = r * sq * (1 + lumps.reduce((s, [k, amp, ph]) => s + amp * Math.sin(k * a + ph), 0))
+    const x = cx + rr * Math.cos(a + rot), y = cy + rr * Math.sin(a + rot)
+    i ? g.lineTo(x, y) : g.moveTo(x, y)
+  }
+  g.closePath(); g.fill()
+}
+
+// Brush logic: DOWNSTROKES heavy, upstrokes hairline. That contrast is most
+// of what makes the Moss lettering feel drawn rather than typed.
+
+// ── Q ────────────────────────────────────────────────────────────────
+// Open loop, counter-clockwise from the top right: the left side is the
+// downstroke (heavy), the right side climbs back up (thin), overshooting the
+// start like a pen that never lifted.
+stroke(
+  [[748, 272], [690, 222], [620, 198], [510, 226], [430, 330], [398, 480], [420, 640], [500, 760], [610, 808], [712, 776], [790, 676], [826, 530], [806, 370], [742, 262], [650, 220], [575, 236]],
+  [18, 20, 22, 24, 30, 40, 50, 48, 36, 28, 24, 22, 22, 21, 20, 18],
+  { rough: 0.05, jitter: 0.5 }
+)
+// The tail: a heavy swoop out of the belly that thins into a route running
+// under the whole word, and ends at the parcel.
+stroke(
+  [[628, 592], [690, 686], [748, 790], [818, 868], [930, 916], [1080, 930], [1250, 920], [1420, 896], [1580, 884], [1640, 878]],
+  [18, 30, 46, 40, 24, 15, 12, 11, 11, 12],
+  { rough: 0.06, jitter: 0.5 }
+)
+blob(1712, 870, 54, -0.26, [[4, 0.025, 0.6], [3, 0.03, 1.9], [5, 0.02, 0.2]], 5.5)
+
+// ── u ── leans forward; left stem heavy down, thin up, right stem heavy down.
+stroke([[912, 470], [908, 560], [916, 650], [950, 708], [1000, 716], [1040, 668], [1058, 590], [1068, 470]], [22, 26, 30, 32, 28, 22, 20, 20], { rough: 0.05, jitter: 0.4 })
+stroke([[1068, 470], [1070, 600], [1078, 722]], [22, 34, 42], { rough: 0.05, jitter: 0.4 })
+
+// ── o ── smaller and set HIGH, the way Moss's o floats above the baseline.
+stroke([[1226, 470], [1180, 450], [1136, 476], [1114, 548], [1124, 626], [1166, 664], [1214, 650], [1246, 586], [1244, 512], [1212, 466], [1166, 458]], [20, 22, 26, 30, 32, 28, 24, 22, 22, 20, 18], { rough: 0.05, jitter: 0.4 })
+
+// ── t ── the skyline of the word: tallest stem, a little lean, a thin bar.
+stroke([[1350, 300], [1344, 420], [1342, 540], [1352, 650], [1384, 712], [1440, 704]], [20, 24, 28, 34, 42, 30], { rough: 0.05, jitter: 0.4 })
+stroke([[1284, 452], [1356, 440], [1450, 424]], [18, 19, 17], { rough: 0.05, jitter: 0.4 })
+
+// ── e ── the biggest lowercase, dropping below the line, tail flicked up.
+stroke([[1500, 640], [1580, 632], [1640, 606], [1642, 544], [1596, 506], [1532, 520], [1494, 596], [1500, 690], [1560, 746], [1640, 738]], [20, 20, 21, 22, 24, 30, 42, 52, 46, 30], { rough: 0.05, jitter: 0.4 })
+
+// ── the line underneath ─────────────────────────────────────────────
+g.fillStyle = INK
+g.font = '600 34px "Avenir Next", "Helvetica Neue", sans-serif'
+g.textAlign = 'center'
+g.textBaseline = 'alphabetic'
+if ('letterSpacing' in g) g.letterSpacing = '12px'
+g.fillText('REVOLUTION PARTS', W / 2 + 6, 1080)
+</script>
+</body></html>

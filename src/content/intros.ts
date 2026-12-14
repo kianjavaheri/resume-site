@@ -66,10 +66,10 @@ export const paperIntros: Record<string, PaperIntro> = {
     // the last-but-three section, so the one picture that shows what was built
     // sat below everything written about it; here it opens the page.
     figure: {
-      src: '/images/projects/shipment-quoting.f935a0a2.webp',
+      src: '/images/projects/shipment-quoting.38703a9b.webp',
       width: 2000,
-      height: 1150,
-      alt: 'Cards from the Create Shipment screen (Ship From, Package Details, Select Carriers, Rates and Ship To) cut out and laid flat across grained paper, orange and red sheets.',
+      height: 1200,
+      alt: 'Hand-lettered word Quote in warm white on black, the tail of the Q running under the word like a delivery route and ending in a small lumpy parcel, over REVOLUTION PARTS in spaced capitals.',
     },
   },
 }
