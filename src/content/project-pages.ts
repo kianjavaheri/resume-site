@@ -224,10 +224,10 @@ export const rentalPrices: Paper = {
       blocks: [
         {
           type: 'figure',
-          src: '/images/projects/rental-prices.302fe624.webp',
+          src: '/images/projects/rental-prices.f390c2da.webp',
           width: 2000,
-          height: 1114,
-          caption: 'Pricing a studio on Clinton St, Santa Cruz — estimate, 80% prediction interval, historical listing, and feature attributions',
+          height: 1090,
+          caption: 'Pricing a studio on Soquel Ave, Santa Cruz — estimate, 80% prediction interval and the block\u2019s listing history',
           plain: true,
         },
         {
@@ -261,10 +261,10 @@ export const rentalPrices: Paper = {
         },
         {
           type: 'figure',
-          src: '/images/rental-prices/estimate-panel.7e06cc9a.webp',
+          src: '/images/rental-prices/estimate-panel.394e11f0.webp',
           width: 876,
-          height: 1078,
-          caption: 'Estimate readout for Clinton St, Santa Cruz — monthly rent, 80% range, comparison against a typical studio, trend-line caveat, and historical block listing',
+          height: 1530,
+          caption: 'Estimate readout for Soquel Ave, Santa Cruz — monthly rent, 80% range, comparison against a typical studio, trend-line caveat, and historical block listing',
           plain: true,
         },
       ],
@@ -296,9 +296,9 @@ export const rentalPrices: Paper = {
         },
         {
           type: 'figure',
-          src: '/images/rental-prices/map-overview.c0dcb6d0.webp',
+          src: '/images/rental-prices/map-overview.667972d9.webp',
           width: 2000,
-          height: 1115,
+          height: 1090,
           caption: 'County-wide street-block map covering 1,455 priced blocks and 2,665 units across Santa Cruz and Monterey counties',
           plain: true,
         },
@@ -506,13 +506,13 @@ export const materialBoxes: Paper = {
         },
         {
           type: 'figure',
-          src: '/images/material-boxes/curseforge.002f3c6b.webp',
+          src: '/images/material-boxes/curseforge.830e566b.webp',
           width: 2000,
-          height: 1269,
+          height: 1197,
           caption: 'The mod\u2019s page on CurseForge',
           // Dark screenshot: no white plate, or the page draws a ring round it.
           plain: true,
-          alt: 'The CurseForge listing for Material Boxes: the title and author, a gallery screenshot of a chest with red material slots, and a details panel listing the MIT license, the Fabric loader and Minecraft 26.2 and 26.3.',
+          alt: 'The CurseForge listing for Material Boxes on its Files tab: four Fabric releases, from 1.0.0 for Minecraft 26.2 to 1.1.0 for 26.4, beside a details panel with the MIT license and the 26.2, 26.3 and 26.4 game versions.',
         },
         {
           // Seven screenshots, all 854x480, so the frame letterboxes none of

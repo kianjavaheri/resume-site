@@ -3,7 +3,10 @@ import { Link } from 'react-router-dom'
 import ArrowOut from './ArrowOut'
 import './../styling/components/HeroShowcase.css'
 
-const AUTOPLAY_MS = 7000
+// Kian's call (Dec 2026): 5s, and the pointer does NOT pause it. The hero fills
+// the first screen, so a hover pause meant a mouse user almost never saw it
+// move. Keyboard focus, reduced motion and a dot/swipe still stop it.
+const AUTOPLAY_MS = 5000
 
 interface PuzzleTile {
   id: string
@@ -40,9 +43,8 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         id: 'rerack-landing',
         to: '/projects/rerack',
         label: 'Rerack',
-        src: '/images/rerack/landing-hero.3e1f40d6.webp',
-        srcLight: '/images/rerack/landing-hero-light.fc489a64.webp',
-        alt: 'Rerack workout tracker landing page on a crimson backdrop',
+        src: '/images/rerack/mark-grid-red.0d0a4f2f.webp',
+        alt: 'The Rerack barbell mark repeated faintly across a red field, one mark in black at the centre',
         col: '1 / 8',
         row: '1 / 5',
         fit: 'cover',
@@ -63,8 +65,8 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         id: 'mb-chest',
         to: '/projects/material-boxes',
         label: 'Material Boxes',
-        src: '/images/material-boxes/hero-chest.d22f13d2.webp',
-        alt: 'Material Boxes Minecraft mod chest screen with the materials-still-needed checklist',
+        src: '/images/material-boxes/hero-chest.193523c6.webp',
+        alt: 'Material Boxes large-chest screen: slots tinted green, yellow and red by progress, a Stone Bricks tooltip reading 40/64 and 360/640 across all boxes, beside Remove Box, Materials List, Deposit All and Hide Highlights buttons',
         col: '1 / 5',
         row: '5 / 7',
         fit: 'cover',
@@ -73,7 +75,7 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         id: 'mb-curseforge',
         to: '/projects/material-boxes',
         label: 'Material Boxes',
-        src: '/images/material-boxes/curseforge.002f3c6b.webp',
+        src: '/images/material-boxes/curseforge.830e566b.webp',
         alt: 'Material Boxes CurseForge release page',
         col: '5 / 8',
         row: '5 / 7',
@@ -83,12 +85,11 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         id: 'rerack-home',
         to: '/projects/rerack',
         label: 'Rerack — iPhone App',
-        src: '/images/rerack/four-screens.8dc00394.webp',
-        srcLight: '/images/rerack/four-screens-light.84debfca.webp',
-        alt: 'Four Rerack iPhone screens side by side: live workout logging, workout summary, 1RM analytics, and lift log',
+        src: '/images/rerack/cards-tilted.ccd1f8eb.webp',
+        alt: 'Rerack cards laid out at an angle: progress charts, a live set log, programs and a workout summary',
         col: '8 / 13',
         row: '4 / 7',
-        fit: 'contain',
+        fit: 'cover',
       },
     ],
   },
@@ -111,8 +112,8 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         id: 'rental-map',
         to: '/projects/rental-prices',
         label: 'Santa Cruz Rental Price Model',
-        src: '/images/projects/rental-prices.302fe624.webp',
-        alt: 'Santa Cruz Rental Price Model interactive map, $2,432/mo estimate, and feature attribution panel',
+        src: '/images/projects/rental-prices.f390c2da.webp',
+        alt: 'Santa Cruz Rental Price Model street map beside a $1,884/mo studio estimate',
         col: '5 / 13',
         row: '1 / 5',
         fit: 'cover',
@@ -144,7 +145,7 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         id: 'rental-overview',
         to: '/projects/rental-prices',
         label: 'Santa Cruz Rental Price Model',
-        src: '/images/rental-prices/map-overview.c0dcb6d0.webp',
+        src: '/images/rental-prices/map-overview.667972d9.webp',
         alt: 'County-wide street-block map covering 1,455 priced blocks across Santa Cruz and Monterey counties',
         col: '9 / 13',
         row: '5 / 7',
@@ -203,8 +204,6 @@ function HeroShowcase() {
       ref={rootRef}
       className="hero-showcase"
       aria-label="Featured work collages"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >

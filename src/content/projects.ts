@@ -179,7 +179,7 @@ export const works: Array<WorkProps> = [
       { label: 'View Live Site', icon: 'site', href: 'https://rental-prices.vercel.app/' },
       { label: 'View GitHub', icon: 'github', href: 'https://github.com/kianjavaheri/rental-prices' },
     ],
-    image: { src: '/images/projects/rental-prices.302fe624.webp', width: 2000, height: 1114, alt: 'The Santa Cruz Rent Model web app: a street map of Santa Cruz with yellow listed-block pins beside an estimate panel showing $2,432/mo, an 80% range, historical rent, and feature attribution bars' },
+    image: { src: '/images/projects/rental-prices.f390c2da.webp', width: 2000, height: 1090, alt: 'The Santa Cruz Rent Model web app: a dark street map of Santa Cruz with yellow listed-block pins beside a yellow estimate panel showing $1,884/mo for a studio on Soquel Ave, an 80% range of $1,532 to $2,316, and the block\u2019s listing history' },
     blurb: 'A rent model for studios and one-bedrooms across Santa Cruz and Monterey counties. Type an address, get a price and the range it probably falls in.',
     tags: ['LightGBM', 'Linear Regression', 'Gradient Boosting', 'Ridge Regression', 'Feature Engineering'],
     disciplines: ['Machine Learning', 'Software & Apps'],

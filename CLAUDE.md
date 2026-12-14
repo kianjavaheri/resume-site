@@ -4,7 +4,7 @@ Portfolio for Kian Javaheri: May 2026 ASU/Barrett grad, **two degrees** (B.S. CS
 
 ## Rules
 
-- **Never push to GitHub.** Commit locally only; Kian pushes.
+- **Never commit, never push.** Leave every change uncommitted in the working tree on `master`; Kian commits and pushes himself.
 - **`npm run build` is `vite build` plus `scripts/prerender-meta.mjs`** (per-route meta + sitemap). `npm run preview` is the only way to test it.
 - **Hover is a layered `linear-gradient(var(--hover-tint), var(--hover-tint))` over the existing fill** — never a replacement color, never `opacity`. Re-declare `--sub-card-grad` beneath it where present; pick the tint matching the surface.
 - **Nesting goes down.** A card inside a card gets the recessed `--well-bg`, never a raised fill.
