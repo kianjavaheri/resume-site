@@ -57,3 +57,9 @@ A fifth, related: **programmatic `window.scrollTo` doesn't reliably fire a `scro
 Screenshots also come back blank while the pane is hidden, so verify structurally (`read_page`, computed styles, geometry) instead.
 
 **The transition row has bitten twice now, and the second time looked exactly like a CSS bug.** While checking the nav's dock, `classList` said `nav-docked` and the CSSOM showed the rule present, correct and later in the file — yet every computed value was the FLOATING one: `top: 12px`, the glass fill, the old padding. Nothing about that reads as "frozen clock"; it reads as a specificity problem, and chasing it that way wastes real time. `getAnimations()` returned `[]`, which is not the reassurance it looks like. **The test that settles it is the one in the table**: inject `transition: none`, re-read, and you get the true end state. It was correct all along.
+
+### Mac screenshots are Display P3, and `cwebp` drops the profile
+
+A screenshot on a Mac display is tagged **Display P3**. `cwebp` ignores colour profiles, so the WebP stores the P3 *numbers* untagged and every browser reads them as sRGB: saturated colours come out visibly duller than the page they were taken from. Found on the Rerack landing captures (Dec 2026): the page's red is sRGB (211, 52, 52), the WebP held (193, 65, 58).
+
+Convert before encoding: `sips --matchTo "/System/Library/ColorSync/Profiles/sRGB Profile.icc" in.png --out srgb.png`, then `cwebp`. To repair a WebP already encoded from a P3 source, decode it, `sips --embedProfile ".../Display P3.icc"` (assign, not convert), then `--matchTo` sRGB. Only do that to images known to come from a P3 capture; on a genuine sRGB image it oversaturates. The Rerack carousel slides and card were checked and were already correct.

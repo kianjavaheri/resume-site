@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import ArrowOut from './ArrowOut'
 import './../styling/components/HeroShowcase.css'
 
 const AUTOPLAY_MS = 7000
@@ -39,8 +40,8 @@ const COLLAGE_SLIDES: CollageSlide[] = [
         id: 'rerack-landing',
         to: '/projects/rerack',
         label: 'Rerack',
-        src: '/images/rerack/landing-hero.4aa9ee2e.webp',
-        srcLight: '/images/rerack/landing-hero-light.8d84d0d2.webp',
+        src: '/images/rerack/landing-hero.3e1f40d6.webp',
+        srcLight: '/images/rerack/landing-hero-light.fc489a64.webp',
         alt: 'Rerack workout tracker landing page on a crimson backdrop',
         col: '1 / 8',
         row: '1 / 5',
@@ -246,6 +247,12 @@ function HeroShowcase() {
                         style={tile.pos ? { objectPosition: tile.pos } : undefined}
                       />
                     )}
+                    {/* Which project this piece opens. Restored Dec 2026 at
+                        Kian's request after fba1a444 removed it. */}
+                    <span className="puzzle-tile-badge" aria-hidden="true">
+                      <span className="puzzle-tile-badge-text">{tile.label}</span>
+                      <ArrowOut />
+                    </span>
                   </Link>
                 ))}
               </div>

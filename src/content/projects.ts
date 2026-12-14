@@ -209,8 +209,8 @@ export const works: Array<WorkProps> = [
     release: 'Version 1.0 Beta',
     title: 'Rerack',
     to: '/projects/rerack',
-    heroSrc: '/images/rerack/landing.2b98ec43.webp',
-    heroSrcLight: '/images/rerack/landing-light.f122a15e.webp',
+    heroSrc: '/images/rerack/landing.776485de.webp',
+    heroSrcLight: '/images/rerack/landing-light.fab0c962.webp',
     heroPosition: 'center center',
     heroRank: 1,
     links: [

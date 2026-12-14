@@ -95,6 +95,36 @@
     display: block !important;
 }
 
+/* Subtle hover pill identifying which project each puzzle piece opens.
+   Removed in fba1a444, restored Dec 2026 at Kian's request. */
+.puzzle-tile-badge {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 4px !important;
+    background: rgba(17, 17, 17, 0.82);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 500;
+    line-height: 1.2;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    pointer-events: none;
+}
+
+.puzzle-tile:hover .puzzle-tile-badge,
+.puzzle-tile:focus-visible .puzzle-tile-badge {
+    opacity: 1;
+    transform: translateY(0);
+}
+
 /* Prev / Next edge arrows */
 .hero-arrow {
     position: absolute;
@@ -303,7 +333,32 @@
     }
 }
 
+.puzzle-tile-badge-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+/* No hover on touch: the label shows all the time there. */
+@media (hover: none), (max-width: 900px) {
+    .puzzle-tile-badge {
+        opacity: 1;
+        transform: translateY(0);
+        left: 8px;
+        bottom: 8px;
+        padding: 4px 8px;
+        font-size: 0.7rem;
+        max-width: calc(100% - 16px);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .puzzle-tile-badge {
+        transition: none;
+        transform: none;
+    }
+
     .hero-slide {
         transition: none;
         transform: none;
