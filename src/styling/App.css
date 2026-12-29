@@ -1,9 +1,12 @@
-/* Typography: DM Sans (Colophon Foundry) — crisp optical-size geometric grotesque
-   close in proportion and modernist neutrality to Optimo's Plain */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&display=swap');
+/* Typography: Geist (Vercel), variable weight 100..900. Its Google Fonts
+   latin subset covers exactly what DM Sans's did (U+2212, U+2191/2193, the
+   dashes, curly quotes, U+00B7); Greek and the other arrows fall back to the
+   system face under both. No italic cut is requested: nothing sets italic.
+   Previous: @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&display=swap'); */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap');
 
 :root {
-    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
     --font-wordmark: var(--font-sans);
     --header-height: 60px;
     --site-max: 1920px;

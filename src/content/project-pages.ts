@@ -224,10 +224,10 @@ export const rentalPrices: Paper = {
       blocks: [
         {
           type: 'figure',
-          src: '/images/projects/rental-prices.f390c2da.webp',
+          src: '/images/projects/rental-prices.d71e0bb0.webp',
           width: 2000,
-          height: 1090,
-          caption: 'Pricing a studio on Soquel Ave, Santa Cruz — estimate, 80% prediction interval and the block\u2019s listing history',
+          height: 1147,
+          caption: 'Pricing a one-bedroom on Pennsylvania Ave, Santa Cruz — estimate, 80% prediction interval, the block\u2019s listing history and the attributions',
           plain: true,
         },
         {
@@ -261,10 +261,10 @@ export const rentalPrices: Paper = {
         },
         {
           type: 'figure',
-          src: '/images/rental-prices/estimate-panel.394e11f0.webp',
-          width: 876,
-          height: 1530,
-          caption: 'Estimate readout for Soquel Ave, Santa Cruz — monthly rent, 80% range, comparison against a typical studio, trend-line caveat, and historical block listing',
+          src: '/images/rental-prices/estimate-panel.33c7014a.webp',
+          width: 822,
+          height: 1638,
+          caption: 'Estimate readout for a one-bedroom on Pennsylvania Ave, Santa Cruz — monthly rent, 80% range, comparison against a typical one-bedroom, trend-line caveat, the block\u2019s listing history and the start of the attributions',
           plain: true,
         },
       ],
@@ -296,10 +296,10 @@ export const rentalPrices: Paper = {
         },
         {
           type: 'figure',
-          src: '/images/rental-prices/map-overview.667972d9.webp',
+          src: '/images/rental-prices/map-overview.a9349f05.webp',
           width: 2000,
-          height: 1090,
-          caption: 'County-wide street-block map covering 1,455 priced blocks and 2,665 units across Santa Cruz and Monterey counties',
+          height: 1139,
+          caption: 'The street-block map over Santa Cruz, one pin per block with listed studios or one-bedrooms and clusters where they overlap; 1,455 blocks and 2,665 units across both counties',
           plain: true,
         },
         {
@@ -338,9 +338,9 @@ export const rentalPrices: Paper = {
         },
         {
           type: 'figure',
-          src: '/images/rental-prices/attributions-comps.bc5da1fe.webp',
-          width: 876,
-          height: 1380,
+          src: '/images/rental-prices/attributions-comps.7672b5b5.webp',
+          width: 880,
+          height: 1288,
           caption: 'Feature attributions showing how each input moves the estimate up or down, followed by the closest comparable listings in the data',
           plain: true,
         },
