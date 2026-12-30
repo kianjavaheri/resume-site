@@ -665,9 +665,9 @@ export const rerack: Paper = {
       blocks: [
         {
           type: 'figure',
-          src: '/images/rerack/landing.dd11ddad.webp',
+          src: '/images/rerack/landing.23563018.webp',
           caption: 'The Rerack landing page',
-          alt: 'The Rerack landing page on a crimson backdrop: the headline \u201cRerack — Log the lift. Skip the noise.\u201d beside an iPhone showing the app\u2019s home screen with the week, the next workout and recent workouts',
+          alt: 'The Rerack landing page on a crimson backdrop: the name Rerack across the full width behind an iPhone, and the line \u201cLog the lift. Skip the noise.\u201d The phone shows the app\u2019s home screen with the week, the next workout and recent workouts',
           plain: true,
           width: 2000,
           height: 1136,

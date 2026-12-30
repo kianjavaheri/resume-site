@@ -202,7 +202,7 @@ export const works: Array<WorkProps> = [
     release: 'Version 1.0 Beta',
     title: 'Rerack',
     to: '/projects/rerack',
-    heroSrc: '/images/rerack/landing.dd11ddad.webp',
+    heroSrc: '/images/rerack/landing.23563018.webp',
     heroPosition: 'center center',
     heroRank: 1,
     links: [
