@@ -26,7 +26,7 @@ function NotFound({
     <div className="paper">
       <Navbar />
 
-      <main className="paper-inner">
+      <main className="paper-inner paper-tail">
         <header className="case-head">
           <p className="paper-eyebrow">{eyebrow}</p>
           <h1 className="case-title">{title}</h1>

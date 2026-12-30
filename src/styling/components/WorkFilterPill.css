@@ -14,6 +14,7 @@
 }
 
 .filter-pill-hidden {
+    visibility: hidden;
     opacity: 0;
     transform: translate(-50%, 16px);
 }
@@ -91,6 +92,9 @@
     bottom: calc(100% + 12px);
     left: 0;
     min-width: 210px;
+    max-height: calc(100dvh - 130px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--bgcolor);
     border: 1px solid var(--rule);
     border-radius: 6px !important;
@@ -164,6 +168,20 @@
 }
 
 @media (max-width: 480px) {
+    .filter-pill {
+        flex-wrap: nowrap;
+        padding: 2px 8px;
+    }
+
+    .filter-pill-static {
+        display: none;
+    }
+
+    .filter-pill-trigger {
+        min-height: 44px;
+        text-align: left;
+    }
+
     .filter-pill-slot {
         position: static;
     }

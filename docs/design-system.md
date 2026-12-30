@@ -6,7 +6,7 @@
 
 **Light mode was removed in Dec 2026**, at Kian's call and for the first time in the repo's history. The theme toggle, `useTheme`, the `theme-pref` key, the pre-paint script, the `use-local-storage` dependency and every `srcLight` twin image went with it. `index.html` now just carries `color-scheme: dark; background: #000` on `<html>`, so the page never flashes white before the CSS arrives. A visitor's old `theme-pref` entry in localStorage is ignored.
 
-**Home recolours as you scroll, after DBCo's site** (Kian's recording, Dec 2026). The whole page crossfades over 0.6s to the colour of whichever section has crossed the middle of the viewport:
+**Home recolours as you scroll, after DBCo's site** (Kian's recording, Dec 2026), and so does each project page's reading area (paper-pages.md, *Each project has a colour*). The page fades over 0.6s to the colour of whichever section has crossed the middle of the viewport:
 
 | Section | Scheme | `--bgcolor` | `--textcolor` |
 |---|---|---|---|
@@ -18,13 +18,14 @@
 
 The two coloured hexes are DBCo's, picked by Kian. Ink is white on periwinkle, as DBCo does it, and black on lime. Experience had its own orange (`#fd5503`) for one round; Kian folded it into About's periwinkle.
 
-- **`useSectionScheme` (Home only) writes the scheme to `data-scheme` on `<html>`.** The active section is the last listed one whose top has passed mid-viewport. The `[selector, scheme]` list lives in `Home.tsx`, and a section with no entry carries on its predecessor's colour. It is set on `<html>` rather than `.home` so the root-painted things follow: the scrollbar, the compact nav bar, the search drawer, and the command palette, which renders outside `.home`.
-- **Only three tokens change per scheme**: `--bgcolor`, `--textcolor` and `--accent-ink`. They are registered with `@property` (`<color>`), which is what lets them transition. **Every other colour token is a `color-mix` of those two, declared on `:root`**, so muted text, rules, surfaces, tints and the tray all crossfade together, frame by frame.
-  - The mix percentages reproduce the old hand-picked dark values to within a shade (`--muted` 63% → `#9a9a9a`-ish, `--surface-subtle` 12% → `#1f1f1f`-ish), so the project pages, which never set a scheme, look as they did.
-  - **Sections have no background of their own any more.** The page's `--page-base` (= `--bgcolor`) shows through, so don't give a section a fill, or it won't crossfade with the rest.
-- **The tokens that can't be mixed come in two families and snap at the switch**: light ink (black, periwinkle) and dark ink (white, lime). They cover shadows, the filter pill's glass, the LIVE/release badge colours, `--hover-tint-inverse` and `--icon-invert` (black monochrome skill logos are inverted on light ink only).
-- **Arriving and leaving are instant.** Mount and unmount go through `scheme-instant`, so a back button landing mid-page paints lime at once instead of fading up from black, and a project page doesn't fade from lime to black. Reduced motion drops the transition entirely.
-- **Never hard-code a colour inside a Home section.** A literal white or grey is wrong on some of the grounds. Mix from `--textcolor`/`--bgcolor` instead.
+- **`useSectionScheme` takes a `[selector, scheme]` list** (in `Home.tsx` and `Paper.tsx`). The active section is the last listed one whose top has passed mid-viewport; a section with no entry carries on its predecessor's colour. It writes to `<html>` so the root-painted things follow: the scrollbar, the compact nav bar, the search drawer and the command palette.
+- **The background fades; everything else switches once, halfway.** `data-backdrop` is set at once and fades `html::before`, a fixed layer of flat colour behind the page. `data-scheme` follows 300ms later and switches every token in one step, at the mid-tone where old and new ink read equally well.
+  - **Don't go back to transitioning `--bgcolor`/`--textcolor`.** That was the first version, with `@property`. It restyled and repainted every element on every frame of the fade and lagged on Kian's Windows machine. Measured at 6x CPU throttle on Home: about 680ms of main-thread work per colour change before, about 110ms after; frames over 25ms went from 6-7 to 0-1.
+  - **So nothing in a page's flow may paint the page colour.** `body`, `.home`, `.paper` and the footer have no background, or they would cover the fading layer and snap. Surfaces on the page (`--surface-subtle`, `--band-tray`, `--well-bg`) are translucent ink for the same reason. The pinned nav bars paint `--backdrop` with the same transition.
+- **A scheme sets `--bgcolor`, `--textcolor` and `--accent-ink`**, from a `--ground-*` hex; the other colour tokens are mixes of them. The project grounds also raise `--muted-mix` (to reach 4.5:1) and `--rule-mix` (13% rules vanish on mid-tones).
+- **The tokens that can't be mixed come in two families**: light ink (every ground but white and lime) and dark ink (white, lime). They cover shadows, the filter pill's glass, the LIVE/release badge colours, `--hover-tint-inverse` and `--icon-invert`.
+- **Arriving and leaving are instant**, through `scheme-instant`. Reduced motion drops the fade entirely.
+- **Never hard-code a colour inside a recoloured section.** A literal white or grey is wrong on some of the grounds. Mix from `--textcolor`/`--bgcolor` instead.
 
 ## Design system
 
@@ -44,7 +45,7 @@ All on `:root`. Per-scheme values are in the table above. The derived tokens are
 | `--band-tray` | 5% into bg | Selected Work's recessed tray |
 | `--hover-tint` / `--well-hover-tint` / `--nav-hover-tint` | 4% / 6% / 8% over transparent | Layered hover tints |
 | `--logo-ring` | 18% | Ring on the Experience/Awards logo tiles |
-| `--header-bg`, `--nav-glass` | bg at 96% / 94% | Mobile bar, search drawer |
+| `--header-bg` | bg at 96% | Mobile bar, search drawer |
 | `--scrollbar-thumb` / `-hover` | 22% / 38% | Root scrollbar |
 | `--band-*` | aliases | The names the Selected Work and Contact sheets were written against when those were lighter bands |
 | `--masthead-*`, `--site-gutter`, `--ease-*` | layout, not colour | |
@@ -56,7 +57,7 @@ All on `:root`. Per-scheme values are in the table above. The derived tokens are
 
 Meaning: **blue** (`--about-ink`, the Live badge) is "a link / a live thing"; **coral** is "where you are, what's responding". Keep the two jobs apart. Deliberately NOT coral: the commit calendar (GitHub's own green), the pulse ring, the charts — and, tried and rejected as too loud, the WIP badge, back-to-top hover, reading-progress line and active contents marker. It stays a text-level accent: hover ink and the focus ring.
 
-**Keyboard focus** is one global rule in `App.css`, `:focus-visible:not(.palette-input)`, `!important` and placed after the reset. The reset's `*:focus { outline: none !important }` used to beat every per-component `:focus-visible` rule written without `!important`, so nothing had a visible focus until this.
+**Keyboard focus** is one global rule in `App.css`, `:focus-visible` minus the two search fields and `.contact-input` (whose underline thickens instead), `!important` and placed after the reset. The reset's `*:focus { outline: none !important }` used to beat every per-component `:focus-visible` rule written without `!important`, so nothing had a visible focus until this.
 
 ### Hover is a layered tint, never a replacement fill
 

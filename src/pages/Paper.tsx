@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
@@ -6,12 +6,15 @@ import ScrollButton from '../components/Scroll'
 import ArrowOut from '../components/ArrowOut'
 import LinkIcon from '../components/LinkIcon'
 import HeadingAnchor from '../components/HeadingAnchor'
+import ReadingArea from '../components/ReadingArea'
 import NotFound from './NotFound'
 import { useScrollRestore } from '../components/useScrollRestore'
 import { useReadingProgress } from '../components/useReadingProgress'
+import { useSectionScheme, type Scheme, type SchemeMap } from '../components/useSectionScheme'
+import { usePlainBackground } from '../components/usePlainBackground'
 import SurveyExplorer from '../components/SurveyExplorer'
 import SurveyOutline from '../components/SurveyOutline'
-import FigureCarousel from '../components/FigureCarousel'
+import FigureStrip from '../components/FigureStrip'
 import FigureChart from '../components/FigureChart'
 import GitHubActivity from '../components/GitHubActivity'
 import CurseForgeDownloads from '../components/CurseForgeDownloads'
@@ -26,6 +29,18 @@ import { paperIntros } from '../content/intros'
 import { works } from '../content/projects'
 import Zoomable from '../components/Zoomable'
 import './../styling/pages/Paper.css'
+
+// Each project's reading area has its own ground (Kian's picks, Dec 2026; the
+// hexes are App.css's --ground-*). The summary above it and More Work below
+// stay black. A page with no entry is black throughout.
+const PROJECT_SCHEME: Record<string, Scheme> = {
+  'cs-capstone': 'white',
+  thesis: 'graphite',
+  'basic-income': 'blue',
+  'rental-prices': 'green',
+  'material-boxes': 'brown',
+  rerack: 'red',
+}
 
 const QUANTITY = /^[~≈]?\$?[+\-\u2212]?\d[\d.,]*%?(\s+(billion|million|trillion))?$/i
 
@@ -147,7 +162,7 @@ function renderBlock(b: Block, i: number) {
     return <CurseForgeDownloads key={i} projectId={b.projectId} href={b.href} />
   }
   if (b.type === 'carousel') {
-    return <FigureCarousel key={i} figures={b.figures} plain={b.plain} />
+    return <FigureStrip key={i} figures={b.figures} plain={b.plain} />
   }
   if (b.type === 'list') {
     const items = b.items.map((item, j) => <li key={j}>{item}</li>)
@@ -161,7 +176,7 @@ function renderBlock(b: Block, i: number) {
     return (
       <dl key={i} className="paper-deflist">
         {b.items.map((item, j) => (
-          <React.Fragment key={j}>
+          <div key={j} className="paper-defitem">
             <dt>
               {item.href ? (
                 <a href={item.href} target="_blank" rel="noopener noreferrer" className="paper-deflist-link">
@@ -172,7 +187,7 @@ function renderBlock(b: Block, i: number) {
               )}
             </dt>
             <dd>{item.detail}</dd>
-          </React.Fragment>
+          </div>
         ))}
       </dl>
     )
@@ -244,6 +259,9 @@ function decodeHash(hash: string): string {
   }
 }
 
+// One object, so the memos that depend on it hold between renders.
+const NO_LABELS: Record<string, string> = {}
+
 function Paper() {
   const { slug } = useParams()
   const paper = slug ? papers[slug] : undefined
@@ -255,8 +273,6 @@ function Paper() {
   useScrollRestore()
   const progressRef = useReadingProgress()
   const [pdfModalSrc, setPdfModalSrc] = useState<string | null>(null)
-  const [activeId, setActiveId] = useState<string>('')
-  const fullReadRef = useRef<HTMLDivElement>(null)
 
   const sections = slug ? renderedSections(slug) : []
   const carouselCfg = slug ? figureCarousels[slug] : undefined
@@ -264,23 +280,13 @@ function Paper() {
     () => new Set(carouselCfg?.sections ?? []),
     [carouselCfg]
   )
-  const figureLabels = carouselCfg?.labels ?? {}
+  const figureLabels = carouselCfg?.labels ?? NO_LABELS
 
   const rawHash = decodeHash(location.hash)
   const targetHash = slug && rawHash && linkableIds(slug).has(rawHash) ? rawHash : ''
 
   const intro = slug ? paperIntros[slug] : undefined
   const isTextOnlyPage = slug === 'colophon'
-  const isAcademicPaper = slug === 'thesis' || slug === 'basic-income'
-
-  // Every visual project opens on the concise split view (1 main image on left +
-  // short About/Abstract on right). Clicking the expand button — or arriving via
-  // a deep-link hash — expands the full original inline reading layout below.
-  const [expanded, setExpanded] = useState(() => Boolean(targetHash && targetHash !== 'intro'))
-
-  useEffect(() => {
-    setExpanded(Boolean(targetHash && targetHash !== 'intro'))
-  }, [slug, targetHash])
 
   useLayoutEffect(() => {
     if (!targetHash) return
@@ -290,7 +296,7 @@ function Paper() {
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
     fonts?.ready.then(() => { if (!cancelled) jump() })
     return () => { cancelled = true }
-  }, [location.key, targetHash, expanded])
+  }, [location.key, targetHash])
 
   useEffect(() => {
     if (!paper) return
@@ -298,7 +304,7 @@ function Paper() {
     return () => { document.title = 'Kian Javaheri' }
   }, [paper])
 
-  // Determine the 1 main image shown on the left of the initial split view
+  // Determine the 1 main image shown on the left of the summary
   const leadImage = useMemo(() => {
     if (!paper || !work || isTextOnlyPage) return null
     const src = work.heroSrc ?? intro?.figure?.src ?? work.image.src
@@ -308,10 +314,10 @@ function Paper() {
     return { src, alt, width, height }
   }, [paper, work, intro, isTextOnlyPage])
 
-  // Derive the concise About/Abstract shown on the right of the initial split view.
+  // Derive the concise About/Abstract shown on the right of the summary.
   // - Generated papers/posters use their explicit `paperIntros[slug]` entry.
   // - Hand-written project pages lift their first 1–2 opening paragraphs from
-  //   `overview` so the short right-hand intro is never duplicated when expanded.
+  //   `overview` so the short right-hand intro is never repeated in the text below.
   const splitAbout = useMemo(() => {
     if (!paper || isTextOnlyPage) return null
     if (intro) {
@@ -343,12 +349,12 @@ function Paper() {
     }
   }, [paper, intro, sections, work, isTextOnlyPage])
 
-  // Prepare the sections rendered in the expanded full-read layout:
+  // Prepare the sections rendered below the summary:
   // - Skip repeating the lead image if it already sits in the split hero above.
   // - Skip repeating the opening paragraphs already lifted into the split About.
   // - Group consecutive figures in configured carousel sections (cs-capstone Design).
   // - Insert the extra CS Capstone form screenshot in Results.
-  const expandedSections = useMemo(() => {
+  const bodySections = useMemo(() => {
     if (!paper || !slug || isTextOnlyPage) return []
     const liftedSet = new Set(splitAbout?.liftedCount ? splitAbout.paragraphs : [])
 
@@ -373,30 +379,24 @@ function Paper() {
       .filter((s) => s.blocks.length > 0 || Boolean(s.explorerHeading))
   }, [paper, slug, isTextOnlyPage, sections, splitAbout, leadImage, carouselSections, figureLabels, carouselCfg])
 
-  // Track active TOC section while reading the expanded document
-  useEffect(() => {
-    if (!expanded || isTextOnlyPage || !expandedSections.length) return
-    const ids = [
-      ...expandedSections.map((s) => s.id),
-      ...(paper?.references?.length ? ['references'] : []),
+  const schemes = useMemo<SchemeMap>(() => {
+    const scheme = slug ? PROJECT_SCHEME[slug] : undefined
+    if (!scheme) return []
+    return [
+      ['.case-head', 'black'],
+      ['.paper-full-read', scheme],
+      ['.case-more', 'black'],
     ]
-    const els = ids
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => Boolean(el))
-    if (!els.length) return
+  }, [slug])
+  useSectionScheme(schemes, usePlainBackground())
 
-    const onScroll = () => {
-      let current = els[0].id
-      for (const el of els) {
-        if (el.getBoundingClientRect().top <= 140) current = el.id
-        else break
-      }
-      setActiveId(current)
-    }
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [expanded, isTextOnlyPage, expandedSections, paper?.references])
+  const sectionLinks = useMemo(
+    () => [
+      ...bodySections.map((s) => ({ id: s.id, title: s.title })),
+      ...(paper?.references?.length ? [{ id: 'references', title: 'References' }] : []),
+    ],
+    [bodySections, paper]
+  )
 
   if (!paper) {
     return (
@@ -448,274 +448,203 @@ function Paper() {
     ...(work?.tags ?? []).filter((t) => t.toLowerCase() !== paper.eyebrow.toLowerCase()),
   ]
 
-  const expandLabel = isAcademicPaper ? 'Read the full paper' : 'Read full overview'
-  const collapseLabel = isAcademicPaper ? 'Collapse full paper' : 'Collapse full overview'
-
-  const toggleExpanded = () => {
-    setExpanded((prev) => {
-      const next = !prev
-      if (next) {
-        requestAnimationFrame(() => {
-          fullReadRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        })
-      }
-      return next
-    })
-  }
-
   return (
     <div className="paper">
       {slug ? <ProjectNav slug={slug} /> : null}
 
-      <Navbar progressRef={progressRef} />
+      <Navbar
+        progressRef={progressRef}
+        sections={sectionLinks}
+        backgroundToggle={schemes.length > 0}
+      />
 
-      <main className="paper-inner">
-        <header className="case-head">
-          <h1 className="case-title">{paper.title}</h1>
+      <main>
+        <div className="paper-inner">
+          <header className="case-head">
+            <h1 className="case-title">{paper.title}</h1>
 
-          <div className="case-head-bar">
-            <div className="case-head-left">
-              {work?.blurb ? <p className="case-subtitle">{work.blurb}</p> : null}
-              <div className="case-chips">
-                {headerChips.map((chip) => (
-                  <span key={chip} className="tag">{chip}</span>
-                ))}
-              </div>
-            </div>
-
-            {projectLinks.length > 0 && (
-              <div className="case-head-right">
-                <div className="case-head-links" aria-label="Project links">
-                  {projectLinks.map((l) => (
-                    <a
-                      key={l.href}
-                      href={l.isPdf ? withViewerParams(l.href) : l.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="case-head-link"
-                      onClick={
-                        l.isPdf
-                          ? (e) => {
-                              if (window.innerWidth > 768) {
-                                e.preventDefault()
-                                setPdfModalSrc(l.href)
-                              }
-                            }
-                          : undefined
-                      }
-                    >
-                      {l.icon ? <LinkIcon kind={l.icon} /> : null}
-                      <span>{l.label}</span>
-                      <ArrowOut />
-                    </a>
+            <div className="case-head-bar">
+              <div className="case-head-left">
+                {work?.blurb ? <p className="case-subtitle">{work.blurb}</p> : null}
+                <div className="case-chips">
+                  {headerChips.map((chip) => (
+                    <span key={chip} className="tag">{chip}</span>
                   ))}
                 </div>
               </div>
-            )}
-          </div>
-        </header>
 
-        {/* Colophon: clean text-only editorial page */}
-        {isTextOnlyPage ? (
-          <div className="colophon-page-body">
-            <div className="colophon-prose">
-              {sections.map((s) => (
-                <section key={s.id} className="paper-section">
-                  {s.blocks.map((b, i) => renderBlock(b, i))}
-                </section>
-              ))}
-            </div>
-            <dl className="case-meta-grid colophon-meta">
-              <div className="case-meta-item">
-                <dt>Category</dt>
-                <dd>{paper.eyebrow}</dd>
-              </div>
-              {paper.meta.map((m) => (
-                <div key={m.label} className="case-meta-item">
-                  <dt>{m.label}</dt>
-                  <dd>{m.value}</dd>
-                </div>
-              ))}
-              {paper.actions.length > 0 && (
-                <div className="case-meta-item case-meta-links">
-                  <dt>Links</dt>
-                  <dd>
-                    {paper.actions.map((a) => (
+              {projectLinks.length > 0 && (
+                <div className="case-head-right">
+                  <div className="case-head-links" aria-label="Project links">
+                    {projectLinks.map((l) => (
                       <a
-                        key={a.label}
-                        href={a.pdfSrc ?? a.href}
+                        key={l.href}
+                        href={l.isPdf ? withViewerParams(l.href) : l.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="case-meta-link"
+                        className="case-head-link"
+                        onClick={
+                          l.isPdf
+                            ? (e) => {
+                                if (window.innerWidth > 768) {
+                                  e.preventDefault()
+                                  setPdfModalSrc(l.href)
+                                }
+                              }
+                            : undefined
+                        }
                       >
-                        {a.label} <ArrowOut />
+                        {l.icon ? <LinkIcon kind={l.icon} /> : null}
+                        <span>{l.label}</span>
+                        <ArrowOut />
                       </a>
                     ))}
-                  </dd>
+                  </div>
                 </div>
               )}
-            </dl>
-          </div>
-        ) : (
-          <>
-            {/* Initial Split View: 1 main image on the left + short About/Abstract on the right */}
-            <section className="case-split-intro" aria-label="Project overview">
-              {leadImage && (
-                <div className="case-split-media">
-                  <figure className="case-split-figure">
-                    <Zoomable>
-                      <img
-                        src={leadImage.src}
-                        alt={leadImage.alt}
-                        width={leadImage.width}
-                        height={leadImage.height}
-                        loading="eager"
-                      />
-                    </Zoomable>
-                  </figure>
-                </div>
-              )}
+            </div>
+          </header>
 
-              <div className="case-split-about">
-                {splitAbout && (
-                  <div className="case-split-copy">
-                    <h2 id="intro" className="case-split-heading">
-                      {splitAbout.heading}
-                      <HeadingAnchor id="intro" />
-                    </h2>
-                    {splitAbout.paragraphs.map((text, i) => (
-                      <p key={i} className="paper-para">{text}</p>
-                    ))}
+          {/* Colophon: clean text-only editorial page */}
+          {isTextOnlyPage ? (
+            <div className="colophon-page-body">
+              <div className="colophon-prose">
+                {sections.map((s) => (
+                  <section key={s.id} className="paper-section">
+                    {s.blocks.map((b, i) => renderBlock(b, i))}
+                  </section>
+                ))}
+              </div>
+              <dl className="case-meta-grid colophon-meta">
+                <div className="case-meta-item">
+                  <dt>Category</dt>
+                  <dd>{paper.eyebrow}</dd>
+                </div>
+                {paper.meta.map((m) => (
+                  <div key={m.label} className="case-meta-item">
+                    <dt>{m.label}</dt>
+                    <dd>{m.value}</dd>
+                  </div>
+                ))}
+                {paper.actions.length > 0 && (
+                  <div className="case-meta-item case-meta-links">
+                    <dt>Links</dt>
+                    <dd>
+                      {paper.actions.map((a) => (
+                        <a
+                          key={a.label}
+                          href={a.pdfSrc ?? a.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="case-meta-link"
+                        >
+                          {a.label} <ArrowOut />
+                        </a>
+                      ))}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+          ) : (
+            <>
+              {/* Initial Split View: 1 main image on the left + short About/Abstract on the right */}
+              <section className="case-split-intro" aria-label="Project overview">
+                {leadImage && (
+                  <div className="case-split-media">
+                    <figure className="case-split-figure">
+                      <Zoomable>
+                        <img
+                          src={leadImage.src}
+                          alt={leadImage.alt}
+                          width={leadImage.width}
+                          height={leadImage.height}
+                          loading="eager"
+                        />
+                      </Zoomable>
+                    </figure>
                   </div>
                 )}
 
-                {expandedSections.length > 0 && (
-                  <div className="case-split-cta">
-                    <button
-                      type="button"
-                      className="paper-expand-btn"
-                      aria-expanded={expanded}
-                      onClick={toggleExpanded}
-                    >
-                      <span>{expanded ? collapseLabel : expandLabel}</span>
-                      <span className="case-expand-glyph" aria-hidden="true">
-                        {expanded ? '−' : '+'}
-                      </span>
-                    </button>
-                  </div>
-                )}
-
-                <dl className="case-meta-grid">
-                  <div className="case-meta-item">
-                    <dt>Category</dt>
-                    <dd>{paper.eyebrow}</dd>
-                  </div>
-                  {paper.meta.map((m) => (
-                    <div key={m.label} className="case-meta-item">
-                      <dt>{m.label}</dt>
-                      <dd>{m.value}</dd>
+                <div className="case-split-about">
+                  {splitAbout && (
+                    <div className="case-split-copy">
+                      <h2 id="intro" className="case-split-heading">
+                        {splitAbout.heading}
+                        <HeadingAnchor id="intro" />
+                      </h2>
+                      {splitAbout.paragraphs.map((text, i) => (
+                        <p key={i} className="paper-para">{text}</p>
+                      ))}
                     </div>
-                  ))}
-                </dl>
-              </div>
-            </section>
+                  )}
 
-            {/* Expanded Full Inline Read (original reading layout: figures, charts,
-                tables, and explorers appear inline right after their paragraphs) */}
-            {expanded && (
-              <div ref={fullReadRef} className="paper-layout paper-full-read">
-                <nav className="paper-toc" aria-label="Contents">
-                  <span className="paper-toc-label">Contents</span>
-                  {expandedSections.map((s) => (
-                    <a
-                      key={s.id}
-                      href={`#${s.id}`}
-                      className={`paper-toc-link${activeId === s.id ? ' paper-toc-active' : ''}`}
-                      onClick={(e) => {
-                        e.preventDefault()
-                        document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                      }}
-                    >
-                      {s.title}
-                    </a>
-                  ))}
-                  {paper.references?.length ? (
-                    <a
-                      href="#references"
-                      className={`paper-toc-link${activeId === 'references' ? ' paper-toc-active' : ''}`}
-                      onClick={(e) => {
-                        e.preventDefault()
-                        document.getElementById('references')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                      }}
-                    >
-                      References
-                    </a>
-                  ) : null}
-                </nav>
+                  <dl className="case-meta-grid">
+                    <div className="case-meta-item">
+                      <dt>Category</dt>
+                      <dd>{paper.eyebrow}</dd>
+                    </div>
+                    {paper.meta.map((m) => (
+                      <div key={m.label} className="case-meta-item">
+                        <dt>{m.label}</dt>
+                        <dd>{m.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </section>
 
-                <article className="paper-article">
-                  {expandedSections.map((s) => (
-                    <section
-                      key={s.id}
-                      className={`paper-section${s.id === 'references' ? ' paper-section-references' : ''}`}
-                    >
-                      <h2 id={s.id} className="paper-section-title">
-                        {s.title}
-                        <HeadingAnchor id={s.id} />
-                      </h2>
-                      {s.blocks.map((b, i) => renderBlock(b, i))}
-                      {slug === 'thesis' && s.explorerHeading ? (
-                        <FigureCarousel figures={THESIS_SURVEY_GRAPHICS} plain />
-                      ) : null}
-                      {s.explorerHeading ? (
-                        <SurveyExplorer heading={s.explorerHeading} />
-                      ) : null}
-                    </section>
-                  ))}
+            </>
+          )}
+        </div>
 
-                  {paper.references?.length ? (
-                    <section className="paper-section">
-                      <h2 id="references" className="paper-section-title">
-                        References
-                        <HeadingAnchor id="references" />
-                      </h2>
-                      <ul className="paper-references">
-                        {paper.references.map((r, i) => (
-                          <li key={i}>{r}</li>
-                        ))}
-                      </ul>
-                    </section>
-                  ) : null}
-                </article>
-              </div>
-            )}
-          </>
+        {/* The full read: the page takes the project's colour here */}
+        {!isTextOnlyPage && (
+          <div className="paper-full-read">
+            <ReadingArea
+              sections={bodySections}
+              references={paper.references}
+              renderBlock={renderBlock}
+              renderAfter={(s) =>
+                s.explorerHeading ? (
+                  <>
+                    {slug === 'thesis' ? <FigureStrip figures={THESIS_SURVEY_GRAPHICS} plain /> : null}
+                    <div className="read-wrap">
+                      <SurveyExplorer heading={s.explorerHeading} />
+                    </div>
+                  </>
+                ) : null
+              }
+            />
+          </div>
         )}
 
-        <section className="case-more" aria-label="More work">
-          <div className="case-more-header">
-            <h2 className="case-more-title">More Work</h2>
-            <Link to="/#projects" className="case-more-all">
-              All Work <ArrowOut />
-            </Link>
-          </div>
-          <div className="case-more-grid">
-            {moreWorks.map((w) => (
-              <Link key={w.to} to={w.to} className="case-more-card">
-                <div className="case-more-media">
-                  <img
-                    src={w.image.src}
-                    alt={w.image.alt}
-                    loading="lazy"
-                  />
-                </div>
-                <span className="case-more-dir">{w.disciplines?.[0] ?? 'Project'}</span>
-                <span className="case-more-name">{w.title}</span>
-                <span className="case-more-blurb">{w.blurb}</span>
+        <div className="paper-inner paper-tail">
+          <section className="case-more" aria-label="More work">
+            <div className="case-more-header">
+              <h2 className="case-more-title">More Work</h2>
+              <Link to="/#projects" className="case-more-all">
+                All Work <ArrowOut />
               </Link>
-            ))}
-          </div>
-        </section>
+            </div>
+            <div className="case-more-grid">
+              {moreWorks.map((w) => (
+                <Link key={w.to} to={w.to} className="case-more-card">
+                  <div className="case-more-media">
+                    <img
+                      src={w.image.src}
+                      alt={w.image.alt}
+                      loading="lazy"
+                    />
+                  </div>
+                  <span className="case-more-dir">{w.disciplines?.[0] ?? 'Project'}</span>
+                  <span className="case-more-name">{w.title}</span>
+                  <span className="case-more-blurb">{w.blurb}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        </div>
       </main>
 
       {pdfModalSrc && <PdfModal src={pdfModalSrc} onClose={() => setPdfModalSrc(null)} />}

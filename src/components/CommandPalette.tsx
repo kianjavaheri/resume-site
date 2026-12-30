@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useModalChrome } from './useModalChrome'
-import SearchIcon from './SearchIcon'
+import PaletteIcon from './PaletteIcon'
 import { PALETTE_EVENT } from './openPalette'
 import { excerpt, search } from '../content/search'
 import type { SearchEntry, SearchKind } from '../content/search'
@@ -72,35 +72,62 @@ function highlight(text: string, query: string): React.ReactNode {
   return out
 }
 
+/* The glowing caret. A native caret takes a colour and nothing else, so it is
+   hidden and this bar is drawn in its place: a hidden copy of the text before
+   the cursor gives its position. While a range is selected there is no caret. */
+function useCaret(value: string) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const mirrorRef = useRef<HTMLSpanElement>(null)
+  const caretRef = useRef<HTMLSpanElement>(null)
+
+  useLayoutEffect(() => {
+    const place = () => {
+      const input = inputRef.current
+      const mirror = mirrorRef.current
+      const caret = caretRef.current
+      if (!input || !mirror || !caret) return
+      const at = input.selectionStart ?? input.value.length
+      mirror.textContent = input.value.slice(0, at)
+      const x = mirror.offsetWidth - input.scrollLeft
+      const shown =
+        document.activeElement === input &&
+        at === input.selectionEnd &&
+        x >= -1 &&
+        x <= input.clientWidth + 1
+      caret.style.display = shown ? '' : 'none'
+      caret.style.transform = `translateX(${x}px)`
+      // Solid while it moves, blinking again once it rests.
+      for (const a of caret.getAnimations()) a.currentTime = 0
+    }
+    place()
+    const input = inputRef.current
+    document.addEventListener('selectionchange', place)
+    input?.addEventListener('scroll', place)
+    input?.addEventListener('focus', place)
+    input?.addEventListener('blur', place)
+    window.addEventListener('resize', place)
+    return () => {
+      document.removeEventListener('selectionchange', place)
+      input?.removeEventListener('scroll', place)
+      input?.removeEventListener('focus', place)
+      input?.removeEventListener('blur', place)
+      window.removeEventListener('resize', place)
+    }
+  }, [value])
+
+  return { inputRef, mirrorRef, caretRef }
+}
+
 function PaletteDialog({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [sel, setSel] = useState(0)
   const navigate = useNavigate()
   const location = useLocation()
-  const inputRef = useRef<HTMLInputElement>(null)
+  const { inputRef, mirrorRef, caretRef } = useCaret(query)
   const listRef = useRef<HTMLDivElement>(null)
 
   // Body scroll lock and Escape, shared with the PDF modal.
   useModalChrome(onClose)
-
-  /* THE PANEL IS ALWAYS GLASS, ON EVERY PAGE AND AT ANY SCROLL POSITION.
-   *
-   * It used to take the bar's material in both of the bar's states — glass
-   * while the bar was glass, flat once it had docked — and to go flat on a
-   * reading page, which has no bar at all. The flat variant was dropped
-   * everywhere, including on the bar itself, so there is nothing left to
-   * match and no state to read.
-   *
-   * WHAT WENT WITH IT is worth knowing before anyone reintroduces a flat
-   * state: a `solid` flag read once on open, which had to read the nav's
-   * `data-past-about` attribute rather than its `.nav-docked` class. On a
-   * phone the palette opens from the mobile menu's Search row, which closes
-   * the menu and opens the palette in one click — and an open menu forces the
-   * bar UNDOCKED, because its panel hangs from the floating position. Both
-   * updates batch into one render, so an initialiser reading the class saw it
-   * still absent, took the glass, and then sat over a bar that re-docked flat
-   * behind it. The attribute tracks scroll alone and ignores the menu.
-   */
 
   const results = useMemo(() => search(query), [query])
 
@@ -111,7 +138,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     const previous = document.activeElement as HTMLElement | null
     inputRef.current?.focus()
     return () => previous?.focus?.()
-  }, [])
+  }, [inputRef])
 
   // Arrow keys move a highlight rather than focus (the aria-activedescendant
   // pattern), so the input keeps focus and keeps taking keystrokes.
@@ -172,15 +199,16 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-label="Search this site"
       >
-        <div className="palette-field">
-          <SearchIcon />
+        <div className="palette-field palette-glass">
+          <span ref={mirrorRef} className="palette-mirror" aria-hidden="true" />
+          <span ref={caretRef} className="palette-caret" aria-hidden="true" />
           <input
             ref={inputRef}
             className="palette-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Search sections, projects and the papers"
+            placeholder="Search or go anywhere"
             role="combobox"
             aria-expanded="true"
             aria-controls="palette-results"
@@ -189,11 +217,10 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             autoComplete="off"
             spellCheck={false}
           />
-          <kbd className="palette-key">Esc</kbd>
         </div>
 
         <div
-          className="palette-results"
+          className="palette-results palette-glass"
           id="palette-results"
           role="listbox"
           aria-label="Results"
@@ -213,6 +240,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
                 onMouseMove={() => setSel(i)}
                 onClick={() => run(entry)}
               >
+                <PaletteIcon entry={entry} />
                 <span className="palette-row-main">
                   <span className="palette-row-title">
                     {highlight(entry.title, query)}
@@ -230,12 +258,6 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
               </div>
             ))
           )}
-        </div>
-
-        <div className="palette-foot" aria-hidden="true">
-          <span>↑↓ navigate</span>
-          <span>Enter open</span>
-          <span>Esc close</span>
         </div>
 
         <span className="visually-hidden" aria-live="polite">

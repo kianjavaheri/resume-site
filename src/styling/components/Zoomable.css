@@ -25,17 +25,16 @@
        then draws no blur at all. */
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
-    cursor: zoom-out;
     animation: lightbox-fade 0.2s ease;
     /* The share of the screen the picture may take, each way. It fits inside
        both, so a wide picture is held by the width and a tall one by the
        height — and it is scaled UP to get there, which is the point. */
     --lb-w: 75vw;
-    --lb-h: 75vh;
+    --lb-h: min(75dvh, calc(100dvh - 100px));
 }
 
 /* Sized from the picture's own ratio (set inline), so it is exactly the
-   picture: the X sits on ITS corner, not on a letterboxed box around it.
+   picture, and a click beside it lands on the backdrop, not on a letterbox.
    content-box, so a plate's padding goes around the ratio, not into it. */
 .lightbox-pic {
     position: relative;
@@ -60,37 +59,36 @@
     border-radius: 0 !important;
 }
 
-/* The popup's buttons: white chips with a black glyph in BOTH themes. The
-   backdrop is dark in both, so the page's inverted fill (black in the light
-   theme) would all but vanish on it. */
+/* The popup's arrows: a tall grey chevron with no button behind it (Kian,
+   Dec 2026; they were white chips). Translucent white, not a fixed grey: the
+   backdrop is near black over a dark page but mid-grey over the white one, and
+   this stays readable on both. The hit area is much larger than the glyph. */
 .lightbox-btn {
     position: absolute;
-    width: 40px;
-    height: 40px;
-    border-radius: 4px !important;
-    background-color: #ffffff;
-    color: #111111;
+    width: 48px;
+    height: 128px;
+    background: none;
+    color: rgba(255, 255, 255, 0.6);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    transition: color 0.18s ease;
 }
 
-.lightbox-btn:hover {
-    background-image: linear-gradient(rgba(0, 0, 0, 0.07), rgba(0, 0, 0, 0.07));
+.lightbox-btn svg {
+    width: 20px;
+    height: 60px;
 }
 
-/* Above the picture's top-right corner rather than on it, so it never covers
-   part of what was opened. */
-.lightbox-close {
-    right: 0;
-    bottom: calc(100% + 12px);
+.lightbox-btn:hover,
+.lightbox-btn:focus-visible {
+    color: #ffffff;
 }
 
 /* Beside the picture, centred on it. A height-bound picture leaves wide side
    margins and a width-bound one leaves 12.5vw — at least 64px past 512px —
-   which is room for 40px and the gap. */
+   which is room for 48px and the gap. */
 .lightbox-prev,
 .lightbox-next {
     top: 50%;
@@ -98,11 +96,11 @@
 }
 
 .lightbox-prev {
-    right: calc(100% + 16px);
+    right: calc(100% + 8px);
 }
 
 .lightbox-next {
-    left: calc(100% + 16px);
+    left: calc(100% + 8px);
 }
 
 .lightbox-count {
@@ -129,15 +127,23 @@
 /* A phone's 75% is a small picture; it gets nearly the full width instead. */
 @media (max-width: 768px) {
     .lightbox {
-        --lb-w: 92vw;
+        --lb-w: min(92vw, calc(100vw - 32px));
+        /* Reserve the bottom row of controls even in landscape. */
+        --lb-h: min(75dvh, calc(100dvh - 144px));
     }
 
     /* 4vw of margin has no room for a button, so the arrows drop below the
        picture's two bottom corners, either side of the count. */
     .lightbox-prev,
     .lightbox-next {
-        top: calc(100% + 12px);
+        top: calc(100% + 8px);
+        height: 48px;
         transform: none;
+    }
+
+    .lightbox-btn svg {
+        width: 12px;
+        height: 36px;
     }
 
     .lightbox-prev {

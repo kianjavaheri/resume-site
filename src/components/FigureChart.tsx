@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useIsMobile } from './useIsMobile'
 import type { PaperChart } from '../content/charts'
 
@@ -152,6 +152,23 @@ function FigureChart({ chart, caption }: { chart: PaperChart; caption?: string }
       return Math.min(n - 1, Math.max(0, cur + (e.key === 'ArrowRight' ? 1 : -1)))
     })
   }
+
+  // The type is in viewBox units and would grow and shrink with the chart, so
+  // it was 21px in a wide column beside a 12px legend. Counter-scaled, it draws
+  // at the legend's 13px. Capped at 17 units, the most the gutters hold, which
+  // is where three charts share a row. The phone sizes are Paper.css's.
+  useLayoutEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const fit = () => {
+      const w = svg.getBoundingClientRect().width
+      if (w) svg.style.setProperty('--chart-type', `${Math.min(17, (13 * W) / w)}px`)
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(svg)
+    return () => ro.disconnect()
+  }, [W])
 
   const zeroCrossing = yMin < 0 && yMax > 0
 

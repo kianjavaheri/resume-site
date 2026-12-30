@@ -52,11 +52,21 @@
     padding: 22px 0;
     border-bottom: 1px solid var(--rule);
     color: var(--textcolor);
-    transition: background-image 0.15s ease;
+    position: relative;
+    isolation: isolate;
 }
 
-.contact-row:hover {
-    background-image: linear-gradient(var(--hover-tint), var(--hover-tint));
+/* The hover fill reaches 16px past the row on both sides, so the text has room
+   inside it and still lines up with the headline and the rules at rest. */
+.contact-row::before {
+    content: '';
+    position: absolute;
+    inset: 0 -16px;
+    z-index: -1;
+}
+
+.contact-row:hover::before {
+    background-image: linear-gradient(var(--nav-hover-tint), var(--nav-hover-tint));
 }
 
 .contact-row-label {
@@ -110,7 +120,7 @@
 
 /* A rule rather than a box, like the contact rows beside it. Focus thickens
    the rule to ink instead of drawing the site's focus outline around a field
-   that is already an obvious target. */
+   that is already an obvious target; App.css's focus rule leaves it out. */
 .contact-input {
     width: 100%;
     background: none;
@@ -127,7 +137,6 @@
 }
 
 .contact-input:focus-visible {
-    outline: none !important;
     border-bottom-color: var(--textcolor);
     box-shadow: 0 1px 0 var(--textcolor);
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useIsMobile } from './useIsMobile'
 import CaretDown from './CaretDown'
 import {
   WORK_DISCIPLINES,
@@ -25,22 +26,22 @@ function WorkFilterPill({
   onChangeDomain,
 }: WorkFilterPillProps) {
   const [openMenu, setOpenMenu] = useState<'discipline' | 'domain' | null>(null)
-  const [hidden, setHidden] = useState(false)
+  const mobile = useIsMobile()
+  const [hidden, setHidden] = useState(mobile)
   const pillRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const contact = document.getElementById('contact')
-    if (!contact || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        setHidden(entry.isIntersecting)
-        if (entry.isIntersecting) setOpenMenu(null)
-      },
-      { threshold: 0.15 }
-    )
-    io.observe(contact)
+    // On narrow screens the pill would cover the bio and coursework controls.
+    const section = document.getElementById(mobile ? 'projects' : 'contact')
+    if (!section || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([entry]) => {
+      const hide = mobile ? !entry.isIntersecting : entry.isIntersecting
+      setHidden(hide)
+      if (hide) setOpenMenu(null)
+    })
+    io.observe(section)
     return () => io.disconnect()
-  }, [])
+  }, [mobile])
 
   useEffect(() => {
     if (!openMenu) return

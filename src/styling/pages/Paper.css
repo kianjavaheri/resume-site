@@ -1,16 +1,23 @@
 .paper {
-    background: var(--page-base);
     color: var(--textcolor);
     min-height: 100vh;
-    --paper-max: 1560px;
+    /* The nav's own box, so the title lines up with "KJ" (it was 1560). */
+    --paper-max: var(--site-max);
     --paper-gutter: var(--site-gutter);
+    --section-nav-height: 44px;
+    /* Everything pinned over the text: the nav and the contents row. */
+    --paper-chrome: calc(var(--header-height) + var(--section-nav-height));
 }
 
 .paper-inner {
     width: 100%;
     max-width: var(--paper-max);
     margin: 0 auto;
-    padding: 0 var(--paper-gutter) 96px;
+    padding: 0 var(--paper-gutter);
+}
+
+.paper-tail {
+    padding-bottom: 96px;
 }
 
 /* The compact bar is pinned over these pages, so anchors and the sticky
@@ -187,22 +194,8 @@
     margin-bottom: 0;
 }
 
-.case-split-cta {
-    margin-top: 24px;
-    display: flex;
-}
-
-.case-expand-glyph {
-    font-size: 1.05rem;
-    line-height: 1;
-}
-
-/* Expanded full inline read (original reading flow beneath split intro) */
 .paper-full-read {
-    margin-top: clamp(52px, 6vw, 80px);
-    padding-top: clamp(40px, 5vw, 60px);
-    border-top: 1px solid var(--rule);
-    scroll-margin-top: calc(var(--header-height) + 16px);
+    margin-top: clamp(24px, 4vw, 64px);
 }
 
 /* Unpacked top-to-bottom Pentagram visual scroll */
@@ -568,99 +561,293 @@
     color: var(--muted-strong);
 }
 
-.paper-layout {
+/* ---- The reading area --------------------------------------------------- */
+/* components/ReadingArea.tsx. Two columns, title left and text right, on the
+   project's own colour; see docs/paper-pages.md. */
+.read-wrap {
+    width: 100%;
+    max-width: var(--paper-max);
+    margin: 0 auto;
+    padding: 0 var(--paper-gutter);
+}
+
+.read {
+    --read-pad: clamp(52px, 5vw, 84px);
+    /* About 95 characters. */
+    --read-measure: 56rem;
+}
+
+/* A jump puts the title clear of the pinned bars; the section's own padding
+   does most of that. */
+.read-section {
+    padding: var(--read-pad) 0;
+    scroll-margin-top: max(0px, calc(var(--paper-chrome) + 20px - var(--read-pad)));
+    position: relative;
+}
+
+/* The rule between sections, on the content's own box. */
+.read-section + .read-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: max(var(--paper-gutter), calc(50% - var(--paper-max) / 2 + var(--paper-gutter)));
+    right: max(var(--paper-gutter), calc(50% - var(--paper-max) / 2 + var(--paper-gutter)));
+    height: 1px;
+    background: var(--rule);
+}
+
+.read-row {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-    gap: clamp(40px, 5vw, 80px);
-    align-items: start;
-    margin-top: clamp(44px, 5vw, 64px);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 11fr);
+    column-gap: clamp(28px, 3vw, 48px);
+    row-gap: 28px;
 }
 
-.paper-toc {
+.read-section > * + * {
+    margin-top: clamp(40px, 4.5vw, 72px);
+}
+
+.read-side-stick {
     position: sticky;
-    top: calc(var(--header-height) + 28px);
-    max-height: calc(100vh - var(--header-height) - 56px);
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+    top: calc(var(--paper-chrome) + 28px);
 }
 
-.paper-toc-label {
-    font-size: 0.74rem;
+.read-title {
+    font-size: clamp(1.4rem, 1.7vw, 1.85rem);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: var(--textcolor);
+    overflow-wrap: anywhere;
+}
+
+/* A portrait picture under the title, short enough to stay whole while the
+   text beside it scrolls. */
+.read-side .paper-figure {
+    margin: 36px 0 0;
+}
+
+.read-side .paper-figure img {
+    max-height: calc(100svh - var(--paper-chrome) - 230px);
+    min-height: 320px;
+    object-fit: contain;
+    object-position: left top;
+}
+
+/* The wrapper would otherwise be a full-width box around a narrow picture. */
+.read-side .paper-figure .zoomable {
+    width: fit-content;
+    max-width: 100%;
+}
+
+.read-side .paper-figure figcaption {
+    max-width: 44ch;
+}
+
+/* Everything in the text column shares one right edge, except pictures and
+   the term grids, which take the whole column. */
+.read-main > * {
+    max-width: var(--read-measure);
+}
+
+.read-main > .paper-figure,
+.read-main > .paper-deflist {
+    max-width: none;
+}
+
+.read-main .paper-para {
+    font-size: 1.1875rem;
+    line-height: 1.6;
+    margin-bottom: 1.35em;
+}
+
+.read-main > :last-child {
+    margin-bottom: 0;
+}
+
+.read-main .paper-subheading {
+    font-size: 1.25rem;
     font-weight: 500;
-    color: var(--muted);
-    margin-bottom: 12px;
+    letter-spacing: -0.015em;
+    margin: 56px 0 16px;
 }
 
-.paper-toc-link {
-    font-size: 0.82rem;
-    line-height: 1.45;
-    color: var(--muted);
-    padding: 6px 0 6px 12px;
-    border-left: 1.5px solid transparent !important;
-    transition: color 0.15s, border-color 0.15s;
+.read-main .paper-subheading:first-child {
+    margin-top: 4px;
 }
 
-.paper-toc-link:hover {
-    color: var(--textcolor);
+.read-main .paper-figure img {
+    width: 100%;
+    max-height: none;
 }
 
-.paper-toc-active {
-    color: var(--textcolor);
-    border-left-color: var(--textcolor) !important;
+/* Term and detail pairs, and numbered steps, stand in columns and read across,
+   row by row, each under a rule. */
+.read-main > .paper-deflist,
+.read-main > .paper-list-ordered {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 36px clamp(24px, 2.4vw, 40px);
+    max-width: none;
+    padding: 0;
+    margin: 0 0 40px;
 }
 
-/* The reading measure. 780 rather than 700 — a wider text measure was asked for
-   area, and at 1rem/1.85 this is about 95 characters, at the top of what is
-   comfortable but still inside it. Going much past this is where a line
-   becomes hard to track back from. */
-.paper-article {
-    max-width: 780px;
+.read-main .paper-defitem,
+.read-main > .paper-list-ordered li {
+    border-top: 1px solid var(--rule);
+    padding-top: 14px;
 }
 
-.paper-section-title {
-    font-size: 1.1rem;
-    font-weight: 600;
+.read-main > .paper-deflist dt {
+    font-size: 1.05rem;
+    font-weight: 500;
     letter-spacing: -0.01em;
-    margin: 44px 0 18px;
-    /* Clears the jump target from the top of the viewport. */
-    /* Clears the sticky top bar (76px) with room to breathe. */
-    scroll-margin-top: 104px;
+    margin: 0;
 }
 
-.paper-section:first-child .paper-section-title {
-    margin-top: 0;
+.read-main > .paper-deflist dd {
+    margin-top: 8px;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--muted-strong);
 }
 
-/* The gate under the abstract. Filled with --textcolor and inverted against
-   the page, the same treatment as .scroll-top: it is the only action on a page
-   that is otherwise all reading, so it takes the loudest thing the site has
-   rather than the quiet underlined .paper-link the PDF and library links use
-   in the header above. Hover is a layered --hover-tint-inverse, per the site's
-   hover convention — the normal tint is keyed to the page and would be
-   invisible on this fill. */
-.paper-expand {
+.read-main > .paper-list-ordered {
+    counter-reset: step;
+}
+
+.read-main > .paper-list-ordered li {
+    list-style: none;
+    font-size: 1.05rem;
+    line-height: 1.5;
+}
+
+.read-main > .paper-list-ordered li::before {
+    counter-increment: step;
+    content: counter(step);
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.84rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Bullets stay bullets, one under another: as a grid they had no order to
+   read in and a second level looked like more of the first (Kian, on the
+   capstone). */
+.read-main > .paper-list:not(.paper-list-ordered) {
+    gap: 14px;
+    padding-left: 1.15em;
+    margin-bottom: 32px;
+    font-size: 1.1875rem;
+}
+
+.read-main > .paper-list:not(.paper-list-ordered) li {
+    font-size: inherit;
+    line-height: 1.5;
+    padding-left: 0.3em;
+}
+
+.read-main > .paper-list li::marker {
+    color: var(--muted);
+}
+
+.read-main > .paper-list.paper-list-nested {
+    margin-top: -20px;
+    margin-left: 1.45em;
+    gap: 8px;
+    font-size: 1.0625rem;
+    color: var(--muted-strong);
+}
+
+.read-main.paper-references {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 22px clamp(24px, 2.4vw, 40px);
+    align-items: start;
+}
+
+/* Pictures that follow one another: one row, all the same height, filling the
+   width. Each grows by its own ratio from a basis of its 12px side padding, so
+   the space left for the picture itself is in proportion to its shape. */
+.read-set-pictures {
     display: flex;
-    margin: 4px 0 8px;
+    gap: clamp(24px, 2.4vw, 40px);
 }
 
-.paper-expand-btn {
-    display: inline-flex;
+.read-set-pictures > * {
+    flex: var(--ratio) 1 24px;
+    min-width: 0;
+}
+
+/* Too narrow to read three across. */
+@media (max-width: 1024px) {
+    .read-set-pictures {
+        flex-direction: column;
+        gap: 32px;
+    }
+
+    .read-set-pictures > * {
+        flex: none;
+    }
+}
+
+/* Charts that follow one another, side by side. */
+.read-set {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+    gap: 32px clamp(24px, 2.4vw, 40px);
+    /* By the captions: only some charts have a legend above the plot. */
+    align-items: end;
+}
+
+.read-set .paper-chart,
+.read-set-pictures .paper-figure {
+    margin: 0;
+}
+
+.read-set-pictures .paper-figure img {
+    width: 100%;
+    max-height: none;
+}
+
+/* The project pages' carousel (components/FigureStrip.tsx): the landing page's
+   strip, plus arrows. Its strip-* classes are in HeroShowcase.css. */
+.figure-strip {
+    --strip-height-limit: clamp(180px, 60svh, 600px);
+    --strip-gap: 10px;
+}
+
+.figure-strip-bar {
+    display: flex;
     align-items: center;
-    gap: 12px;
-    font-size: 0.86rem;
-    font-weight: 500;
-    color: var(--bgcolor);
-    background-color: var(--textcolor);
-    border-radius: 4px !important;
-    padding: 12px 20px;
-    cursor: pointer;
-    transition: background-image 0.15s;
+    justify-content: space-between;
+    padding-bottom: 4px;
 }
 
-.paper-expand-btn:hover {
-    background-image: linear-gradient(var(--hover-tint-inverse), var(--hover-tint-inverse));
+.figure-strip-arrows {
+    display: flex;
+    gap: 4px;
+    margin-right: -8px;
+}
+
+.figure-strip-arrow {
+    display: inline-flex;
+    padding: 14px;
+    background: none;
+    color: var(--textcolor);
+    border-radius: 4px !important;
+    cursor: pointer;
+}
+
+.figure-strip-arrow:hover {
+    background-image: linear-gradient(var(--nav-hover-tint), var(--nav-hover-tint));
+}
+
+/* Figures cropped from a white document keep a white plate. */
+.figure-strip-plate .strip-media {
+    background: #ffffff;
 }
 
 .paper-para {
@@ -806,7 +993,7 @@
     margin-top: 10px;
 }
 
-/* Same opt-out for a lone figure — see .paper-carousel-plain. */
+/* Same opt-out for a lone figure as `plain` on a carousel. */
 .paper-figure-plain img {
     background: none;
     padding: 0;
@@ -817,162 +1004,6 @@
    fold on arrival. */
 .paper-intro-figure {
     margin-top: 24px;
-}
-
-/* ---- Figure carousel --------------------------------------------------- */
-/* A run of consecutive figures shown one at a time. Opt-in per section, via
-   `carouselSections` in content/papers.ts. See components/FigureCarousel.tsx
-   for why every slide stays mounted and why the frame reserves its height. */
-.paper-carousel {
-    margin: 0 0 28px;
-    max-width: 700px;
-}
-
-/* The white plate .paper-figure img carries, moved onto the frame so the
-   slides letterbox onto white rather than onto the page.
-
-   content-box is deliberate: the inline aspect-ratio is computed from the
-   TALLEST slide's own pixels, so it has to apply to the content box, not to
-   the border box the global border-box reset would otherwise hand it. */
-.paper-carousel-frame {
-    position: relative;
-    box-sizing: content-box;
-    --plate: 12px;
-    background: #ffffff;
-    border-radius: 0 !important;
-    padding: var(--plate);
-    overflow: hidden;
-}
-
-/* An absolutely positioned replaced element does NOT resolve `auto` width from
-   its insets — it falls back to the image's intrinsic size — so the box is
-   given explicitly and `contain` fits the slide inside it. */
-/* IT SLIDES NOW, it does not crossfade. This used to be an opacity swap, on
-   the reasoning that a set of diagrams is not a sequence in space and so has
-   no direction to honour. Two things changed that: the carousel advances by
-   ITSELF every six seconds, and the dots below it let a reader jump from
-   slide 1 to slide 5. Both of those are movement through an ordered set, and
-   a fade says nothing about which way you went. It is also the About
-   gallery's motion, and the site has one slider register, not two.
-
-   Every slide stays mounted and is parked off-frame at ±100%; only the class
-   moves. `visibility` rides along with the transform so a parked slide is not
-   in the accessibility tree or hit-testable — `opacity` alone would leave
-   them all clickable on top of each other. */
-.paper-carousel-img {
-    position: absolute;
-    top: var(--plate);
-    left: var(--plate);
-    width: calc(100% - 2 * var(--plate));
-    height: calc(100% - 2 * var(--plate));
-    object-fit: contain;
-    /* Parked to the right by default, which is where a slide that has not
-       been reached yet should come from. */
-    transform: translateX(100%);
-    visibility: hidden;
-    transition:
-        transform 0.45s var(--ease-in-out-cubic),
-        visibility 0s linear 0.45s;
-}
-
-/* Already passed: parked to the LEFT, so going back brings it in from the
-   side it left toward. */
-.paper-carousel-img-before {
-    transform: translateX(-100%);
-}
-
-.paper-carousel-img-on {
-    transform: translateX(0);
-    visibility: visible;
-    transition:
-        transform 0.45s var(--ease-in-out-cubic),
-        visibility 0s linear 0s;
-}
-
-/* A full-frame slide is the motion this setting exists to suppress. The
-   pictures still change, so the controls keep their feedback. */
-@media (prefers-reduced-motion: reduce) {
-    .paper-carousel-img {
-        transition: visibility 0s linear 0.2s, opacity 0.2s ease;
-        transform: none;
-        opacity: 0;
-    }
-
-    .paper-carousel-img-before {
-        transform: none;
-    }
-
-    .paper-carousel-img-on {
-        transition: visibility 0s linear 0s, opacity 0.2s ease;
-        transform: none;
-        opacity: 1;
-    }
-}
-
-/* Slides that bring their own background. The plate is there for the papers'
-   cropped charts, which are white and would show as a bright slab on a dark
-   page; a DARK image wants the opposite, and the plate draws a white ring
-   around it. One variable moves the padding and the slides' inset together. */
-.paper-carousel-plain .paper-carousel-frame {
-    --plate: 0px;
-    background: none;
-}
-
-.paper-carousel-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-top: 12px;
-    padding: 0 2px;
-}
-
-/* The figcaption's type: this label IS the slide's caption, it just shares a
-   row with the controls. */
-.paper-carousel-label {
-    margin: 0;
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-}
-
-.paper-carousel-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex: none;
-}
-
-/* The About gallery's arrows and counter exactly — same glyphs, same bare
-   treatment, same micro-label — so the site has one slider register rather
-   than two. */
-.paper-carousel-arrow {
-    display: inline-flex;
-    align-items: center;
-    background: none;
-    border: none;
-    color: var(--textcolor);
-    padding: 4px 8px;
-    cursor: pointer;
-    transition: opacity 0.15s;
-}
-
-.paper-carousel-arrow:hover {
-    opacity: 0.45;
-}
-
-.paper-carousel-arrow:focus-visible {
-    outline: 2px solid var(--textcolor);
-    outline-offset: 2px;
-}
-
-.paper-carousel-count {
-    font-size: 0.65rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
 }
 
 /* The mod's live download count (components/CurseForgeDownloads.tsx). A quiet
@@ -1239,7 +1270,12 @@
    Background charts use, and they are declared here as well as on .paper-chart
    because the two blocks are independent — neither is nested in the other. */
 .paper-survey {
-    margin: 0 0 28px;
+    /* Pickers on the left and the chart beside them, on the page's own two
+       columns; stacked under 960px. */
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 11fr);
+    gap: 28px clamp(28px, 3vw, 48px);
+    align-items: start;
     --chart-s1: #3987e5;
     --chart-s2: #d95926;
 }
@@ -1341,7 +1377,7 @@
    step with the copy. Measured: 53px at the shortest, 131px at question 11,
    in a 678px column. */
 .paper-survey-prompt-block {
-    margin: 22px 0 18px;
+    margin: 0 0 18px;
 }
 
 .paper-survey-heading {
@@ -1568,13 +1604,14 @@
 
 .paper-chart-tick {
     fill: var(--muted);
-    font-size: 15px;
+    /* --chart-type: 13px on screen at any width, set by FigureChart. */
+    font-size: var(--chart-type, 15px);
     font-variant-numeric: tabular-nums;
 }
 
 .paper-chart-axis-title {
     fill: var(--muted);
-    font-size: 15px;
+    font-size: var(--chart-type, 15px);
 }
 
 .paper-chart-line {
@@ -1615,7 +1652,7 @@ circle.paper-chart-s2 {
    goes unread, so the axis and the tooltip carry the rest. */
 .paper-chart-end-label {
     fill: var(--muted);
-    font-size: 15px;
+    font-size: var(--chart-type, 15px);
     font-variant-numeric: tabular-nums;
 }
 
@@ -1623,7 +1660,7 @@ circle.paper-chart-s2 {
     display: flex;
     flex-wrap: wrap;
     gap: 6px 20px;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     color: var(--muted);
 }
 
@@ -1700,8 +1737,8 @@ circle.paper-chart-s2 {
 }
 
 .paper-chart figcaption {
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
+    font-size: 0.8125rem;
+    letter-spacing: 0.01em;
     color: var(--muted);
     margin-top: 10px;
 }
@@ -1902,14 +1939,20 @@ circle.paper-chart-s2 {
         max-height: min(56vh, 420px);
     }
 
-    .paper-toc {
-        display: none;
+    .read-row,
+    .paper-survey {
+        grid-template-columns: minmax(0, 1fr);
     }
 
-    .paper-layout {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0;
-        margin-top: 36px;
+    /* One column: the side picture drops below its text, where it was. */
+    .read-side,
+    .read-side-stick {
+        display: contents;
+    }
+
+    .read-side .paper-figure {
+        order: 1;
+        margin-top: 0;
     }
 }
 
@@ -1947,22 +1990,19 @@ circle.paper-chart-s2 {
         padding: 16px;
     }
 
-    .paper-inner {
-        padding: 0 var(--paper-gutter) 72px;
+    .paper-tail {
+        padding-bottom: 72px;
     }
 
-    .paper-section-title {
-        scroll-margin-top: 92px;
+    .read-main .paper-para,
+    .read-main > .paper-list:not(.paper-list-ordered) {
+        font-size: 1rem;
     }
 
     .paper-para,
     .paper-list li {
         font-size: 0.95rem;
         line-height: 1.75;
-    }
-
-    .paper-carousel-bar {
-        align-items: flex-start;
     }
 }
 
@@ -2127,7 +2167,7 @@ circle.paper-chart-s2 {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 2px;
+    height: 1px;
     background: var(--textcolor);
     transform: scaleX(0);
     transform-origin: left center;
@@ -2155,7 +2195,8 @@ circle.paper-chart-s2 {
     height: 1em;
 }
 
-.paper-section-title:hover .paper-anchor,
+.read-title:hover .paper-anchor,
+.case-split-heading:hover .paper-anchor,
 .paper-subheading:hover .paper-anchor,
 .paper-anchor:focus-visible,
 .paper-anchor:hover {
@@ -2176,9 +2217,9 @@ circle.paper-chart-s2 {
 }
 
 /* A subheading is a jump target now, so it needs the same clearance under the
-   sticky bar that .paper-section-title has. */
+   sticky bar that a section has. */
 .paper-subheading {
-    scroll-margin-top: 104px;
+    scroll-margin-top: calc(var(--paper-chrome) + 24px);
 }
 
 /* ── 404 ─────────────────────────────────────────────────────────────────── */
@@ -2218,10 +2259,6 @@ circle.paper-chart-s2 {
 }
 
 @media (max-width: 768px) {
-    .paper-subheading {
-        scroll-margin-top: 92px;
-    }
-
     /* No hover on a phone, so the anchors would only ever be reachable by a
        keyboard that isn't there. The heading ids still work as links. */
     .paper-anchor {

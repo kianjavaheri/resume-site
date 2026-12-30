@@ -1,5 +1,4 @@
 .home {
-    background: var(--page-base);
     color: var(--textcolor);
     min-height: 100vh;
 }

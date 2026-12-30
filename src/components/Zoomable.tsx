@@ -7,8 +7,8 @@ import './../styling/components/Zoomable.css'
 // Click-to-enlarge for the paper pages' figures and the About gallery's
 // photos. Hovering a picture shows the zoom-in cursor; a click opens it in a
 // popup at about 75% of the screen (92% wide on a phone), over a blurred
-// backdrop, with an X at its top right. Esc, the X, or a click outside the
-// picture closes it. It replaced a magnifying lens (Dec 2026) — see
+// backdrop. Esc or a click outside the picture closes it; Kian had the X
+// taken off (Dec 2026). It replaced a magnifying lens (Dec 2026) — see
 // docs/paper-pages.md.
 //
 // A carousel passes its `slides`, and the popup gets arrows (and the arrow
@@ -37,17 +37,18 @@ interface Shown {
 
 const opaque = (c: string) => c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)
 
-
 function Chevron({ dir }: { dir: 'prev' | 'next' }) {
-  // The carousels' own glyphs, so the site keeps one arrow pair.
+  // Tall and shallow, not the carousels' square glyph: with no button behind it
+  // the mark has to carry its own size. Sized in Zoomable.css.
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 20 60" fill="none" aria-hidden="true">
       <path
-        d={dir === 'prev' ? 'M10 3L5 8L10 13' : 'M6 3L11 8L6 13'}
+        d={dir === 'prev' ? 'M17 3L3 30L17 57' : 'M3 3L17 30L3 57'}
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
       />
     </svg>
   )
@@ -72,7 +73,7 @@ function Lightbox({
   const close = useCallback(() => onClose(shownRef.current.i), [onClose])
   // Not `pinViewport`: pinching to look closer is the point of opening it.
   useModalChrome(close)
-  const closeRef = useRef<HTMLButtonElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
   const n = slides?.length ?? 0
   const latest = useRef(0)
 
@@ -108,14 +109,12 @@ function Lightbox({
     return () => window.removeEventListener('keydown', onKey)
   }, [go, n])
 
-  // Focus goes to the X on open and back to where it was on close, so a
+  // Focus moves into the popup on open and back to where it was on close, so a
   // keyboard reader is neither stranded behind the backdrop nor dropped at the
-  // top of the page. `focusVisible: false`: the popup is always opened by a
-  // pointer (the pictures are not focusable), and a ring on the X after a
-  // click reads as a mistake. Tab still shows it.
+  // top of the page.
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
-    closeRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
+    dialogRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
     return () => prev?.focus?.({ preventScroll: true })
   }, [])
 
@@ -145,7 +144,15 @@ function Lightbox({
   )
 
   return createPortal(
-    <div className="lightbox" role="dialog" aria-modal="true" aria-label={shown.alt || 'Image'} onClick={close}>
+    <div
+      ref={dialogRef}
+      tabIndex={-1}
+      className="lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label={shown.alt || 'Image'}
+      onClick={close}
+    >
       <div
         className={`lightbox-pic${plate ? ' lightbox-pic-plate' : ''}`}
         style={{ '--lb-ratio': shown.ratio } as CSSProperties}
@@ -154,10 +161,9 @@ function Lightbox({
         onTouchEnd={n > 1 ? onTouchEnd : undefined}
       >
         <img src={shown.src} alt={shown.alt} />
-        <button ref={closeRef} type="button" className="lightbox-btn lightbox-close" onClick={close} aria-label="Close">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+        {/* For screen readers only, which have no backdrop to click. */}
+        <button type="button" className="visually-hidden" onClick={close}>
+          Close
         </button>
         {n > 1 ? (
           <>
@@ -190,8 +196,8 @@ function Zoomable({
   // through them. Without it, the popup shows the one picture clicked.
   slides?: ZoomSlide[]
   index?: number
-  // The carousels pass `takeOver` here: opening a picture is the reader
-  // taking charge, so autoplay stops for good, as an arrow click does.
+  // The About gallery passes `takeOver` here (opening a picture is the reader
+  // taking charge, so autoplay stops for good); the strips hold still.
   onOpen?: () => void
   // Called with the slide the popup was on, so the carousel can follow.
   onClose?: (i: number) => void
@@ -213,9 +219,11 @@ function Zoomable({
     if (!(img instanceof HTMLImageElement) || !img.naturalWidth) return
     const root = rootRef.current
     onOpen?.()
+    // A strip shows several slides at once, so each <img> says which it is.
+    const own = img.dataset.zoomIndex
     setOpen({
       first: {
-        i: index,
+        i: own ? Number(own) : index,
         src: img.currentSrc || img.src,
         alt: img.alt,
         ratio: img.naturalWidth / img.naturalHeight,

@@ -2,7 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { excerpt, search, type SearchEntry, type SearchKind } from '../content/search'
 import { flushSync } from 'react-dom'
-import SearchIcon from './SearchIcon'
+import { useIsMobile } from './useIsMobile'
+import { contactLinks, isMailto } from '../content/contact-links'
+import BackgroundToggle from './BackgroundToggle'
+import SectionNav, { type SectionLink } from './SectionNav'
 import { openPalette, shortcutLabel } from './openPalette'
 import './../styling/components/Nav.css'
 
@@ -17,10 +20,16 @@ const KIND_LABEL: Record<SearchKind, string> = {
 
 interface NavbarProps {
   progressRef?: React.RefObject<HTMLDivElement>
+  // A project page's sections: they get a row of their own under the nav.
+  sections?: SectionLink[]
+  // A project page with a colour of its own: offer black instead.
+  backgroundToggle?: boolean
 }
 
-function Navbar({ progressRef }: NavbarProps) {
-  const [menuOpen, setMenuOpen] = useState(false)
+function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
+  const mobile = useIsMobile()
+  const menuRef = useRef<HTMLDialogElement>(null)
+  const close = () => menuRef.current?.close()
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchSel, setSearchSel] = useState(0)
@@ -32,9 +41,13 @@ function Navbar({ progressRef }: NavbarProps) {
   const isWorkPage = location.pathname.startsWith('/projects/')
 
   useEffect(() => {
-    setMenuOpen(false)
+    close()
     setSearchOpen(false)
   }, [location.pathname])
+
+  useEffect(() => {
+    if (!mobile) close()
+  }, [mobile])
 
   // Open the drawer and focus its input inside the click itself. flushSync
   // applies the open class before focus() runs, and focusing within the user's
@@ -108,8 +121,6 @@ function Navbar({ progressRef }: NavbarProps) {
     }
   }
 
-  const close = () => setMenuOpen(false)
-
   // The compact bar (desktop) and the sticky bar (<=768px) hide while the
   // reader scrolls down and come back on any scroll up, after the reference.
   // Desktop Home: the compact bar only exists once the masthead has scrolled
@@ -160,20 +171,24 @@ function Navbar({ progressRef }: NavbarProps) {
     }
   }
 
+  const wordmark = (
+    <Link
+      to="/"
+      className="site-wordmark"
+      onClick={() => {
+        close()
+        if (isHome) window.scrollTo({ top: 0, behavior: 'smooth' })
+      }}
+    >
+      <span>Kian</span> <span>Javaheri</span>
+    </Link>
+  )
+
   return (
     <>
-      <header ref={headerRef} className={`site-header${isHome ? '' : ' site-header-page'}${barHidden && !menuOpen ? ' site-header-hidden' : ''}`}>
+      <header ref={headerRef} className={`site-header${isHome ? '' : ' site-header-page'}${barHidden ? ' site-header-hidden' : ''}`}>
         <div className="site-header-inner">
-          <Link
-            to="/"
-            className="site-wordmark"
-            onClick={() => {
-              close()
-              if (isHome) window.scrollTo({ top: 0, behavior: 'smooth' })
-            }}
-          >
-            <span>Kian</span> <span>Javaheri</span>
-          </Link>
+          {wordmark}
 
           <nav className="site-nav" aria-label="Primary">
             <a
@@ -202,39 +217,22 @@ function Navbar({ progressRef }: NavbarProps) {
             </button>
           </div>
 
-          <div className="site-mobile-controls">
-            <button
-              type="button"
-              className="site-nav-icon-btn"
-              onClick={() => {
-                close()
-                openSearch()
-              }}
-              aria-label="Search"
-            >
-              <SearchIcon />
-            </button>
-            <button
-              type="button"
-              className="site-hamburger"
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-expanded={menuOpen}
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            >
-              {menuOpen ? (
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M4 4L16 16M16 4L4 16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
-                </svg>
-              ) : (
-                <svg width="22" height="20" viewBox="0 0 22 20" fill="none" aria-hidden="true">
-                  <path d="M1 6.5H21M1 13.5H21" stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" />
-                </svg>
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            className="site-hamburger"
+            aria-haspopup="dialog"
+            aria-label="Open menu"
+            onClick={() => {
+              const menu = menuRef.current
+              menu?.showModal()
+              if (menu) menu.scrollTop = 0
+            }}
+          >
+            <span />
+          </button>
         </div>
 
-        {progressRef ? (
+        {progressRef && !sections?.length ? (
           <div className="paper-progress" ref={progressRef} aria-hidden="true" />
         ) : null}
       </header>
@@ -274,9 +272,14 @@ function Navbar({ progressRef }: NavbarProps) {
             <button type="button" className="site-nav-link" tabIndex={showCompact ? undefined : -1} onClick={openSearch}>
               Search
             </button>
+            {backgroundToggle ? <BackgroundToggle tabIndex={showCompact ? undefined : -1} /> : null}
           </div>
         </div>
       </div>
+
+      {sections?.length ? (
+        <SectionNav items={sections} lowered={!barHidden && !searchOpen} progressRef={progressRef} />
+      ) : null}
 
       {/* Pentagram-style full-width top search drawer (Command Palette remains on ⌘K / /) */}
       <div
@@ -324,7 +327,8 @@ function Navbar({ progressRef }: NavbarProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={onSearchKeyDown}
-              placeholder="Find work by project, topic, skill, or course"
+              placeholder={mobile ? 'Search this site' : 'Find work by project, topic, skill, or course'}
+              aria-label="Search this site"
               autoComplete="off"
               spellCheck={false}
             />
@@ -383,13 +387,29 @@ function Navbar({ progressRef }: NavbarProps) {
         </div>
       </div>
 
-      {menuOpen && (
-        <div className="mobile-menu" role="dialog" aria-label="Navigation menu">
+      <dialog ref={menuRef} className="mobile-menu" aria-label="Navigation menu">
+        <div className="mobile-menu-top">
+          {wordmark}
+          <button type="button" className="site-hamburger" onClick={close} aria-label="Close menu">
+            <span />
+          </button>
+        </div>
+        <nav className="mobile-menu-links" aria-label="Mobile navigation">
           <a href="/#projects" onClick={goToSection('projects')}>Work</a>
           <a href="/#about" onClick={goToSection('about')}>About</a>
+          <button type="button" onClick={() => { close(); openSearch() }}>Search</button>
           <a href="/#contact" onClick={goToSection('contact')}>Contact</a>
+        </nav>
+        <div className="mobile-menu-footer">
+          <span>Social</span>
+          <div>
+            {contactLinks.filter(link => !isMailto(link.href)).map(link => (
+              <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
+            ))}
+          </div>
+          {backgroundToggle && <><span>Black background</span><BackgroundToggle /></>}
         </div>
-      )}
+      </dialog>
     </>
   )
 }

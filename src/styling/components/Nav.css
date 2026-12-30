@@ -7,13 +7,11 @@
    Desktop, it is NOT sticky: it scrolls away with the page, so
    --header-height (the height of chrome pinned over content) is 0 there and
    --masthead-height (what it occupies at the top) is what the hero subtracts.
-   At <=768px it collapses to the old 60px sticky bar with a hamburger. */
+   At <=768px it collapses to a compact sticky bar with a hamburger. */
 .site-header {
     position: relative;
     z-index: 100;
     width: 100%;
-    background: var(--bgcolor);
-    transition: background-color 0.2s ease;
 }
 
 .site-header-inner {
@@ -109,13 +107,13 @@
     left: 0;
     right: 0;
     z-index: 100;
-    background: var(--bgcolor);
+    background: var(--backdrop);
     transform: translateY(-100%);
     visibility: hidden;
     transition:
         transform 0.38s var(--ease-editorial),
         visibility 0s linear 0.38s,
-        background-color 0.2s ease;
+        background-color var(--scheme-fade) var(--ease-in-out-cubic);
 }
 
 .site-compact-shown {
@@ -124,7 +122,7 @@
     transition:
         transform 0.38s var(--ease-editorial),
         visibility 0s,
-        background-color 0.2s ease;
+        background-color var(--scheme-fade) var(--ease-in-out-cubic);
 }
 
 .site-compact-inner {
@@ -146,29 +144,36 @@
     font-size: var(--masthead-size);
 }
 
+.site-compact-links {
+    grid-column: 2 / 4;
+}
+
 .site-compact-utils {
     grid-column: 4;
 }
 
-.site-nav-icon-btn {
+/* Black background on/off (BackgroundToggle.tsx), after Search on a project
+   page. Behaves like the text links beside it: muted, ink on hover. */
+.site-bg-toggle {
+    align-self: center;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
+    margin-left: 4px;
     background: none;
-    color: var(--textcolor);
+    color: var(--muted);
     cursor: pointer;
-    transition: opacity 0.15s ease;
 }
 
-.site-nav-icon-btn:hover {
-    opacity: 0.65;
+.site-bg-toggle:hover {
+    color: var(--textcolor);
 }
 
-.site-nav-icon-btn .search-icon {
-    width: 16px;
-    height: 16px;
+.site-bg-toggle svg {
+    width: 18px;
+    height: 18px;
 }
 
 /* The reading bar pins to the top of the screen on desktop, where the
@@ -178,6 +183,109 @@
     top: 0;
     bottom: auto;
     z-index: 101;
+}
+
+/* ── A project page's contents row (SectionNav.tsx) ─────────────────────────
+   Pinned under the nav, on top of the page's own colour. Four states, all one
+   transform, on the nav's own timing so the two move as a single piece:
+   tucked away or showing, with the nav above it or without. */
+.section-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 99;
+    height: var(--section-nav-height);
+    background: var(--backdrop);
+    border-bottom: 1px solid var(--rule);
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition:
+        transform 0.38s var(--ease-editorial),
+        visibility 0s linear 0.38s,
+        background-color var(--scheme-fade) var(--ease-in-out-cubic);
+}
+
+/* Tucks up behind the nav. The nav's height is a fraction of a pixel, so the
+   two bars' edges round apart and the page showed through the hairline. */
+.section-nav::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -4px;
+    height: 8px;
+    background: inherit;
+    z-index: -1;
+}
+
+.section-nav-lowered {
+    transform: translateY(calc(var(--header-height) - 100%));
+}
+
+.section-nav-on {
+    transform: none;
+    visibility: visible;
+    transition:
+        transform 0.38s var(--ease-editorial),
+        visibility 0s,
+        background-color var(--scheme-fade) var(--ease-in-out-cubic);
+}
+
+.section-nav-on.section-nav-lowered {
+    transform: translateY(var(--header-height));
+}
+
+.section-nav-list {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 100%;
+    max-width: var(--site-max);
+    margin: 0 auto;
+    padding: 0 calc(var(--site-gutter) - 10px);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.section-nav-list::-webkit-scrollbar {
+    display: none;
+}
+
+.section-nav-link {
+    flex: none;
+    padding: 6px 10px;
+    border-radius: 4px !important;
+    font-size: 0.86rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+/* Centred with auto margins, not `justify-content: center`: that would push
+   the start of a list too long for the screen out of reach of the scroll. */
+.section-nav-link:first-child {
+    margin-left: auto;
+}
+
+.section-nav-link:last-child {
+    margin-right: auto;
+}
+
+.section-nav-link:hover {
+    color: var(--textcolor);
+    background-image: linear-gradient(var(--nav-hover-tint), var(--nav-hover-tint));
+}
+
+/* A fill, not just ink: on the green and red pages muted is nearly full ink. */
+.section-nav-active {
+    color: var(--textcolor);
+    background-color: color-mix(in srgb, var(--textcolor) 16%, transparent);
+}
+
+/* Exactly over the row's own 1px rule, so it reads as that rule filling in. */
+.section-nav .paper-progress {
+    bottom: -1px;
 }
 
 /* ── Pentagram Full-Width Search Drawer (smooth slide + frosted blur veil) ── */
@@ -211,6 +319,10 @@
 
 .nav-search-drawer {
     width: 100%;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
     background: var(--bgcolor);
     color: var(--textcolor);
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.16);
@@ -415,65 +527,179 @@
 }
 
 /* ── Mobile Header & Drawer ───────────────────────────── */
-.site-mobile-controls {
-    display: none;
-    align-items: center;
-    gap: 10px;
-}
-
 .site-hamburger {
-    display: inline-flex;
+    display: none;
+    width: 70px;
+    height: 44px;
     align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    margin-right: -6px;
     background: none;
-    color: var(--textcolor);
+    color: inherit;
     cursor: pointer;
-    transition: opacity 0.15s ease;
 }
 
-.site-hamburger:hover {
-    opacity: 0.6;
+.site-hamburger span {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 30px;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+    border-radius: 999px !important;
+}
+
+.site-hamburger span::before,
+.site-hamburger span::after {
+    content: '';
+    grid-area: 1 / 1;
+    width: 35px;
+    height: 1px;
+    background: currentColor;
+    transform: translateY(-4px);
+}
+
+.site-hamburger span::after {
+    transform: translateY(4px);
+}
+
+body:has(.mobile-menu[open]) {
+    overflow: hidden;
 }
 
 .mobile-menu {
-    display: none;
+    --textcolor: white;
+    --muted: #aaa;
+    --accent-ink: white;
+    --menu-gap: clamp(7px, 2vw, 10px);
     position: fixed;
-    top: var(--bar-height);
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 99;
-    background: var(--bgcolor);
-    padding: 20px var(--site-gutter) 40px;
-    flex-direction: column;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    background: #000;
+    color: white;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--site-gutter) max(24px, env(safe-area-inset-bottom));
+    opacity: 0;
+    transition: opacity 0.2s ease, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
 }
 
-.mobile-menu a {
+.mobile-menu::backdrop {
+    background: transparent;
+}
+
+.mobile-menu[open] {
+    opacity: 1;
+}
+
+@starting-style {
+    .mobile-menu[open] { opacity: 0; }
+}
+
+.mobile-menu-top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #000;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 0;
-    font-size: 1.35rem;
+    height: var(--bar-height);
+}
+
+.mobile-menu .site-hamburger span {
+    background: #909090;
+    color: #000;
+}
+
+.mobile-menu .site-hamburger span::before,
+.mobile-menu .site-hamburger span::after,
+.site-header:has(~ .mobile-menu[open]) .site-hamburger span::before,
+.site-header:has(~ .mobile-menu[open]) .site-hamburger span::after {
+    transform: none;
+}
+
+.mobile-menu-links {
+    display: grid;
+    gap: var(--menu-gap);
+    margin-top: clamp(16px, 4.6dvh, 40px);
+}
+
+.mobile-menu-links > * {
+    display: grid;
+    place-items: center;
+    background: #181818;
+    color: white;
+    border-radius: 8px !important;
+    min-height: clamp(48px, 8.6dvh, 72px);
+    font-size: clamp(1.5rem, 7vw, 2.125rem);
     font-weight: 400;
-    letter-spacing: -0.02em;
-    color: var(--textcolor);
-    background: none;
-    text-align: left;
-    border-bottom: 1px solid var(--rule);
+    letter-spacing: -0.035em;
     cursor: pointer;
+}
+
+.mobile-menu-links > :first-child {
+    min-height: clamp(112px, min(45.5dvh, 78vw), 480px);
+    border-radius: 999px !important;
+    background: white;
+    color: #000;
+}
+
+.mobile-menu-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 16px var(--menu-gap);
+    margin-top: clamp(24px, 6.5dvh, 56px);
+    border-top: 1px solid #333;
+    padding-top: 14px;
+    font-size: 0.95rem;
+}
+
+.mobile-menu-footer a {
+    display: block;
+    width: fit-content;
+    line-height: 1.7;
+    text-decoration: underline;
+}
+
+.mobile-menu-footer .site-bg-toggle {
+    margin: -6px 0 0 -7px;
+}
+
+@keyframes menu-rise {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .site-hamburger span::before,
+    .site-hamburger span::after {
+        transition: transform 0.2s var(--ease-editorial);
+    }
+
+    .mobile-menu[open] .mobile-menu-links > *,
+    .mobile-menu[open] .mobile-menu-footer {
+        animation: menu-rise 0.42s var(--ease-editorial) backwards;
+        animation-delay: 0.14s;
+    }
+
+    @starting-style {
+        .mobile-menu[open] .site-hamburger span::before { transform: translateY(-4px); }
+        .mobile-menu[open] .site-hamburger span::after { transform: translateY(4px); }
+    }
+
+    .mobile-menu[open] .mobile-menu-links > :nth-child(2) { animation-delay: 0.38s; }
+    .mobile-menu[open] .mobile-menu-links > :nth-child(3) { animation-delay: 0.54s; }
+    .mobile-menu[open] .mobile-menu-links > :nth-child(4) { animation-delay: 0.7s; }
+    .mobile-menu[open] .mobile-menu-footer { animation-delay: 0.86s; }
 }
 
 @media (max-width: 768px) {
     .site-header {
         position: sticky;
         top: 0;
-        background: var(--header-bg);
-        -webkit-backdrop-filter: blur(12px);
-        backdrop-filter: blur(12px);
+        background: var(--backdrop);
     }
 
     .site-header-inner {
@@ -482,13 +708,13 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 24px;
+        gap: 8px;
     }
 
     .site-wordmark {
-        font-size: 1.08rem;
+        font-size: 1.25rem;
         line-height: 1;
-        font-weight: 600;
+        font-weight: 400;
         letter-spacing: -0.025em;
     }
 
@@ -504,7 +730,7 @@
 
     /* The sticky bar hides on scroll down and returns on scroll up. */
     .site-header {
-        transition: transform 0.32s var(--ease-editorial), background-color 0.2s ease;
+        transition: transform 0.32s var(--ease-editorial), background-color var(--scheme-fade) var(--ease-in-out-cubic);
     }
 
     .site-header-hidden {
@@ -517,12 +743,14 @@
         bottom: 0;
     }
 
-    .site-mobile-controls {
+    .site-hamburger {
         display: flex;
     }
 
-    .mobile-menu {
-        display: flex;
+    .nav-search-close {
+        width: 44px;
+        height: 44px;
+        margin-right: -11px;
     }
 
     .nav-search-input {
@@ -539,6 +767,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .mobile-menu,
+    .section-nav,
+    .section-nav-on,
     .site-compact,
     .site-nav-link,
     .site-header,

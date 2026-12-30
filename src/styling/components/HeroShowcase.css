@@ -5,7 +5,7 @@
     padding-bottom: clamp(40px, 5vw, 72px);
     /* One height for every image in both strips. The first strip fills what
        the masthead, its toggle row and its captions leave of the first screen. */
-    --strip-h: clamp(220px, calc(100svh - var(--masthead-height) - 150px), 560px);
+    --strip-height-limit: clamp(180px, calc(100svh - var(--masthead-height) - 150px), 560px);
     --strip-gap: 10px;
 }
 
@@ -15,6 +15,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    min-height: 44px;
     padding: 12px 0;
     background: none;
     font-size: 0.68rem;
@@ -31,7 +32,11 @@
     color: var(--textcolor);
 }
 
+/* Fit the widest picture, leaving a glimpse of the next one. Keep a
+   common baseline even when the strip mixes portraits and landscapes. */
 .strip-viewport {
+    --strip-h: min(var(--strip-height-limit), calc((100vw - var(--site-gutter)) / var(--widest-ratio)));
+    touch-action: pan-y pinch-zoom;
     width: 100%;
     overflow-x: clip;
     overflow-y: visible;
@@ -56,6 +61,8 @@
     position: relative;
     display: block;
     height: var(--strip-h);
+    /* Give portrait screenshots enough room for a readable caption. */
+    min-width: min(180px, 80vw);
     overflow: hidden;
     background: var(--surface-subtle);
     border-radius: 3px !important;
@@ -63,9 +70,11 @@
 
 .strip-img {
     display: block;
-    width: 100%;
+    width: auto;
+    max-width: 100%;
+    margin-inline: auto;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     -webkit-user-drag: none;
     user-select: none;
 }
@@ -76,7 +85,7 @@
     width: 0;
     min-width: 100%;
     max-width: 100%;
-    padding: 12px 24px 0 2px;
+    padding: 12px clamp(8px, 1.6vw, 24px) 0 2px;
     font-size: 0.8rem;
     line-height: 1.45;
     color: var(--muted);
@@ -147,10 +156,6 @@
 }
 
 @media (max-width: 768px) {
-    .hero-showcase {
-        --strip-h: 240px;
-    }
-
     .hero-note {
         grid-template-columns: 1fr;
     }

@@ -33,6 +33,7 @@
 
 @media (max-width: 768px) {
     :root {
+        --bar-height: 50px;
         --header-height: var(--bar-height);
         --masthead-height: var(--bar-height);
     }
@@ -40,69 +41,71 @@
 
 /* ── Colour: one dark palette, recoloured per section ─────────────────────
    Light mode was removed in Dec 2026. Every page is the black palette below;
-   on Home, useSectionScheme sets `data-scheme` on <html> as each section
-   reaches the middle of the viewport and the page crossfades to that
-   section's colour (after DBCo's site; see docs/design-system.md).
+   useSectionScheme recolours it as sections reach the middle of the viewport
+   (Home's sections, and each project page's reading area).
 
-   ONLY THREE TOKENS ARE SET PER SCHEME: --bgcolor, --textcolor and
-   --accent-ink. They are registered with @property so they can transition.
-   Every other colour token is mixed from those two at the root, so muted
-   text, rules, surfaces and tints all crossfade in step instead of snapping.
-   The mixes reproduce the old hand-picked dark values to within a shade
-   (#9a9a9a muted, #1f1f1f surface), so the project pages look as they did.
+   HOW THE FADE STAYS CHEAP. It used to transition --bgcolor and --textcolor
+   themselves, which restyles and repaints every element on the page on every
+   frame: fine on a fast Mac, visibly laggy on Kian's Windows machine. Now
+   only `html::before` fades, a fixed layer of flat colour behind the page
+   (`data-backdrop`, set at once), and the tokens switch in ONE step halfway
+   through (`data-scheme`), when old and new ink read equally well.
 
-   The tokens that can't be mixed (shadows, the pill's glass, the badge
-   colours, the icon invert) come in two families, light ink and dark ink,
-   and snap at the switch. */
-@property --bgcolor {
-    syntax: '<color>';
-    inherits: true;
-    initial-value: #000000;
-}
+   So nothing in a page's flow may paint the page colour: it would cover the
+   fading layer and snap. Surfaces that sit on the page are translucent ink
+   for the same reason. Chrome pinned over content (the nav bars) paints
+   --backdrop with the same transition.
 
-@property --textcolor {
-    syntax: '<color>';
-    inherits: true;
-    initial-value: #f5f5f5;
-}
-
-@property --accent-ink {
-    syntax: '<color>';
-    inherits: true;
-    initial-value: #f28b82;
-}
-
+   A scheme sets --bgcolor, --textcolor and --accent-ink, and may raise the
+   mixes: on mid-tone grounds 63% ink is under 4.5:1 and a 13% rule vanishes. The tokens
+   that can't be mixed (shadows, the pill's glass, the badge colours, the
+   icon invert) come in two families, light ink and dark ink. */
 :root {
-    --bgcolor: #000000;
+    /* The grounds. Kian's picks (Dec 2026); periwinkle and lime are DBCo's. */
+    --ground-black: #000000;
+    --ground-white: #ffffff;
+    --ground-periwinkle: #555add;
+    --ground-lime: #dbef00;
+    --ground-graphite: #121212;
+    --ground-blue: #002aff;
+    --ground-green: #1e8635;
+    --ground-brown: #7f5933;
+    --ground-red: #d33233;
+    --scheme-fade: 0.6s;
+
+    --backdrop: var(--ground-black);
+    --bgcolor: var(--ground-black);
     --textcolor: #f5f5f5;
     --accent-ink: #f28b82;
+    --muted-mix: 63%;
+    --muted-strong-mix: 80%;
+    --rule-mix: 13%;
 
     --page-base: var(--bgcolor);
     --border: var(--textcolor);
-    --muted: color-mix(in srgb, var(--textcolor) 63%, var(--bgcolor));
-    --muted-strong: color-mix(in srgb, var(--textcolor) 80%, var(--bgcolor));
+    --muted: color-mix(in srgb, var(--textcolor) var(--muted-mix), var(--bgcolor));
+    --muted-strong: color-mix(in srgb, var(--textcolor) var(--muted-strong-mix), var(--bgcolor));
 
-    --rule: color-mix(in srgb, var(--textcolor) 13%, transparent);
+    --rule: color-mix(in srgb, var(--textcolor) var(--rule-mix), transparent);
     --card-border: var(--rule);
-    --surface-subtle: color-mix(in srgb, var(--textcolor) 12%, var(--bgcolor));
-    --surface-subtle-hover: color-mix(in srgb, var(--textcolor) 17%, var(--bgcolor));
+    --surface-subtle: color-mix(in srgb, var(--textcolor) 12%, transparent);
+    --surface-subtle-hover: color-mix(in srgb, var(--textcolor) 17%, transparent);
 
     /* The --band-* names are what the Selected Work and Contact sheets were
        written against when those sections were lighter bands. They are the
        page colours now; the tray is the one recessed step. */
     --band-bg: var(--bgcolor);
-    --band-tray: color-mix(in srgb, var(--textcolor) 5%, var(--bgcolor));
+    --band-tray: color-mix(in srgb, var(--textcolor) 5%, transparent);
     --band-text: var(--textcolor);
     --band-muted: var(--muted);
     --band-rule: var(--rule);
 
-    --header-bg: color-mix(in srgb, var(--bgcolor) 96%, transparent);
     --pill-text: var(--textcolor);
 
     --card-bg: color-mix(in srgb, var(--textcolor) 10%, var(--bgcolor));
     --sub-card-fill: color-mix(in srgb, var(--textcolor) 11.5%, var(--bgcolor));
     --sub-card-grad: linear-gradient(var(--sub-card-fill), var(--sub-card-fill));
-    --well-bg: color-mix(in srgb, var(--textcolor) 14%, var(--bgcolor));
+    --well-bg: color-mix(in srgb, var(--textcolor) 14%, transparent);
     --well-shadow: none;
     --well-hover-tint: color-mix(in srgb, var(--textcolor) 6%, transparent);
     --hover-tint: color-mix(in srgb, var(--textcolor) 4%, transparent);
@@ -113,8 +116,6 @@
     --dot-grid-alpha-scale: 2.2;
     --ring-alpha-scale: 1.3;
 
-    --nav-glass: color-mix(in srgb, var(--bgcolor) 94%, transparent);
-    --glass-rim: inset 0 0 0 1px var(--rule);
     --nav-rim: inset 0 -1px 0 var(--rule);
     --card-shadow: none;
     --sub-card-shadow: none;
@@ -124,7 +125,7 @@
     --toggle-btn-bg: color-mix(in srgb, var(--textcolor) 10%, transparent);
     --toggle-btn-bg-hover: color-mix(in srgb, var(--textcolor) 16%, transparent);
 
-    /* Light-ink family (black, periwinkle) */
+    /* Light-ink family (every ground but white and lime) */
     --badge-live: #79b8ff;
     --badge-live-bg: rgba(56, 139, 253, 0.22);
     --badge-release: #7ee787;
@@ -137,31 +138,91 @@
     --nav-drop-shadow: 0 18px 40px rgba(0, 0, 0, 0.60);
     /* Black monochrome logos (Skills & Tools) are inverted on light ink */
     --icon-invert: invert(1);
-
-    transition:
-        --bgcolor 0.6s var(--ease-in-out-cubic),
-        --textcolor 0.6s var(--ease-in-out-cubic),
-        --accent-ink 0.6s var(--ease-in-out-cubic);
 }
 
-/* The section schemes. Hexes are Kian's picks (Dec 2026), the coloured ones
-   taken from DBCo. */
+/* The fading ground. Its own fixed layer, so a frame of the fade repaints one
+   flat rectangle and none of the page's text. */
+html::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100lvh;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--backdrop);
+    transition: background-color var(--scheme-fade) var(--ease-in-out-cubic);
+    will-change: transform;
+}
+
+:root[data-backdrop='white'] { --backdrop: var(--ground-white); }
+:root[data-backdrop='periwinkle'] { --backdrop: var(--ground-periwinkle); }
+:root[data-backdrop='lime'] { --backdrop: var(--ground-lime); }
+:root[data-backdrop='graphite'] { --backdrop: var(--ground-graphite); }
+:root[data-backdrop='blue'] { --backdrop: var(--ground-blue); }
+:root[data-backdrop='green'] { --backdrop: var(--ground-green); }
+:root[data-backdrop='brown'] { --backdrop: var(--ground-brown); }
+:root[data-backdrop='red'] { --backdrop: var(--ground-red); }
+
 :root[data-scheme='white'] {
-    --bgcolor: #ffffff;
+    --bgcolor: var(--ground-white);
     --textcolor: #111111;
     --accent-ink: #c9473c;
 }
 
 :root[data-scheme='periwinkle'] {
-    --bgcolor: #555add;
+    --bgcolor: var(--ground-periwinkle);
     --textcolor: #ffffff;
     --accent-ink: #ffffff;
 }
 
 :root[data-scheme='lime'] {
-    --bgcolor: #dbef00;
+    --bgcolor: var(--ground-lime);
     --textcolor: #000000;
     --accent-ink: #000000;
+}
+
+:root[data-scheme='graphite'] {
+    --bgcolor: var(--ground-graphite);
+}
+
+/* The project grounds: white ink, with --muted raised to what 4.5:1 takes on
+   each. Green leaves almost no room below full white. */
+:root[data-scheme='blue'] {
+    --bgcolor: var(--ground-blue);
+    --textcolor: #ffffff;
+    --accent-ink: #ffffff;
+    --muted-mix: 76%;
+    --muted-strong-mix: 90%;
+    --rule-mix: 32%;
+}
+
+:root[data-scheme='green'] {
+    --bgcolor: var(--ground-green);
+    --textcolor: #ffffff;
+    --accent-ink: #ffffff;
+    --muted-mix: 98%;
+    --muted-strong-mix: 98%;
+    --rule-mix: 32%;
+}
+
+:root[data-scheme='brown'] {
+    --bgcolor: var(--ground-brown);
+    --textcolor: #ffffff;
+    --accent-ink: #ffffff;
+    --muted-mix: 80%;
+    --muted-strong-mix: 90%;
+    --rule-mix: 32%;
+}
+
+:root[data-scheme='red'] {
+    --bgcolor: var(--ground-red);
+    --textcolor: #ffffff;
+    --accent-ink: #ffffff;
+    --muted-mix: 95%;
+    --muted-strong-mix: 95%;
+    --rule-mix: 32%;
 }
 
 /* Dark-ink family */
@@ -180,15 +241,15 @@
     --icon-invert: none;
 }
 
-/* Arriving on Home mid-page (a back button, a #contact link) paints the
-   right colour at once instead of fading in from black. */
+/* Arriving mid-page (a back button, a deep link) paints the right colour at
+   once instead of fading in from black. */
 :root.scheme-instant {
-    transition: none;
+    --scheme-fade: 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
     :root {
-        transition: none;
+        --scheme-fade: 0s;
     }
 }
 
@@ -212,7 +273,7 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-:focus-visible:not(.palette-input):not(.nav-search-input) {
+:focus-visible:not(.palette-input):not(.nav-search-input):not(.contact-input) {
     outline: 2px solid var(--accent-ink) !important;
     outline-offset: 2px;
 }
@@ -236,8 +297,8 @@ html {
     }
 }
 
+/* No background: it would paint over html::before. */
 body {
-    background: var(--page-base);
     color: var(--textcolor);
     font-optical-sizing: auto;
 }

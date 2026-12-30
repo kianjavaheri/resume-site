@@ -102,6 +102,7 @@ function SurveyExplorer({ heading }: { heading: string }) {
         </div>
       </div>
 
+      <div className="paper-survey-chart">
       {/* Polite, not assertive: changing a filter shouldn't interrupt. */}
       <div className="paper-survey-prompt-block" aria-live="polite">
         <p className="paper-survey-heading">{q.heading}</p>
@@ -154,6 +155,7 @@ function SurveyExplorer({ heading }: { heading: string }) {
           ? q.note
           : 'Bars are the share of that subgroup choosing each answer; the figure beside each bar is the response count.'}
       </p>
+      </div>
     </div>
   )
 }

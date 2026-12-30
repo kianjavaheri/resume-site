@@ -1,16 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import StripToggle from './StripToggle'
+import { prefersReducedMotion, useMarquee } from './useMarquee'
 import './../styling/components/HeroShowcase.css'
 
 /* The home hero: two continuously scrolling strips with a band of text between
    them, after the claude.com case study on Design Breakthrough Crew's site
    (Kian's reference, Dec 2026). Strip one is the academic work, strip two the
-   software. It replaced the two-slide puzzle collage.
-
-   Pace was measured off Kian's screen recording of the reference: 90 device px
-   a second on a 2x display, so 45 CSS px a second, steady, and it stops dead
-   (no ease) while the pointer is over the strip. */
-const SPEED_PX_PER_S = 45
+   software. It replaced the two-slide puzzle collage. The motion is
+   useMarquee's; this strip stops while the pointer is over it. */
 
 interface StripItem {
   to: string
@@ -190,57 +188,15 @@ const SOFTWARE: StripItem[] = [
   },
 ]
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-
-function PauseGlyph() {
-  return (
-    <svg width="8" height="9" viewBox="0 0 8 9" aria-hidden="true">
-      <rect x="0.5" y="0.5" width="2" height="8" fill="currentColor" />
-      <rect x="5.5" y="0.5" width="2" height="8" fill="currentColor" />
-    </svg>
-  )
-}
-
-function PlayGlyph() {
-  return (
-    <svg width="8" height="9" viewBox="0 0 8 9" aria-hidden="true">
-      <path d="M1 0.5L7.5 4.5L1 8.5Z" fill="currentColor" />
-    </svg>
-  )
-}
-
-/* One strip. The items are rendered twice and the track slides left by one
-   set's width before wrapping, so the loop has no seam. Each item carries its
-   own trailing gap (margin, not flex gap) so the two halves are exactly equal.
+/* One strip, its items repeated for the loop.
 
    It moves only while it is on screen, not hovered, not focused within, and
    not paused. Reduced motion starts it paused; Play still works. */
 function Strip({ items, label, eager }: { items: StripItem[]; label: string; eager?: boolean }) {
   const [paused, setPaused] = useState(prefersReducedMotion)
-  const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [inView, setInView] = useState(true)
   const viewportRef = useRef<HTMLDivElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const offset = useRef(0)
-  const setWidth = useRef(0)
-
-  // The width of one set, remeasured whenever the track resizes (the strip's
-  // height is viewport-relative, so a resize changes every item's width).
-  useEffect(() => {
-    const track = trackRef.current
-    if (!track) return
-    const measure = () => {
-      setWidth.current = track.scrollWidth / 2
-      if (setWidth.current > 0) offset.current %= setWidth.current
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(track)
-    return () => ro.disconnect()
-  }, [])
 
   useEffect(() => {
     const el = viewportRef.current
@@ -250,46 +206,29 @@ function Strip({ items, label, eager }: { items: StripItem[]; label: string; eag
     return () => io.disconnect()
   }, [])
 
-  const running = !paused && !hovered && !focused && inView
+  const { trackRef, copies, stripStyle } = useMarquee({
+    running: !paused && !focused && inView,
+    items,
+    viewportRef,
+  })
 
-  useEffect(() => {
-    if (!running) return
-    let raf = 0
-    let last = performance.now()
-    const tick = (now: number) => {
-      // Clamped so a backgrounded tab doesn't jump on return.
-      const dt = Math.min(now - last, 64) / 1000
-      last = now
-      const w = setWidth.current
-      if (w > 0) {
-        offset.current = (offset.current + SPEED_PX_PER_S * dt) % w
-        if (trackRef.current) {
-          trackRef.current.style.transform = `translate3d(${-offset.current}px, 0, 0)`
-        }
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [running])
-
-  const renderItem = (item: StripItem, i: number, clone: boolean) => (
+  const renderItem = (item: StripItem, i: number, copy: number) => (
     <Link
-      key={`${clone ? 'b' : 'a'}-${i}`}
+      key={`${copy}-${i}`}
       to={item.to}
       className="strip-item"
-      tabIndex={clone ? -1 : undefined}
-      aria-hidden={clone || undefined}
+      tabIndex={copy ? -1 : undefined}
+      aria-hidden={copy > 0 || undefined}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
       <span className="strip-media" style={{ aspectRatio: `${item.width} / ${item.height}` }}>
         <img
           src={item.src}
-          alt={clone ? '' : item.alt}
+          alt={copy ? '' : item.alt}
           width={item.width}
           height={item.height}
-          loading={eager && i < 3 && !clone ? 'eager' : 'lazy'}
+          loading={eager && i < 3 && !copy ? 'eager' : 'lazy'}
           decoding="async"
           draggable={false}
           className="strip-img"
@@ -304,26 +243,13 @@ function Strip({ items, label, eager }: { items: StripItem[]; label: string; eag
   return (
     <div className="strip" role="region" aria-label={label}>
       <div className="site-container">
-        <button
-          type="button"
-          className="strip-toggle"
-          onClick={() => setPaused((p) => !p)}
-        >
-          {paused ? <PlayGlyph /> : <PauseGlyph />}
-          <span>{paused ? 'Play carousel' : 'Pause carousel'}</span>
-        </button>
+        <StripToggle paused={paused} onToggle={() => setPaused((p) => !p)} />
       </div>
-      <div
-        ref={viewportRef}
-        className="strip-viewport"
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse') setHovered(true)
-        }}
-        onPointerLeave={() => setHovered(false)}
-      >
+      <div ref={viewportRef} style={stripStyle} className="strip-viewport">
         <div ref={trackRef} className="strip-track">
-          {items.map((item, i) => renderItem(item, i, false))}
-          {items.map((item, i) => renderItem(item, i, true))}
+          {Array.from({ length: copies }, (_, copy) =>
+            items.map((item, i) => renderItem(item, i, copy))
+          )}
         </div>
       </div>
     </div>

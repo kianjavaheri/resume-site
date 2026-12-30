@@ -1,29 +1,56 @@
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
-// The colours a section can ask for. Each name is a `:root[data-scheme]` block
-// in App.css, and that is where the hexes live: this file only picks one.
-export type Scheme = 'black' | 'white' | 'periwinkle' | 'lime'
+// The colours a section can ask for. Each name is a --ground-* hex and a
+// `:root[data-scheme]` block in App.css: this file only picks one.
+export type Scheme =
+  | 'black'
+  | 'white'
+  | 'periwinkle'
+  | 'lime'
+  | 'graphite'
+  | 'blue'
+  | 'green'
+  | 'brown'
+  | 'red'
 
 // [selector, scheme] in page order. A section with no entry keeps the colour
 // of the one before it, which is how Experience stays on About's periwinkle,
 // Awards and Skills on Education's lime and the footer on Contact's black.
 export type SchemeMap = ReadonlyArray<readonly [string, Scheme]>
 
+// Half of App.css's --scheme-fade (0.6s): when the ink switches.
+const INK_DELAY_MS = 300
+
 /* Recolours the whole page as you scroll, after DBCo's site (Dec 2026).
  *
  * The active section is the LAST listed one whose top has passed the middle of
- * the viewport. Its name goes on <html> as `data-scheme`, and App.css
- * crossfades the three registered colour tokens (0.6s) — everything else is
- * mixed from them, so the whole page moves together.
+ * the viewport. Two attributes go on <html>:
  *
- * On <html> rather than on `.home` so the root-painted things follow too: the
- * scrollbar, the compact nav bar, the search drawer and the command palette,
- * which renders outside `.home`.
+ *   data-backdrop  at once: a fixed layer behind the page fades to the colour.
+ *   data-scheme    halfway through the fade: every colour token switches, once.
+ *
+ * Split because fading the tokens themselves restyled and repainted the whole
+ * page on every frame, which lagged on Windows. See App.css.
+ *
+ * On <html> rather than on the page's own element so the root-painted things
+ * follow too: the scrollbar, the compact nav bar, the search drawer and the
+ * command palette.
  *
  * Mounting and unmounting are instant (`scheme-instant`): arriving mid-page
- * by the back button paints the right colour at once, and leaving for a
- * project page doesn't fade it from lime to black. */
-export function useSectionScheme(map: SchemeMap) {
+ * by the back button paints the right colour at once, and leaving for another
+ * page doesn't fade it to black. `map` must be stable between renders.
+ *
+ * `plain` holds every section at black; flipping it fades like a scroll does. */
+export function useSectionScheme(map: SchemeMap, plain = false) {
+  const plainRef = useRef(plain)
+  const updateRef = useRef<(() => void) | null>(null)
+
+  // Declared first, so the effect below mounts with the current value.
+  useLayoutEffect(() => {
+    plainRef.current = plain
+    updateRef.current?.()
+  }, [plain])
+
   useLayoutEffect(() => {
     const root = document.documentElement
     const els = map
@@ -31,7 +58,8 @@ export function useSectionScheme(map: SchemeMap) {
       .filter((e): e is readonly [HTMLElement, Scheme] => e[0] !== null)
     if (!els.length) return
 
-    const pick = () => {
+    const pick = (): Scheme => {
+      if (plainRef.current) return 'black'
       const line = window.innerHeight / 2
       let scheme = els[0][1]
       for (const [el, s] of els) {
@@ -44,30 +72,49 @@ export function useSectionScheme(map: SchemeMap) {
     const instant = (fn: () => void) => {
       root.classList.add('scheme-instant')
       fn()
-      // Read a token, so the style is resolved with the transition off before
-      // the class comes back off.
-      void getComputedStyle(root).getPropertyValue('--bgcolor')
+      // Read the painted colour, so the style is resolved with the transition
+      // off before the class comes back off.
+      void getComputedStyle(root, '::before').backgroundColor
       requestAnimationFrame(() => root.classList.remove('scheme-instant'))
     }
 
-    instant(() => root.setAttribute('data-scheme', pick()))
+    let current = pick()
+    instant(() => {
+      root.setAttribute('data-backdrop', current)
+      root.setAttribute('data-scheme', current)
+    })
 
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let raf = 0
+    let ink = 0
     const update = () => {
       raf = 0
       const s = pick()
-      if (root.getAttribute('data-scheme') !== s) root.setAttribute('data-scheme', s)
+      if (s === current) return
+      current = s
+      root.setAttribute('data-backdrop', s)
+      window.clearTimeout(ink)
+      ink = window.setTimeout(
+        () => root.setAttribute('data-scheme', s),
+        reduced.matches ? 0 : INK_DELAY_MS
+      )
     }
+    updateRef.current = update
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update)
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll, { passive: true })
     return () => {
+      updateRef.current = null
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
       cancelAnimationFrame(raf)
-      instant(() => root.removeAttribute('data-scheme'))
+      window.clearTimeout(ink)
+      instant(() => {
+        root.removeAttribute('data-backdrop')
+        root.removeAttribute('data-scheme')
+      })
     }
   }, [map])
 }

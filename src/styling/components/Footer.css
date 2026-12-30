@@ -1,14 +1,8 @@
 .site-footer {
     width: 100%;
-    background: var(--page-base);
     color: var(--textcolor);
     border-top: 1px solid var(--rule);
     padding: 32px 0 80px;
-}
-
-/* On Home the footer is transparent, on Contact's black page colour */
-.site-footer-dark {
-    background: none;
 }
 
 .site-footer-inner {

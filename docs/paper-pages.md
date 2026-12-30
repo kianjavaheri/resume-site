@@ -4,6 +4,38 @@
 
 ## Paper pages
 
+> **The layout below the summary was rebuilt in Dec 2026.** *The reading area* and *The carousel is a strip* describe it. Older notes here that mention a sticky contents list, a 780px article, `--paper-max` at 1320/1560 or a one-slide-at-a-time `FigureCarousel` are history.
+
+### The reading area
+
+`components/ReadingArea.tsx`, always on the page (the "Read full overview" button and its gate were removed Dec 2026, at Kian's request). Kian's brief: use the empty space at the side, in the manner of DBCo's case-study notes, but still read top to bottom.
+
+- **Two columns, 4fr / 11fr.** The section's title sits left and sticks while its text scrolls past on the right; a rule divides sections. It was 2fr / 3fr, and Kian found the gap between title and text too wide. Body text is 1.1875rem and capped at `--read-measure` (56rem).
+- **`layoutSection()` places things from the blocks alone**, so no content file carries layout: a carousel becomes a full-bleed strip; two or more pictures or charts in a row stand side by side at full width (pictures share one height, each as wide as its own shape needs; they stack at ≤1024px); a portrait picture (taller than 1.2x its width) goes in the left column under the title, and drops below its text under 960px.
+- **Bulleted lists are plain vertical lists**, with an indented second level. They were a grid of cells for a day; it lost the hierarchy, worst on the capstone. Only term/detail pairs and numbered steps read across in columns, and only as direct children of `.read-main`.
+- **Contents is a row pinned under the nav** (`components/SectionNav.tsx`, rendered by `Navbar` from its `sections` prop). Kian missed the sidebar list the first rebuild dropped. It slides in when the reading area reaches the top and leaves at More Work; the section being read gets a filled chip and `aria-current`. When the nav hides on scroll down the row rises to the top of the screen, and drops back when the nav returns: all transforms, on the nav's own timing. Its `::before` tucks 4px up behind the nav: the nav's height is fractional (56.1px), and the page showed through the hairline between them. The links are centred, with auto margins so a list too long for the screen (phones) still scrolls sideways from its first item. Anchors clear both bars through `--paper-chrome`.
+- **The section element carries the `id`, not its `h2`.** The title is sticky, so scrolling to it while it is stuck goes nowhere.
+- **`--paper-max` is `--site-max` (1920)**, so the page's title and text line up with the nav.
+- Full-bleed strips are why `.paper-inner` no longer wraps the whole page: each row caps itself with `.read-wrap`. Don't use `100vw` for this, it overflows by the scrollbar's width on Windows.
+
+### Each project has a colour
+
+`PROJECT_SCHEME` in `Paper.tsx` (Kian's picks): cs-capstone white, thesis graphite `#121212`, basic-income blue `#002aff`, rental-prices green `#1e8635`, material-boxes brown `#7f5933`, rerack red `#d33233`. The summary is black, the reading area takes the colour as it passes mid-screen, and More Work and the footer return to black. Same hook and tokens as Home: see design-system.md. The colophon, the 404 and any slug not in the map stay black.
+
+**A button next to Search turns the colour off** (`BackgroundToggle.tsx`, Kian, Dec 2026, for readers it strains): every section stays black, on every project page, remembered in `localStorage` (`usePlainBackground.ts`). It is `useSectionScheme`'s second argument rather than a different map, so flipping it fades like a scroll does. Only shown on pages with a colour; Home is unaffected.
+
+White or black ink was picked by contrast. **White on the green is only 4.65:1**, so `--muted` there is 98% ink; there is no room for a greyer grey.
+
+### The carousel is a strip
+
+`components/FigureStrip.tsx`, on the same `useMarquee` hook as the landing page's strips (45px/s, loops, stops under the pointer, starts paused under reduced motion). It renders as many copies of the set as the screen needs, since two or three pictures can be narrower than a wide monitor.
+
+- **With the pointer inside, the wheel moves the strip instead of the page**, 1.5x, with the page's own glide. A sideways trackpad swipe does too, and a finger drag on touch.
+- **It is built not to trap a reader who is just scrolling down.** A wheel gesture belongs to what it started on, so a strip sliding under a still pointer doesn't take over; it takes the wheel once the pointer has moved in it, or after a 600ms pause. And after one full loop in a direction the wheel goes back to the page.
+- The wheel handler calls `preventDefault`, which is how `useSmoothScroll` (on `window`) knows to stand aside.
+- **The arrows also pause it.** Click any picture to enlarge: each `<img>` carries `data-zoom-index` so `Zoomable` opens on the right one, and closing lands the strip on the last picture viewed.
+- Listeners are native, not React's: React would deliver the popup's pointer events here through its portal.
+
 Full-text reading pages for the written work, at **`/projects/:slug`** (`src/pages/Paper.tsx`, `src/styling/pages/Paper.css`). Modelled on OpenAI's incident-report page: title block, sticky contents list on the left, a 780px article column on the right. **Six** — one per project: `basic-income`, `thesis` and `cs-capstone` are converted from source PDFs, and `wage-effects`, `rental-prices` and `material-boxes` are hand-written in `project-pages.ts`. The first two open on their abstract with the text behind a button — see *The abstract is the landing view* below.
 
 - **The page's box is `--paper-max` (1320px) and `--paper-gutter` (36px, 20px at ≤768px)**, declared on `.paper` and read by both `.paper-topbar` and `.paper-inner` so the bar and the article beneath it cannot drift apart. It was a flat 1180 in both rules. The layout inside uses about 1050 (210 contents + 60 gap + 780 article), so the old box left the whole page floating mid-screen with the back control stranded 80px in from the edge; at 1280 the content now starts at x 36 rather than 86, and the back button at 30 rather than 80.
@@ -84,7 +116,7 @@ The thesis's "Description of Survey" (Data and Methods) was fourteen loose parag
 
 **Subheading ids are minted here too**, and injected onto the `h3` block as an optional `id` rather than returned in a map keyed by position — because the render path regroups blocks (a run of figures folds into one carousel) and every index shifts when it does. The id is `<sectionId>-<slugified text>`, scoped so two sections can carry the same subheading, with a counted suffix for a repeat inside one section. Derived from the text rather than counted, so it is stable across builds — these strings end up in URLs.
 
-`linkableIds(slug)` is the set of every id a link can land on. The page uses it to tell one of its own fragments from a stray one: **a nonsense `#100%` must not be read as the reader asking to open a gated paper.**
+`linkableIds(slug)` is the set of every id a link can land on. The page uses it to tell one of its own fragments from a stray one: **a nonsense `#100%` must not be treated as a real section link.**
 
 **Memoising the blocks made one latent bug worth guarding.** `groupFigures()` appends into the last block when it is a carousel — and a `carousel` written by hand comes from the content module itself, so appending would mutate that module in place. It never fired (the only generated section it runs on carries no inline carousel), but with the blocks now held in a cache the mutation would persist. It only folds into carousels it built this pass.
 
@@ -141,27 +173,24 @@ It needed an og card like every other route, or `prerender-meta.mjs` throws. **T
 - **It wraps.** The last project's Next is the first one. The alternative is hiding an arrow at each end, which makes the control appear and disappear as you move through the set, and both carousels on this site already wrap.
 - **Matched on `to`, not on a second slug field.** `works` already carries the exact route string the card links to, so there is nothing to keep in step.
 - **The glyph is the About gallery's chevron, exactly** — same viewBox, same path, same 1.5 stroke. Reach for the existing glyph before drawing a new one; that rule is why `.project-go` ended up as `ArrowOut`.
-- **Quiet, not a button**: `--muted` ink on no fill, coming up to `--textcolor` on hover with a layered `--hover-tint` behind it. This is `.project-go`'s treatment rather than the recessed `--well-bg` chip the Projects cards and the About contact row use — those sit *inside* a sub-card where a dent reads as depth, and these sit on the bare page where it would read as a hole. 40px target around a 16px mark.
+- **Quiet, not a button**: `--muted` ink on no fill, with a layered 20% ink tint filling the strip on hover (4% `--hover-tint` was too faint to see on the coloured pages). This is `.project-go`'s treatment rather than the recessed `--well-bg` chip the Projects cards and the About contact row use — those sit *inside* a sub-card where a dent reads as depth, and these sit on the bare page where it would read as a hole.
 - **Icon-only, so `aria-label` is the link's only name** and doubles as the tooltip — the same contract the Projects cards' icon links use. It names the destination (`Next project: Barrett Honors Thesis`) using `navLabel`, the short name, because the card titles run to 71 characters.
 - `a.project-nav:visited` is restated: `a:visited` is 0-1-1 and outranks a bare class, and these *will* be visited.
 - Navigating lands at the top of the new page, since a `<Link>` is a PUSH and `useScrollRestore` scrolls a new history entry to 0. Verified from a scrolled position.
 
-#### They are hidden below 1400px, and that threshold is measured
+#### They fill the page's side margin
 
-The page is capped at `--paper-max` (1320) and centred, so its content's left edge is `max(36, (vw − 1320) / 2 + 36)`. An arrow inset 24px occupies 24–64, so it **stops touching the content at vw 1376**, with 12px of air at 1400, 32px at 1440 and 112px at 1600. Checked against the live rects at 1024, where the leftmost thing on the page is `.paper-toc` at x=36 and the layout uses the full width — there is no side room at all down there.
-
-**It was guessed at 1150 first**, which would have put both arrows squarely on the contents list at every common laptop width. Don't lower it without re-deriving the formula: the cap is what dominates, not the arrow's size — shrinking the control to 32px only moves the threshold to ~1360.
-
-**The real cost is that a 1280 or 1366 laptop gets no prev/next at all**, which is inherent to a viewport-edge control on a page this wide. The back button, the "Kian Javaheri" link and the command palette still work, so nothing becomes unreachable. If the arrows should reach narrower screens, the fix is a different anchor — a pair in the top bar, or a prev/next footer under the article — not a lower breakpoint.
+Each arrow is a strip `--site-gutter` wide (plus up to 24px past the 1920px cap), so it never covers text at any width, and **as tall as the screen** (Kian, Dec 2026). It passes under the nav and the contents row, which are opaque and above it, so the visible part always starts below whichever bars are showing, with no height to keep in step. They used to be hidden below 2020px, which on Kian's screen meant they only showed at 80% zoom. Hidden at ≤768px only, where More Work links the same two neighbours.
 
 ### Reading progress
 
-A 2px line across the bottom edge of the sticky top bar, driven by `useReadingProgress`. The thesis page is 20,478px and gave no sense of position.
+A 1px line, driven by `useReadingProgress`. The thesis page is 20,478px and gave no sense of position.
 
+- **On a page with sections it is the bottom edge of the contents row** (`SectionNav`) and measures the reading area; the header's own line only renders on pages without that row (the colophon). 1px, exactly over the row's rule; 2px read as too thick.
 - **It writes `transform` straight to the node**, not through React state: this updates on every scroll frame, and a `setState` there would re-render the whole paper. `scaleX` on a composited transform is cheap enough to run every frame — it is the same trick the nav's docked hairline used before that line was removed.
 - **It has no transition**, deliberately — it tracks the scroll exactly, and easing toward the reader's own scrolling would only lag behind it. That also makes it measurable in a hidden preview pane, where the transition clock is frozen.
 - **Inset to `--paper-gutter`, not run to the screen's edges.** The bar it hangs from is capped and centred, and a rule overshooting the content it belongs to is what the footer's `::before` exists to avoid. Measured flush with `.paper-title` to 0.00px.
-- The page's height is **observed as well as measured** — expanding the abstract gate puts a whole document on the page without firing a resize, the same reason the nav's dock watches `body`.
+- The page's height is **observed as well as measured** — it can change without firing a resize, the same reason the nav's dock watches `body`.
 - A page with nothing to scroll draws no line at all. A full bar on a page that was never scrolled would be claiming something false. Measured: 0 / 0.25 / 0.50 / 1.00 at those scroll fractions.
 
 ### Heading anchors
@@ -175,7 +204,7 @@ Every `h2` and `h3` carries a `HeadingAnchor` — a chain-link glyph that appear
 - **Hidden at ≤768px**: no hover to reveal them with, and no keyboard to focus them from. The ids still work as links.
 - The glyph is inline SVG, stroked at 1.3 on a 14-unit viewBox with the rest of the set. That also sidesteps the obvious alternative, a typed `#`: U+0023 carries `Emoji=Yes` and forms keycap sequences.
 
-**Arriving at a heading opens a gated paper.** Someone following a link to "Results" asked for the paper by asking for a part of it. The initialiser matters as much as the effect — the sections have to be in the DOM in the first commit or the layout effect has nothing to scroll to — and the hash scroll is a layout effect declared *after* `useScrollRestore`, for the reason that hook documents. Measured: a palette deep link lands the heading 104px down against a 76px bar, the same 28px clearance a contents jump gets.
+**Arriving at a heading.** The hash scroll is a layout effect declared *after* `useScrollRestore`, for the reason that hook documents. A jump lands the title about 125px down, clear of both bars.
 
 ### Scroll restoration
 
@@ -192,23 +221,13 @@ Every `h2` and `h3` carries a `HeadingAnchor` — a chain-link glyph that appear
 
 Verified: all six cards, via both the in-page button and the browser's own back, from two different scroll positions — restored to the exact pixel in every case, with forward navigation still starting at the top.
 
-### The intro block, and the gate
+### The intro block
 
-Every reading page can open with a block of text above its contents. `paperIntros` in **`src/content/intros.ts`** keys it by slug, and `gated` decides which of two things it is:
-
-- An **abstract** stands in for the document: the rest of the page sits behind a **Read the full paper** button, so the page opens on the summary alone. `thesis` and `basic-income`.
-- An **overview** is just a lede. Nothing is hidden and no button renders. `cs-capstone`, whose intro is titled **"Summary"** — the poster's own first section is called "Project Overview", and two near-identical headings in the contents list read as a duplicate.
-
-A page with **no entry** renders in full on arrival, the way they all did before this existed — the three hand-written project pages work that way. So the gate is opt-in per page, twice over: an intro is optional, and gating is optional on top of it.
+A reading page can open with a block of text above the reading area. `paperIntros` in **`src/content/intros.ts`** keys it by slug: an **abstract** (`thesis`, `basic-income`) or a **summary** (`cs-capstone`, called that because the poster's own first section is "Project Overview"). A page with no entry goes without. **Nothing is gated**: the button that hid the rest of the page, and the `gated` field, were removed in Dec 2026.
 
 - **Intros live in `src/content/intros.ts`, not in each paper's own module** — same reason as `tables.ts`, `charts.ts` and `survey.ts`. `thesis.ts`, `basic-income.ts` and `cs-capstone.ts` are generated from the PDFs, so anything hand-written into them is dropped by the next regeneration. (This is also why the capstone's summary lives here rather than being pasted into its generated module.)
 - **Only the thesis's abstract is the document's own.** The Economics capstone was submitted without one, so **its abstract was written for the reading page** from the paper's own argument and findings. It is hand-maintained and will not follow a revision of the paper — flagged as such in `intros.ts`. (That is a different thing from Table 1's corrected trade balance, which is still the only place the site alters what its source printed; this one has no source to alter.) If the capstone is ever revised, this is the file to revisit.
-- **The reveal is one-way.** Once a reader has asked for the paper, collapsing it back out from under them isn't a state they want, so the button has no toggle and carries **no `aria-expanded`** — a disclosure attribute that can only ever be `false` misdescribes the control. That also means there's nothing to restate on re-render; `expanded` resets on a slug change, alongside the existing scroll-to-top.
 - **The heading's id is `intro`, not the section's own title**, so the contents link and the scroll probe don't have to care whether it says Abstract or Summary.
-- **The contents list is gated with it**, since its links would otherwise point at sections that aren't in the DOM. While collapsed it shows the intro's entry alone and drops its "Contents" label. **The `<nav>` element itself always renders**, even empty: `.paper-layout` is a `210px minmax(0, 1fr)` grid, and removing the nav would promote the article into the 210px track and jump it sideways on expand.
-- **`showFull` is a dependency of the scroll-probe effect.** Expanding puts every heading on the page at once, and without the re-run the probe keeps measuring the collapsed id list until the next scroll event — which on a click that doesn't scroll never comes. `intro` is in the same list because the id array leads with `intro` when there is one.
-- The button is filled with `--textcolor` and inverted against the page, the `.scroll-top` treatment rather than the quiet underlined `.paper-link` used for the PDF and library links in the header. It is the only action on a page that is otherwise all reading. Hover is a layered `--hover-tint-inverse`, per the site's hover convention — the page-keyed tint would be invisible on this fill.
-- Measured: expanding the thesis yields 9 sections, 6 tables, 4 charts, the survey explorer and **still zero `<img>` elements**; the ToC highlight tracks from the intro through References at max scroll on both gated papers. At 375px the button is 192x42 inside the 335px column and neither state opens a sideways scroll.
 - **An intro can carry ONE figure, and only the capstone does.** `figure` on `PaperIntro` renders under the paragraphs as a `.paper-figure.paper-intro-figure`. It is the poster's screenshot of the finished tool, which used to be the last block of Results — so the one picture showing what was actually built sat below everything written about it. It is **not** `loading="lazy"`, because it is above the fold on arrival.
   - **The move is declared at both ends**: the figure is added here and removed from its own section by `dropFigures` in `paperEdits` (below). Neither end can live in `cs-capstone.ts`, which is generated. If a figure ever appears twice on a page, that pair is what's out of step.
   - The `alt` is written here and describes what the screenshot *shows*. The generated figures carry `caption: ""` and so render `alt=""`; that is right for a diagram sitting under a paragraph explaining it, and wrong for the one picture a page opens on.
@@ -226,38 +245,25 @@ Both are applied by `withEdits()` as the registry is built, so everything downst
 
 **Only `cs-capstone` has an entry.** It drops **EPIC and Customer Archetypes**, which is poster apparatus — two one-word EPICs and three customer types, no sentence between them — and reads as filler on a page that is already short. Dropping it and moving the screenshot took the page from **3,862px to 2,866px**.
 
-### The figure carousel
+### Declaring a carousel
 
-`FigureCarousel.tsx` draws figures one at a time instead of stacked. **There are two ways in, and which one you use depends on whether you can edit the blocks:**
+**There are two ways in, and which one you use depends on whether you can edit the page's content:**
 
-- **A hand-written page writes a `carousel` block** — `{ type: 'carousel', figures: [{ src, width, height, label }] }` — straight into its section. Material Boxes does this with seven screenshots.
-- **A generated page can't**, so `figureCarousels` in `content/papers.ts` names the *sections* whose consecutive figures should fold together, plus a `labels` map keyed by figure src. `groupFigures()` in `Paper.tsx` turns each run of two or more into the same `carousel` block, so both routes land in one renderer.
-
-Why bother at all: the capstone's three architecture diagrams stacked ran **1,210px of a 3,862px page**, and seven Material Boxes screenshots would run further. Stacking is still right for the Economics capstone's trailing figures section, which is why neither route is automatic.
-
-- **Grouping (the generated route) is by adjacency, not by a list of srcs**, so a regeneration that adds a fourth diagram picks it up with no further declaration. A lone figure in the same section still renders as a figure.
-- **Every slide stays mounted**, so a click never waits on a fetch and there is no preload flag to get stuck — the trap the About gallery documents at length. They carry `loading="lazy"`, because the set can be heavy (Material Boxes' seven screenshots are 561KB) and every carousel so far starts below the fold; the browser fetches the whole set as the block comes into range. Verified: all seven report `complete` once the carousel is scrolled to.
-- **The frame reserves its height from the TALLEST slide**, as an inline `aspect-ratio` computed from the figures' own pixel sizes; the others letterbox into it with `object-fit: contain`. Unreserved, changing slides moved everything below by up to 106px — including the arrows being clicked. This is why controls *below* the frame are fine here and were not for the survey explorer. Measured on both pages: frame height and control offset constant across every slide, desktop and mobile.
-  - Material Boxes letterboxes **nothing** — all seven screenshots are 854x480. The capstone's three are 1.85/2.03/2.65, so the widest gets 106px of white.
-  - The frame is `box-sizing: content-box`, against the global border-box reset, so that ratio applies to the content box rather than to the box plus its 12px white plate.
-  - An absolutely positioned **replaced** element does not resolve `auto` width from its insets — it falls back to the image's intrinsic size — so the slides are given an explicit `calc(100% - 24px)` box.
-- **Slides are labelled, and the labels are written for the page** — neither the poster nor the Minecraft screenshots carry captions of their own. A carousel whose only caption is "2 / 7" tells the reader nothing about what they're flipping between; the label doubles as the active slide's `alt`, and the inactive slides are `aria-hidden` with an empty one.
-- **The arrows are the About gallery's, exactly** — same chevron paths, same bare no-fill treatment — and the dots and corner badge between them are literally the same components. See *The two carousels share their controls*.
-- **At ≤768px the bar is `align-items: flex-start`.** The longest labels wrap to two lines there; centred, that pushed the arrows down as you clicked them. Measured at 375px on both pages: the label goes 15px → 29px and the controls stay at the same offset through every slide.
-- **It slides now, and it used to crossfade.** The old note here said there was no direction to honour because the pictures aren't a sequence in space. Dots and autoplay made that false — see *The two carousels share their controls*. There IS a `prefers-reduced-motion` block now, falling back to the fade this used to be.
-
-- **The capstone's three diagrams are redrawn for the carousel** (`swap` and `plain` on its `figureCarousels` entry, Dec 2026). They were drawn on a dotted gray canvas (figure 2 on white) at three ratios and sat on the white plate, so each slide letterboxed in white. Now all three share figure 1's ratio with the dotted ground carried to the edges: figure 3's own dot rows repeated above and below (its pale right strip trimmed), figure 2 as a white sheet on the same ground. The PDF crops in `public/pdfs/cs-capstone/` stay untouched as the generated module's sources; the redrawn files are `public/images/cs-capstone/*.webp`, and labels are still keyed by the original src.
+- **A hand-written page writes a `carousel` block** — `{ type: 'carousel', figures: [{ src, width, height, label }] }` — straight into its section. The label is the caption and the alt text.
+- **A generated page can't**, so `figureCarousels` in `content/papers.ts` names the sections whose consecutive figures fold together, plus a label per image, and `swap` replaces an image with a redrawn one. `Paper.tsx` groups them at render.
+- `plain` drops the white plate. Every current carousel is plain.
+- The capstone's three diagrams are redrawn versions (`swap`), and its Results section gets a second strip of the Create Shipment form from `CAPSTONE_UI_CAROUSEL` in `Paper.tsx`.
 
 ### Click to enlarge
 
-Every picture figure and every carousel slide is wrapped in `Zoomable.tsx` (the About gallery uses it too — see components.md): hover shows the `zoom-in` cursor, and a click opens the picture in a **popup**, portalled to `<body>`, over a dark blurred backdrop (the PDF viewer's). The X sits just above the picture's top-right corner; the X, Esc, or a click on the backdrop closes it. Charts and tables are drawn from data and are not wrapped. **It replaced a magnifying lens in Dec 2026** at Kian's request ("click the image and have it pop up as much larger, 50-75% of the screen, a simple X in the top right") — the lens, its constants and its caveats are in git history.
+Every picture figure and every carousel slide is wrapped in `Zoomable.tsx` (the About gallery uses it too — see components.md): hover shows the `zoom-in` cursor, and a click opens the picture in a **popup**, portalled to `<body>`, over a dark blurred backdrop (the PDF viewer's). Esc or a click outside the picture closes it. **There is no visible X** (Kian, Dec 2026) and the cursor outside the picture is the ordinary one; a visually hidden Close button remains for screen readers. Charts and tables are drawn from data and are not wrapped. **It replaced a magnifying lens in Dec 2026** at Kian's request ("click the image and have it pop up as much larger, 50-75% of the screen, a simple X in the top right") — the lens, its constants and its caveats are in git history.
 
 - **75% of the screen, each way, fitted** (`--lb-w` / `--lb-h` in `Zoomable.css`): a wide picture is held by the width, a tall one by the height. It is scaled UP to get there, so a small source (the 854px Material Boxes screenshots) is soft at that size. ≤768px the width share is 92vw, since 75% of a phone is a small picture.
-- **The box is the picture's own ratio** (`--lb-ratio`, from `naturalWidth/Height`), not a letterboxed 75% box, so the X sits on the picture's corner.
+- **The box is the picture's own ratio** (`--lb-ratio`, from `naturalWidth/Height`), not a letterboxed 75% box.
 - **A plated figure stays plated.** It reads the clicked `<img>`'s (lone figure) or the wrapper's (carousel frame) computed background; if opaque, the popup gets the same white 12px plate, or a transparent diagram would vanish into the backdrop.
-- **Carousels get arrows.** `FigureCarousel` and the About gallery pass `slides` + `index`; the popup then shows prev/next chips beside the picture (below its corners at ≤768px), a `n / N` count, ←/→ keys, and a one-finger swipe (one finger, so pinch-zoom is never a swipe). It wraps. Each step decodes the next file before swapping, so the box never shows the new picture in the old one's ratio. **It keeps its own index while open** and hands it back via `onClose`, so the carousel lands on the last slide viewed instead of animating behind the backdrop on every step. `onOpen` is `takeOver`: opening counts as the reader taking charge, so autoplay stops for good.
+- **Carousels get arrows.** `FigureCarousel` and the About gallery pass `slides` + `index`; the popup then shows prev/next arrows beside the picture (below its corners at ≤768px), a `n / N` count, ←/→ keys, and a one-finger swipe (one finger, so pinch-zoom is never a swipe). It wraps. Each step decodes the next file before swapping, so the box never shows the new picture in the old one's ratio. **It keeps its own index while open** and hands it back via `onClose`, so the carousel lands on the last slide viewed instead of animating behind the backdrop on every step. `onOpen` is `takeOver`: opening counts as the reader taking charge, so autoplay stops for good.
 - **The first picture is whatever was clicked** (`currentSrc`), so it costs no second request.
-- **Buttons are white chips with a black glyph in both themes** — the backdrop is dark in both, and the site's usual inverted fill is black in the light theme. Focus goes to the X on open (`focusVisible: false`, no ring after a click) and back on close. Scroll is locked by `useModalChrome`, without `pinViewport`, so pinch-zoom works on a phone.
+- **The arrows are tall grey chevrons with no button behind them** (Kian, Dec 2026; they were white chips), white on hover, in a 48 x 128px hit area. The grey is translucent white, so it holds up over the white capstone page as well as the dark ones. Focus goes to the dialog on open and back on close. Scroll is locked by `useModalChrome`, without `pinViewport`, so pinch-zoom works on a phone.
 - Checked in headless Chrome at 1440x900 and 390x844: open, each close path, stepping, wrap, theme twins, both carousels following on close, single figure with no arrows. Not exercised on a real touch device.
 
 ### Block types added for hand-written pages

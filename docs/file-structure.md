@@ -20,14 +20,20 @@ src/
     useSectionScheme.ts # Home's per-section page colour (data-scheme on <html>)
     useSmoothScroll.ts # Weighted wheel scrolling, mounted in App.tsx
     CommandPalette.tsx # ⌘K palette over content/search.ts. Mounted once, in App.tsx
+    PaletteIcon.tsx    # The mark in front of each palette row
     openPalette.ts     # Its event + the ⌘/Ctrl label. Split out to keep Fast Refresh
     HeadingAnchor.tsx  # The copy-link control beside every paper heading
-    useReadingProgress.ts # The line across the paper top bar's bottom edge
+    useReadingProgress.ts # Reading progress: the contents row's bottom edge, or the header's on pages without one
     useScrollRestore.ts # Per-history-entry scroll save/restore — used by Home AND Paper
     useModalChrome.ts  # Escape / click-outside / scroll lock for PdfModal
     FigureChart.tsx    # Inline SVG line charts for the thesis's Background figures
-    Zoomable.tsx       # Click-to-enlarge popup (arrows for carousels): paper figures, the paper carousel's frame, the About gallery's frame (own CSS in styling/components/Zoomable.css)
-    FigureCarousel.tsx # Consecutive figures shown one at a time — the capstone's design diagrams
+    Zoomable.tsx       # Click-to-enlarge popup (arrows for carousels): paper figures, the project pages' strips, the About gallery's frame (own CSS in styling/components/Zoomable.css)
+    SectionNav.tsx     # A project page's contents row, pinned under the nav, with the progress line
+    BackgroundToggle.tsx # Nav button: black instead of the project's colour (state in usePlainBackground.ts)
+    ReadingArea.tsx    # A project page below its summary: sticky titles left, text right, on the project's colour
+    FigureStrip.tsx    # Its carousel: a scrolling strip the wheel, arrows or a drag can steer
+    useMarquee.ts      # The motion both strips share (HeroShowcase, FigureStrip)
+    StripToggle.tsx    # "Pause carousel", shared by the same two
     SurveyExplorer.tsx # The thesis's survey section: question + dimension pickers, drawn bars
     Tags.tsx           # Tech tag pills — Experience cards and Projects card footers
     LinkIcon.tsx       # Shared inline icon set — Projects links AND Contact cards
@@ -51,7 +57,7 @@ src/
     Resume.tsx         # DEAD — not imported anywhere
   pages/
     Home.tsx           # Root; section colour list (SCHEMES) for useSectionScheme
-    Paper.tsx          # /projects/:slug — abstract + "Read the full paper" gate, contents list, article
+    Paper.tsx          # /projects/:slug — summary, then the reading area
     NotFound.tsx       # The catch-all route AND the unknown-slug case. Paper chrome
   content/
     papers.ts          # Paper/Block types, slug registry, and the paperEdits layer
@@ -68,7 +74,7 @@ src/
     tables.ts          # Thesis tables rebuilt as markup, keyed by the PNG they replace
     charts.ts          # Background figures 1-4, derived from tables.ts (never re-typed)
     survey.ts          # All 10 survey questions x 7 subgroups; Q16 derived from tables.ts
-    intros.ts          # Intro block by slug (abstract or overview), the gate flag and the
+    intros.ts          # Intro block by slug (abstract or overview), and the
                        #   capstone's lead figure. Hand-written
     colophon.ts        # The site's OWN reading page. Hand-written, third person — see paper-pages.md
     project-pages.ts   # Reading pages for the projects with no source document (rent model, Material Boxes,
@@ -84,7 +90,7 @@ src/
     Education.css      # .edu-main 3-col grid + nested coursework rows
     Experience.css     # .experience-item 200px/1fr grid; .exp-meta logo-left row; TA sub-rows
     pages/Home.css   # .home + the --page-max / --page-gutter tokens the cap reads
-    pages/Paper.css    # Reading page, abstract gate, survey explorer, charts, tables
+    pages/Paper.css    # Reading page, survey explorer, charts, tables
     components/
       About.css        # Hero, contact row, gallery (1/1, border-radius 24px, two-way slide)
       Contact.css      # 3-col grid of .contact-card; icon + label left, arrow right
@@ -93,8 +99,8 @@ src/
       Courses.css      # .courses-grid + .course-card + .course-card-num — imported by Education.tsx
       Footer.css       # Quiet in-flow bar + the two page-context gutter rules
       Nav.css          # Floating pill, glass, .nav-docked, the Projects dropdown + its caret
-      Palette.css      # The ⌘K panel: nav material, inverted selected row
-      ProjectNav.css   # The prev/next arrows: fixed edges, measured 1400px breakpoint
+      Palette.css      # The ⌘K search bar and results card: dark glass on every page
+      ProjectNav.css   # The prev/next arrows: in the page's side margins, hidden on phones
       Awards.css       # .award-card — .exp-logo copy + .award-track dot rail
       Proficiency.css  # .skill-group + label; .skills-grid flex-wrap; 64px .skill-icon-wrap; .skill-monogram
       Projects.css     # 3-across grid; .project-main link + sibling footer of chips and icons
