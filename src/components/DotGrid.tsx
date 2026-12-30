@@ -508,14 +508,14 @@ function DotGrid({ shelter }: { shelter?: string }) {
     ro.observe(host)
     document.fonts?.ready.then(layout).catch(() => { })
 
-    // `data-theme` moves on <html> (index.html's pre-paint script and useTheme
-    // both write it) — the ink has to follow it.
+    // `data-scheme` moves on <html> (Home's section scheme writes it) — the
+    // ink has to follow it.
     const mo = new MutationObserver(() => {
       readPaint()
       paintBase()
       paintFrame()
     })
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-scheme'] })
 
     /* MOTION IS GATED ON THREE THINGS, and each one is load-bearing.
      *

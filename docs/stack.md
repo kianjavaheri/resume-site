@@ -7,11 +7,10 @@
 - **React 18** with TypeScript
 - **Vite 8** (rolldown bundler) with `@vitejs/plugin-react@6`
 - **react-router-dom v7** (BrowserRouter in index.tsx)
-- **use-local-storage** for theme persistence
 - No UI or icon libraries are used in `src/`
 
 ### The dependency list is deliberately short
-`package.json` carries only what `src/` actually imports: `react`, `react-dom`, `react-router-dom`, `use-local-storage` and `@vercel/analytics`.
+`package.json` carries only what `src/` actually imports: `react`, `react-dom`, `react-router-dom` and `@vercel/analytics`. (`use-local-storage` went with light mode, Dec 2026.)
 
 **`@vercel/analytics` is the one dependency imported for instrumentation rather than for output**, and it earns its place: no transitive dependencies of its own, `npm audit` stays at 0, and it no-ops off Vercel — in `npm start` it logs that it is in development mode and sends nothing, so there is no dev traffic to filter out later. `<Analytics />` is mounted in `App.tsx` **outside the routes**, or a route change would unmount and remount it. Verified that it reports SPA navigations, not just the first load.
 
@@ -48,3 +47,12 @@ The migration was a non-event because the router surface here is five imports �
 - **No emoji-capable codepoints in copy** — see *No emoji glyphs in copy* above.
 - **`text-size-adjust: 100%` on `html`.** iOS Safari inflates text in blocks it judges wide relative to the viewport **even with a correct `width=device-width, initial-scale=1`** — Chrome on Android turns the behaviour off when that meta is present, Safari does not. The symptom is a page that "comes in a little zoomed in" on an iPhone and nowhere else, with rows of inline type wider than they were authored. `100%`, **not `none`**: `none` also disables the reader's own pinch-zoom text scaling, which is a real accessibility setting.
 - **`App.css` is imported FIRST in `App.tsx`**, before any component that ships its own stylesheet. Vite emits CSS in import order, so while that line sat last, every rule in App.css won each specificity *tie* against a component sheet — and which one applied depended on nothing a reader of either file could see. If a component's own color or spacing is mysteriously not applying, check this before adding `!important`.
+
+### Weighted wheel scrolling is hand-rolled, not Lenis
+
+`useSmoothScroll.ts`, mounted once in `App.tsx`. Kian wanted the "weight" of the reference sites (Dec 2026), which comes from Lenis-style lerped scrolling. It is ~90 lines rather than a dependency, in keeping with the short list above.
+- **How it works:** a wheel event moves a target, and each frame the page closes 10% of the remaining distance per 60fps frame (Lenis's default lerp, made frame-rate independent). Measured: a 400px wheel step lands about 100px in the first 50ms and coasts the rest.
+- **It stands aside** for reduced motion, touch, ctrl/pinch zoom, horizontal gestures, anything under the pointer that can scroll that way itself, and a page locked by `useModalChrome`.
+- **It hands over to native scrolls.** A scroll it did not make (keyboard, scrollbar, `scrollIntoView`) cancels the glide.
+- **It scrolls with `behavior: 'instant'`** because `html` carries `scroll-behavior: smooth`; without that, every frame's `scrollTo` would start a native animation of its own.
+

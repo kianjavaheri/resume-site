@@ -1,11 +1,17 @@
 /* Shared Swiss editorial section band */
 .editorial-section {
     width: 100%;
-    background: var(--page-base);
     color: var(--textcolor);
     padding: clamp(56px, 6.5vw, 96px) 0;
     border-top: 1px solid var(--rule);
     scroll-margin-top: var(--header-height);
+}
+
+/* The first section of a colour needs no rule above it: the page changing
+   colour already marks the break (useSectionScheme). Experience, Awards and
+   Skills keep theirs, since each shares its colour with the section above. */
+#education {
+    border-top: none;
 }
 
 .editorial-section-header {

@@ -8,7 +8,21 @@
 :root {
     --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
     --font-wordmark: var(--font-sans);
-    --header-height: 60px;
+    /* Chrome pinned over content: 0 on desktop Home, where the masthead
+       scrolls away; the compact bar on other desktop pages (Paper.css); and the sticky bar's height at <=768px (see the query below).
+       Scroll margins and the papers' sticky contents offset by this. */
+    --header-height: 0px;
+    --bar-height: 60px;
+    /* The masthead's type grid (Nav.css). Height is three rows of type (the
+       Work/About/Contact column, the tallest that is always shown) plus its
+       padding; the hero subtracts it to fill the first screen. */
+    --masthead-size: clamp(20px, 1.75vw, 30px);
+    --masthead-leading: 1.14;
+    --masthead-pad-top: 18px;
+    --masthead-height: calc(var(--masthead-pad-top) + 3 * var(--masthead-leading) * var(--masthead-size) + 40px);
+    /* The compact one-line bar: one row of type plus its 10px/12px padding.
+       It is the only desktop nav off the landing page. */
+    --compact-height: calc(var(--masthead-leading) * var(--masthead-size) + 22px);
     --site-max: 1920px;
     --site-gutter: clamp(20px, 2.2vw, 32px);
     --nav-chip-radius: 4px;
@@ -17,123 +31,165 @@
     --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-theme='light'] {
-    --accent-ink: #c9473c;
-
-    --bgcolor: #ffffff;
-    --page-base: #ffffff;
-    --textcolor: #111111;
-    --border: #111111;
-    --muted: #6e6e6e;
-    --muted-strong: #454545;
-
-    --rule: #e6e6e6;
-    --card-border: #e6e6e6;
-    --surface-subtle: #f2f2f2;
-    --surface-subtle-hover: #e7e7e7;
-
-    /* High-contrast Pentagram charcoal band & pure black gallery tray */
-    --band-dark: #1c1c1c;
-    --band-dark-tray: #000000;
-    --band-dark-text: #ffffff;
-    --band-dark-muted: #9a9a9a;
-    --band-dark-rule: rgba(255, 255, 255, 0.14);
-
-    /* Header & floating filter bar */
-    --header-bg: rgba(255, 255, 255, 0.96);
-    /* Liquid glass, NO BORDER (Pentagram's filter bar): see-through enough
-       that the picture behind tints it. No edge of any kind, not even an
-       inset highlight; that read as a border on the dark page and Kian
-       asked for none. Blur + saturate are in WorkFilterPill.css. */
-    --pill-bg: rgba(255, 255, 255, 0.52);
-    --pill-bg-solid: #ececec;
-    --pill-text: #111111;
-    --pill-shadow: 0 8px 26px rgba(0, 0, 0, 0.12);
-
-    /* Shared legacy/component tokens kept cohesive */
-    --card-bg: #f6f6f6;
-    --sub-card-fill: #ffffff;
-    --sub-card-grad: linear-gradient(180deg, #ffffff 0%, #ffffff 100%);
-    --well-bg: #f0f0f0;
-    --well-shadow: none;
-    --well-hover-tint: rgba(0, 0, 0, 0.05);
-    --hover-tint: rgba(0, 0, 0, 0.035);
-    --hover-tint-inverse: rgba(255, 255, 255, 0.16);
-    --nav-hover-tint: rgba(0, 0, 0, 0.05);
-    --linkedin-blue: #0a66c2;
-    --logo-ring: rgba(0, 0, 0, 0.12);
-    --about-ink: rgb(3, 111, 252);
-    --dot-grid-alpha-scale: 9;
-    --ring-alpha-scale: 1;
-
-    --nav-glass: rgba(255, 255, 255, 0.94);
-    --glass-rim: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-    --nav-rim: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
-    --nav-shadow: 0 14px 40px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.06);
-    --nav-drop-shadow: 0 16px 36px rgba(0, 0, 0, 0.10);
-    --card-shadow: none;
-    --sub-card-shadow: none;
-
-    --scrollbar-thumb: rgba(0, 0, 0, 0.22);
-    --scrollbar-thumb-hover: rgba(0, 0, 0, 0.40);
-    --toggle-btn-bg: rgba(0, 0, 0, 0.07);
-    --toggle-btn-bg-hover: rgba(0, 0, 0, 0.12);
+@media (max-width: 768px) {
+    :root {
+        --header-height: var(--bar-height);
+        --masthead-height: var(--bar-height);
+    }
 }
 
-[data-theme='dark'] {
+/* ── Colour: one dark palette, recoloured per section ─────────────────────
+   Light mode was removed in Dec 2026. Every page is the black palette below;
+   on Home, useSectionScheme sets `data-scheme` on <html> as each section
+   reaches the middle of the viewport and the page crossfades to that
+   section's colour (after DBCo's site; see docs/design-system.md).
+
+   ONLY THREE TOKENS ARE SET PER SCHEME: --bgcolor, --textcolor and
+   --accent-ink. They are registered with @property so they can transition.
+   Every other colour token is mixed from those two at the root, so muted
+   text, rules, surfaces and tints all crossfade in step instead of snapping.
+   The mixes reproduce the old hand-picked dark values to within a shade
+   (#9a9a9a muted, #1f1f1f surface), so the project pages look as they did.
+
+   The tokens that can't be mixed (shadows, the pill's glass, the badge
+   colours, the icon invert) come in two families, light ink and dark ink,
+   and snap at the switch. */
+@property --bgcolor {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #000000;
+}
+
+@property --textcolor {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #f5f5f5;
+}
+
+@property --accent-ink {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #f28b82;
+}
+
+:root {
+    --bgcolor: #000000;
+    --textcolor: #f5f5f5;
     --accent-ink: #f28b82;
 
-    --bgcolor: #111111;
-    --page-base: #111111;
-    --textcolor: #f5f5f5;
-    --border: #f5f5f5;
-    --muted: #9a9a9a;
-    --muted-strong: #c4c4c4;
+    --page-base: var(--bgcolor);
+    --border: var(--textcolor);
+    --muted: color-mix(in srgb, var(--textcolor) 63%, var(--bgcolor));
+    --muted-strong: color-mix(in srgb, var(--textcolor) 80%, var(--bgcolor));
 
-    --rule: rgba(255, 255, 255, 0.12);
-    --card-border: rgba(255, 255, 255, 0.12);
-    --surface-subtle: #1f1f1f;
-    --surface-subtle-hover: #2a2a2a;
+    --rule: color-mix(in srgb, var(--textcolor) 13%, transparent);
+    --card-border: var(--rule);
+    --surface-subtle: color-mix(in srgb, var(--textcolor) 12%, var(--bgcolor));
+    --surface-subtle-hover: color-mix(in srgb, var(--textcolor) 17%, var(--bgcolor));
 
-    --band-dark: #181818;
-    --band-dark-tray: #000000;
-    --band-dark-text: #ffffff;
-    --band-dark-muted: #9a9a9a;
-    --band-dark-rule: rgba(255, 255, 255, 0.12);
+    /* The --band-* names are what the Selected Work and Contact sheets were
+       written against when those sections were lighter bands. They are the
+       page colours now; the tray is the one recessed step. */
+    --band-bg: var(--bgcolor);
+    --band-tray: color-mix(in srgb, var(--textcolor) 5%, var(--bgcolor));
+    --band-text: var(--textcolor);
+    --band-muted: var(--muted);
+    --band-rule: var(--rule);
 
-    --header-bg: rgba(17, 17, 17, 0.96);
-    --pill-bg: rgba(30, 30, 30, 0.42);
-    --pill-bg-solid: #222222;
-    --pill-text: #f5f5f5;
-    --pill-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    --header-bg: color-mix(in srgb, var(--bgcolor) 96%, transparent);
+    --pill-text: var(--textcolor);
 
-    --card-bg: #181818;
-    --sub-card-fill: #1c1c1c;
-    --sub-card-grad: linear-gradient(180deg, #1c1c1c 0%, #1c1c1c 100%);
-    --well-bg: #222222;
+    --card-bg: color-mix(in srgb, var(--textcolor) 10%, var(--bgcolor));
+    --sub-card-fill: color-mix(in srgb, var(--textcolor) 11.5%, var(--bgcolor));
+    --sub-card-grad: linear-gradient(var(--sub-card-fill), var(--sub-card-fill));
+    --well-bg: color-mix(in srgb, var(--textcolor) 14%, var(--bgcolor));
     --well-shadow: none;
-    --well-hover-tint: rgba(255, 255, 255, 0.06);
-    --hover-tint: rgba(255, 255, 255, 0.04);
-    --hover-tint-inverse: rgba(0, 0, 0, 0.16);
-    --nav-hover-tint: rgba(255, 255, 255, 0.08);
+    --well-hover-tint: color-mix(in srgb, var(--textcolor) 6%, transparent);
+    --hover-tint: color-mix(in srgb, var(--textcolor) 4%, transparent);
+    --nav-hover-tint: color-mix(in srgb, var(--textcolor) 8%, transparent);
+    --logo-ring: color-mix(in srgb, var(--textcolor) 18%, transparent);
+    --about-ink: var(--textcolor);
     --linkedin-blue: #4a9ae8;
-    --logo-ring: rgba(255, 255, 255, 0.18);
-    --about-ink: #ffffff;
     --dot-grid-alpha-scale: 2.2;
     --ring-alpha-scale: 1.3;
 
-    --nav-glass: rgba(24, 24, 24, 0.94);
-    --glass-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-    --nav-rim: inset 0 -1px 0 rgba(255, 255, 255, 0.10);
-    --nav-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.50);
-    --nav-drop-shadow: 0 18px 40px rgba(0, 0, 0, 0.60);
+    --nav-glass: color-mix(in srgb, var(--bgcolor) 94%, transparent);
+    --glass-rim: inset 0 0 0 1px var(--rule);
+    --nav-rim: inset 0 -1px 0 var(--rule);
     --card-shadow: none;
     --sub-card-shadow: none;
 
-    --scrollbar-thumb: rgba(255, 255, 255, 0.22);
-    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.38);
-    --toggle-btn-bg: rgba(255, 255, 255, 0.10);
-    --toggle-btn-bg-hover: rgba(255, 255, 255, 0.16);
+    --scrollbar-thumb: color-mix(in srgb, var(--textcolor) 22%, transparent);
+    --scrollbar-thumb-hover: color-mix(in srgb, var(--textcolor) 38%, transparent);
+    --toggle-btn-bg: color-mix(in srgb, var(--textcolor) 10%, transparent);
+    --toggle-btn-bg-hover: color-mix(in srgb, var(--textcolor) 16%, transparent);
+
+    /* Light-ink family (black, periwinkle) */
+    --badge-live: #79b8ff;
+    --badge-live-bg: rgba(56, 139, 253, 0.22);
+    --badge-release: #7ee787;
+    --badge-release-bg: rgba(46, 160, 67, 0.22);
+    --pill-bg: rgba(30, 30, 30, 0.42);
+    --pill-bg-solid: #222222;
+    --pill-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    --hover-tint-inverse: rgba(0, 0, 0, 0.16);
+    --nav-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.50);
+    --nav-drop-shadow: 0 18px 40px rgba(0, 0, 0, 0.60);
+    /* Black monochrome logos (Skills & Tools) are inverted on light ink */
+    --icon-invert: invert(1);
+
+    transition:
+        --bgcolor 0.6s var(--ease-in-out-cubic),
+        --textcolor 0.6s var(--ease-in-out-cubic),
+        --accent-ink 0.6s var(--ease-in-out-cubic);
+}
+
+/* The section schemes. Hexes are Kian's picks (Dec 2026), the coloured ones
+   taken from DBCo. */
+:root[data-scheme='white'] {
+    --bgcolor: #ffffff;
+    --textcolor: #111111;
+    --accent-ink: #c9473c;
+}
+
+:root[data-scheme='periwinkle'] {
+    --bgcolor: #555add;
+    --textcolor: #ffffff;
+    --accent-ink: #ffffff;
+}
+
+:root[data-scheme='lime'] {
+    --bgcolor: #dbef00;
+    --textcolor: #000000;
+    --accent-ink: #000000;
+}
+
+/* Dark-ink family */
+:root[data-scheme='white'],
+:root[data-scheme='lime'] {
+    --badge-live: #0b5cc7;
+    --badge-live-bg: rgba(11, 92, 199, 0.1);
+    --badge-release: #1a7f37;
+    --badge-release-bg: rgba(26, 127, 55, 0.1);
+    --pill-bg: rgba(255, 255, 255, 0.52);
+    --pill-bg-solid: #ececec;
+    --pill-shadow: 0 8px 26px rgba(0, 0, 0, 0.12);
+    --hover-tint-inverse: rgba(255, 255, 255, 0.16);
+    --nav-shadow: 0 14px 40px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.06);
+    --nav-drop-shadow: 0 16px 36px rgba(0, 0, 0, 0.10);
+    --icon-invert: none;
+}
+
+/* Arriving on Home mid-page (a back button, a #contact link) paints the
+   right colour at once instead of fading in from black. */
+:root.scheme-instant {
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        transition: none;
+    }
 }
 
 * {

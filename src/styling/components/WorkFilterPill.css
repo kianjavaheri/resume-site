@@ -1,6 +1,7 @@
-/* Pentagram floating filter pill:
-   Starts centered in the middle of the hero, then smoothly glides down to the
-   bottom of the viewport once the navbar height scrolls out of frame. */
+/* Pentagram floating filter pill, docked at the bottom of the viewport.
+   It used to start centred over the collage hero and glide down on scroll;
+   over the scrolling strips that covered images and captions, so it is
+   docked from the start (Dec 2026). */
 .filter-pill-wrap {
     position: fixed;
     left: 50%;
@@ -10,10 +11,6 @@
     pointer-events: none;
     transition: opacity 0.25s ease, transform 0.55s var(--ease-editorial);
     will-change: transform;
-}
-
-.filter-pill-centered {
-    transform: translate(-50%, calc(-50vh + 50% + 24px));
 }
 
 .filter-pill-hidden {
@@ -77,6 +74,8 @@
 .filter-pill-trigger .nav-caret {
     width: 0.85em;
     height: 0.85em;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, opacity 0.15s ease;
     color: var(--pill-text);
     opacity: 0.7;
 }
@@ -86,7 +85,7 @@
     opacity: 1;
 }
 
-/* Drop-UP menu when docked at bottom; drop-DOWN when centered over hero */
+/* The menu drops UP, since the pill is docked at the bottom */
 .filter-pill-menu {
     position: absolute;
     bottom: calc(100% + 12px);
@@ -101,11 +100,6 @@
     flex-direction: column;
     gap: 2px;
     z-index: 95;
-}
-
-.filter-pill-centered .filter-pill-menu {
-    bottom: auto;
-    top: calc(100% + 10px);
 }
 
 .filter-pill-menu-right {
@@ -149,10 +143,6 @@
         max-width: calc(100vw - 24px);
     }
 
-    .filter-pill-centered {
-        transform: translate(-50%, calc(-50vh + 50% + max(14px, env(safe-area-inset-bottom))));
-    }
-
     .filter-pill {
         max-width: 100%;
         flex-wrap: wrap;
@@ -189,6 +179,12 @@
 
 @media (prefers-reduced-motion: reduce) {
     .filter-pill-wrap {
+        transition: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .filter-pill-trigger .nav-caret {
         transition: none;
     }
 }

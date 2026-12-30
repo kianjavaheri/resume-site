@@ -17,12 +17,6 @@ export interface WorkImage {
   // Describes what the picture SHOWS. Not a repeat of the title, which sits
   // next to it and is already read out.
   alt: string
-  // The same picture drawn for the LIGHT theme, same pixel size. `src` is the
-  // dark one (and what the share image is made from). Optional: most
-  // thumbnails are photographs or screenshots that read on either theme.
-  // Swapped in CSS, not with <picture>, because the theme is a stored
-  // preference as well as the OS setting — see `.project-img-light`.
-  srcLight?: string
 }
 
 // Icon-only, so `label` is the ONLY name this link has: it is both the
@@ -68,7 +62,6 @@ export interface WorkProps {
   // Optional higher-res or editorial full-bleed hero image for the homepage
   // hero showcase and project case study cover.
   heroSrc?: string
-  heroSrcLight?: string
   heroPosition?: string
   heroRank?: number
   // Where the card goes. Always a route on this site — every project has a
@@ -210,13 +203,12 @@ export const works: Array<WorkProps> = [
     title: 'Rerack',
     to: '/projects/rerack',
     heroSrc: '/images/rerack/landing.dd11ddad.webp',
-    heroSrcLight: '/images/rerack/landing-light.a23a83f6.webp',
     heroPosition: 'center center',
     heroRank: 1,
     links: [
       { label: 'View Website', icon: 'company', href: 'https://www.rerackapp.net' },
     ],
-    image: { src: '/images/projects/rerack.b97ed146.webp', srcLight: '/images/projects/rerack-light.28f302a8.webp', width: 1280, height: 720, alt: 'The Rerack logo on a crimson red field: a disc split by two slanted, hooked strokes into a lowercase r, in white on red (dark) or charcoal on red (light)' },
+    image: { src: '/images/projects/rerack.b97ed146.webp', width: 1280, height: 720, alt: 'The Rerack logo on a crimson red field: a disc split by two slanted, hooked strokes into a lowercase r, in white on red' },
     blurb: 'A workout tracker for iPhone and Apple Watch I built to replace my notes app: plan routines, log sets against last time, chart progress. In TestFlight beta.',
     tags: ['TypeScript', 'React', 'Swift', 'SwiftUI', 'Firebase', 'Capacitor'],
     disciplines: ['Software & Apps'],

@@ -13,6 +13,14 @@
     padding: 0 var(--paper-gutter) 96px;
 }
 
+/* The compact bar is pinned over these pages, so anchors and the sticky
+   contents clear it. Mobile takes the sticky bar's height from :root. */
+@media (min-width: 769px) {
+    .paper {
+        --header-height: var(--compact-height);
+    }
+}
+
 /* ── Pentagram Image #3 & #4 Case Study Header ──────────── */
 .case-head {
     padding: clamp(44px, 5vw, 72px) 0 28px;
@@ -811,20 +819,6 @@
     margin-top: 24px;
 }
 
-/* A figure that is itself themed — a screenshot of an app with a dark and a
-   light mode — mounts both files (`srcLight`) and shows the one for the page's
-   theme. CSS rather than <picture>, so the theme toggle swaps it with no
-   reload; the hidden <img> is display: none and lazy, so it never downloads
-   until the theme is switched. */
-.paper-img-light,
-[data-theme='light'] .paper-img-dark {
-    display: none !important;
-}
-
-[data-theme='light'] .paper-img-light {
-    display: block !important;
-}
-
 /* ---- Figure carousel --------------------------------------------------- */
 /* A run of consecutive figures shown one at a time. Opt-in per section, via
    `carouselSections` in content/papers.ts. See components/FigureCarousel.tsx
@@ -1246,11 +1240,6 @@
    because the two blocks are independent — neither is nested in the other. */
 .paper-survey {
     margin: 0 0 28px;
-    --chart-s1: #2a78d6;
-    --chart-s2: #eb6834;
-}
-
-[data-theme='dark'] .paper-survey {
     --chart-s1: #3987e5;
     --chart-s2: #d95926;
 }
@@ -1523,19 +1512,12 @@
    gates. */
 .paper-chart {
     margin: 0 0 28px;
-    --chart-s1: #2a78d6;
-    --chart-s2: #eb6834;
-    --chart-grid: rgba(0, 0, 0, 0.1);
-    --chart-zero: rgba(0, 0, 0, 0.28);
-    /* The ring that keeps a marker legible where the two lines cross. */
-    --chart-surface: var(--bgcolor);
-}
-
-[data-theme='dark'] .paper-chart {
     --chart-s1: #3987e5;
     --chart-s2: #d95926;
     --chart-grid: rgba(255, 255, 255, 0.14);
     --chart-zero: rgba(255, 255, 255, 0.32);
+    /* The ring that keeps a marker legible where the two lines cross. */
+    --chart-surface: var(--bgcolor);
 }
 
 .paper-chart-frame {

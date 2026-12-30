@@ -666,7 +666,6 @@ export const rerack: Paper = {
         {
           type: 'figure',
           src: '/images/rerack/landing.dd11ddad.webp',
-          srcLight: '/images/rerack/landing-light.a23a83f6.webp',
           caption: 'The Rerack landing page',
           alt: 'The Rerack landing page on a crimson backdrop: the headline \u201cRerack — Log the lift. Skip the noise.\u201d beside an iPhone showing the app\u2019s home screen with the week, the next workout and recent workouts',
           plain: true,
@@ -679,29 +678,26 @@ export const rerack: Paper = {
         },
         {
           // Three 2100x1650 slides, each pair of real iPhone screenshots set on
-          // one canvas (near-black, or pale for `srcLight`) — the screenshots
-          // are 1:2, which in a carousel frame would run 1,500px tall. Two
-          // phones per slide, in both themes.
+          // one near-black canvas — the screenshots
+          // are 1:2, which in a carousel frame would run 1,500px tall.
+          // Two phones per slide.
           type: 'carousel',
           plain: true,
           figures: [
             {
               src: '/images/rerack/home-programs.ee9fcabf.webp',
-              srcLight: '/images/rerack/home-programs-light.7359039c.webp',
               width: 2100,
               height: 1650,
               label: 'Home shows the week so far, the next workout and recent sessions; Programs offers ready-made routines to start from',
             },
             {
               src: '/images/rerack/live-summary.3e2c7673.webp',
-              srcLight: '/images/rerack/live-summary-light.e4bec95b.webp',
               width: 2100,
               height: 1650,
               label: 'Logging a set with the rest timer running, and the summary when the workout is done',
             },
             {
               src: '/images/rerack/analytics-log.7f1b43d7.webp',
-              srcLight: '/images/rerack/analytics-log-light.704d22ad.webp',
               width: 2100,
               height: 1650,
               label: 'An exercise\u2019s estimated 1RM over time, and the log of every exercise\u2019s last session',

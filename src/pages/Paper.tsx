@@ -9,7 +9,6 @@ import HeadingAnchor from '../components/HeadingAnchor'
 import NotFound from './NotFound'
 import { useScrollRestore } from '../components/useScrollRestore'
 import { useReadingProgress } from '../components/useReadingProgress'
-import { useTheme } from '../components/useTheme'
 import SurveyExplorer from '../components/SurveyExplorer'
 import SurveyOutline from '../components/SurveyOutline'
 import FigureCarousel from '../components/FigureCarousel'
@@ -129,18 +128,7 @@ function renderBlock(b: Block, i: number) {
             width={b.width}
             height={b.height}
             loading="lazy"
-            className={b.srcLight ? 'paper-img-dark' : undefined}
           />
-          {b.srcLight ? (
-            <img
-              src={b.srcLight}
-              alt={b.alt ?? b.caption ?? ''}
-              width={b.width}
-              height={b.height}
-              loading="lazy"
-              className="paper-img-light"
-            />
-          ) : null}
         </Zoomable>
         {b.caption ? <figcaption>{b.caption}</figcaption> : null}
       </figure>
@@ -263,7 +251,6 @@ function Paper() {
     () => (slug ? works.find((w) => w.to === `/projects/${slug}`) : undefined),
     [slug]
   )
-  const { theme, switchTheme, isChecked } = useTheme()
   const location = useLocation()
   useScrollRestore()
   const progressRef = useReadingProgress()
@@ -315,11 +302,10 @@ function Paper() {
   const leadImage = useMemo(() => {
     if (!paper || !work || isTextOnlyPage) return null
     const src = work.heroSrc ?? intro?.figure?.src ?? work.image.src
-    const srcLight = work.heroSrc ? work.heroSrcLight : work.image.srcLight
     const alt = intro?.figure?.alt ?? work.image.alt ?? paper.title
     const width = work.heroSrc ? undefined : (intro?.figure?.width ?? work.image.width)
     const height = work.heroSrc ? undefined : (intro?.figure?.height ?? work.image.height)
-    return { src, srcLight, alt, width, height }
+    return { src, alt, width, height }
   }, [paper, work, intro, isTextOnlyPage])
 
   // Derive the concise About/Abstract shown on the right of the initial split view.
@@ -478,10 +464,10 @@ function Paper() {
   }
 
   return (
-    <div className="paper" data-theme={theme}>
+    <div className="paper">
       {slug ? <ProjectNav slug={slug} /> : null}
 
-      <Navbar switchTheme={switchTheme} isChecked={isChecked} progressRef={progressRef} />
+      <Navbar progressRef={progressRef} />
 
       <main className="paper-inner">
         <header className="case-head">
@@ -584,18 +570,7 @@ function Paper() {
                         width={leadImage.width}
                         height={leadImage.height}
                         loading="eager"
-                        className={leadImage.srcLight ? 'paper-img-dark' : undefined}
                       />
-                      {leadImage.srcLight ? (
-                        <img
-                          src={leadImage.srcLight}
-                          alt={leadImage.alt}
-                          width={leadImage.width}
-                          height={leadImage.height}
-                          loading="eager"
-                          className="paper-img-light"
-                        />
-                      ) : null}
                     </Zoomable>
                   </figure>
                 </div>
@@ -732,16 +707,7 @@ function Paper() {
                     src={w.image.src}
                     alt={w.image.alt}
                     loading="lazy"
-                    className={w.image.srcLight ? 'paper-img-dark' : undefined}
                   />
-                  {w.image.srcLight ? (
-                    <img
-                      src={w.image.srcLight}
-                      alt={w.image.alt}
-                      loading="lazy"
-                      className="paper-img-light"
-                    />
-                  ) : null}
                 </div>
                 <span className="case-more-dir">{w.disciplines?.[0] ?? 'Project'}</span>
                 <span className="case-more-name">{w.title}</span>

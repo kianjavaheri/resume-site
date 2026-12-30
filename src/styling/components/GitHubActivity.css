@@ -109,47 +109,27 @@
     background: none;
 }
 
-/* GITHUB'S PALETTE, both themes, taken as published. Level 0 is their empty
+/* GITHUB'S DARK PALETTE, taken as published. Level 0 is their empty
    cell rather than this site's `--well-bg`: the whole point is that the object
    is recognisable, and their empty square is as much a part of that as the
    greens are. */
-[data-theme='light'] .gh-activity-cell {
-    background: #ebedf0;
-}
-
-[data-theme='light'] .gh-activity-l1 {
-    background: #9be9a8;
-}
-
-[data-theme='light'] .gh-activity-l2 {
-    background: #40c463;
-}
-
-[data-theme='light'] .gh-activity-l3 {
-    background: #30a14e;
-}
-
-[data-theme='light'] .gh-activity-l4 {
-    background: #216e39;
-}
-
-[data-theme='dark'] .gh-activity-cell {
+.gh-activity-cell {
     background: #161b22;
 }
 
-[data-theme='dark'] .gh-activity-l1 {
+.gh-activity-l1 {
     background: #0e4429;
 }
 
-[data-theme='dark'] .gh-activity-l2 {
+.gh-activity-l2 {
     background: #006d32;
 }
 
-[data-theme='dark'] .gh-activity-l3 {
+.gh-activity-l3 {
     background: #26a641;
 }
 
-[data-theme='dark'] .gh-activity-l4 {
+.gh-activity-l4 {
     background: #39d353;
 }
 

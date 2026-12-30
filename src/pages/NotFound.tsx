@@ -2,7 +2,6 @@ import React, { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
-import { useTheme } from '../components/useTheme'
 import { works } from '../content/projects'
 import './../styling/pages/Paper.css'
 
@@ -15,7 +14,6 @@ function NotFound({
   title?: string
   message?: string
 }) {
-  const { theme, switchTheme, isChecked } = useTheme()
 
   useEffect(() => {
     document.title = `${title} — Kian Javaheri`
@@ -25,8 +23,8 @@ function NotFound({
   }, [title])
 
   return (
-    <div className="paper" data-theme={theme}>
-      <Navbar switchTheme={switchTheme} isChecked={isChecked} />
+    <div className="paper">
+      <Navbar />
 
       <main className="paper-inner">
         <header className="case-head">

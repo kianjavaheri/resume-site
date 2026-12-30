@@ -73,7 +73,7 @@ function FigureCarousel({ figures, plain }: { figures: CarouselFigure[]; plain?:
       <Zoomable
         className="paper-carousel-frame"
         style={{ aspectRatio: String(1 / ratio) }}
-        slides={figures.map((f) => ({ src: f.src, srcLight: f.srcLight, alt: f.label ?? '' }))}
+        slides={figures.map((f) => ({ src: f.src, alt: f.label ?? '' }))}
         index={idx}
         onOpen={takeOver}
         onClose={setIdx}
@@ -87,23 +87,18 @@ function FigureCarousel({ figures, plain }: { figures: CarouselFigure[]; plain?:
           const state =
             'paper-carousel-img' +
             (i === idx ? ' paper-carousel-img-on' : i < idx ? ' paper-carousel-img-before' : '')
-          // A slide with a light twin mounts BOTH; CSS shows the one for the
-          // page's theme, and the hidden one (display: none) never loads.
-          const slide = (src: string, theme?: 'dark' | 'light') => (
+          return (
             <img
-              key={src}
-              src={src}
+              key={f.src}
+              src={f.src}
               alt={i === idx ? f.label ?? '' : ''}
               aria-hidden={i !== idx}
               width={f.width}
               height={f.height}
               loading="lazy"
-              className={theme ? `${state} paper-img-${theme}` : state}
+              className={state}
             />
           )
-          return f.srcLight
-            ? [slide(f.src, 'dark'), slide(f.srcLight, 'light')]
-            : [slide(f.src)]
         })}
         <CarouselCounter index={idx} count={n} />
       </Zoomable>

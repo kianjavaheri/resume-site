@@ -1,7 +1,6 @@
 /* Pentagram-style asymmetric editorial About section */
 .about-band {
     width: 100%;
-    background: var(--page-base);
     color: var(--textcolor);
     padding: clamp(68px, 7.5vw, 112px) 0;
     scroll-margin-top: var(--header-height);

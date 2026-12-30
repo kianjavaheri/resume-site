@@ -2,20 +2,29 @@
 
 *Split out of CLAUDE.md. Long-form notes and rationale; CLAUDE.md keeps the invariants.*
 
-## Theme
+## Colour: one dark palette, recoloured per section
 
-Three-state preference stored in localStorage under the key **`theme-pref`**: `'system'` (default), `'light'`, `'dark'`.
+**Light mode was removed in Dec 2026**, at Kian's call and for the first time in the repo's history. The theme toggle, `useTheme`, the `theme-pref` key, the pre-paint script, the `use-local-storage` dependency and every `srcLight` twin image went with it. `index.html` now just carries `color-scheme: dark; background: #000` on `<html>`, so the page never flashes white before the CSS arrives. A visitor's old `theme-pref` entry in localStorage is ignored.
 
-- `Home.tsx` reads `window.matchMedia('(prefers-color-scheme: dark)')` and subscribes to its `change` event, so the site follows the OS theme live with no reload.
-- Clicking the nav toggle writes an explicit `'light'`/`'dark'`, which pins the site and stops it following the system.
-- The resolved theme is applied as `data-theme` on the `.home` div.
-- **`index.html` carries a small inline pre-paint script** that reads `theme-pref` and sets three things on `documentElement` before React mounts: `data-theme`, `color-scheme` and an inline `background`. Without it, dark-mode visitors get a white flash on every load. It carries literal hexes because it runs before any stylesheet; keep them in sync with `--page-base`.
-- **`useTheme` must re-write ALL THREE on every change, not just `data-theme`.** It only did the attribute for a long time, so after a runtime theme switch the root kept its **load-time** `color-scheme` forever.
-  - **The symptom was nowhere near the cause.** The command palette's text came out inverted — black rows on a dark panel, or white on a light one — and only sometimes, because whether it looked wrong depended on which theme the page was *loaded* in. `.palette-row-title` sets no `color` of its own, so it inherits; and the palette renders **outside** `.home`/`.paper`, the only thing on the site that does, so what it inherits is the UA's default text color — which is exactly what `color-scheme` governs. Everything inside a themed div was unaffected, which is what made it look like a palette bug.
-  - The scrollbar and the root's overscroll background were stale for the same reason, silently.
-  - `useTheme` reads the background from `--page-base` rather than repeating a hex: by the time React runs, App.css is loaded and the token is the source of truth.
+**Home recolours as you scroll, after DBCo's site** (Kian's recording, Dec 2026). The whole page crossfades over 0.6s to the colour of whichever section has crossed the middle of the viewport:
 
-The key is `theme-pref`, **not** `theme`. The old `theme` key was abandoned because `use-local-storage` persists its default on mount, so every prior visitor had `"light"` written to disk and would have been pinned to light forever.
+| Section | Scheme | `--bgcolor` | `--textcolor` |
+|---|---|---|---|
+| Hero (both strips) | `black` | `#000000` | `#f5f5f5` |
+| Selected Work | `white` | `#ffffff` | `#111111` |
+| About, Experience | `periwinkle` | `#555add` | `#ffffff` |
+| Education, Honors, Skills & Tools | `lime` | `#dbef00` | `#000000` |
+| Get in touch + footer | `black` | `#000000` | `#f5f5f5` |
+
+The two coloured hexes are DBCo's, picked by Kian. Ink is white on periwinkle, as DBCo does it, and black on lime. Experience had its own orange (`#fd5503`) for one round; Kian folded it into About's periwinkle.
+
+- **`useSectionScheme` (Home only) writes the scheme to `data-scheme` on `<html>`.** The active section is the last listed one whose top has passed mid-viewport. The `[selector, scheme]` list lives in `Home.tsx`, and a section with no entry carries on its predecessor's colour. It is set on `<html>` rather than `.home` so the root-painted things follow: the scrollbar, the compact nav bar, the search drawer, and the command palette, which renders outside `.home`.
+- **Only three tokens change per scheme**: `--bgcolor`, `--textcolor` and `--accent-ink`. They are registered with `@property` (`<color>`), which is what lets them transition. **Every other colour token is a `color-mix` of those two, declared on `:root`**, so muted text, rules, surfaces, tints and the tray all crossfade together, frame by frame.
+  - The mix percentages reproduce the old hand-picked dark values to within a shade (`--muted` 63% → `#9a9a9a`-ish, `--surface-subtle` 12% → `#1f1f1f`-ish), so the project pages, which never set a scheme, look as they did.
+  - **Sections have no background of their own any more.** The page's `--page-base` (= `--bgcolor`) shows through, so don't give a section a fill, or it won't crossfade with the rest.
+- **The tokens that can't be mixed come in two families and snap at the switch**: light ink (black, periwinkle) and dark ink (white, lime). They cover shadows, the filter pill's glass, the LIVE/release badge colours, `--hover-tint-inverse` and `--icon-invert` (black monochrome skill logos are inverted on light ink only).
+- **Arriving and leaving are instant.** Mount and unmount go through `scheme-instant`, so a back button landing mid-page paints lime at once instead of fading up from black, and a project page doesn't fade from lime to black. Reduced motion drops the transition entirely.
+- **Never hard-code a colour inside a Home section.** A literal white or grey is wrong on some of the grounds. Mix from `--textcolor`/`--bgcolor` instead.
 
 ## Design system
 
@@ -23,41 +32,27 @@ Card-based editorial design: rounded, borderless cards carried by drop shadows, 
 
 ### CSS custom properties (in `src/styling/App.css`)
 
-Defined on `[data-theme='light']` / `[data-theme='dark']`:
+All on `:root`. Per-scheme values are in the table above. The derived tokens are all `color-mix(in srgb, var(--textcolor) N%, var(--bgcolor) | transparent)`:
 
-| Token | Light | Dark | Purpose |
-|---|---|---|---|
-| `--bgcolor` | `#ffffff` | `#000000` | Base |
-| `--textcolor` | `#000000` | `#ffffff` | Body text |
-| `--muted` | `#666666` | `#999999` | Secondary text |
-| `--page-base` | `#ffffff` | `#000000` | Page background (pure black in dark) |
-| `--card-bg` | `#f7f7f7` | `#101012` | Outer section card fill |
-| `--card-border` | `rgba(0,0,0,.1)` | `rgba(255,255,255,.1)` | Internal dividers only |
-| `--sub-card-fill` | `#ffffff` | `#252525` | Inner card fill (fallback under the gradient) |
-| `--sub-card-grad` | `#ffffff → #eff1f8` | `#252525 → #1a1c24` | 145° gradient on inner cards |
-| `--well-bg` | `#e6e9f1` | `#15161d` | Recessed well *inside* a sub-card |
-| `--well-shadow` | `inset 0 1px 3px rgba(0,0,0,.06)` | **`none`** | Inset shadow on that well |
-| `--well-hover-tint` | `rgba(0,0,0,.045)` | `rgba(255,255,255,.05)` | Hover tint for surfaces on `--well-bg` |
-| `--hover-tint` | `rgba(0,0,0,.032)` | `rgba(255,255,255,.022)` | Hover tint for page-colored surfaces |
-| `--hover-tint-inverse` | `rgba(255,255,255,.16)` | `rgba(0,0,0,.14)` | Hover tint for `--textcolor`-filled surfaces |
-| `--nav-hover-tint` | `rgba(0,0,0,.045)` | `rgba(255,255,255,.075)` | Hover tint for the nav bar's chips, in BOTH of its states |
-| `--nav-chip-radius` / `--nav-row-radius` | `20px` / `8px` | same (declared on `:root`) | Corners of the bar's hover chips (links, theme toggle, hamburger, search; 20px renders as a pill) and of the dropdown rows. The dropdown panel's bottom corners are 10px, a step looser than the rows |
-| `--nav-drop-shadow` | `0 10px 24px rgba(0,0,0,.12)` | `0 10px 28px rgba(0,0,0,.65)` | The Projects panel's downward-only cast |
-| `--about-ink` | `rgb(3,111,252)` | `#ffffff` | The ink for the About card's ambient figure — the pulsing ring today, the dot field before it. **One token for both**, so the two treatments of one slot can't drift to different colors |
-| `--ring-alpha-scale` | `1` | `1.3` | Multiplies the ring's per-copy stroke alpha. Dark needs a smaller correction than the dots did — a 1px stroke holds up better on the near-black card than a field of discs |
-| `--dot-grid-alpha-scale` | `9` | `2.2` | Multiplies the DOT FIELD's three alphas (retained; the field is not currently rendered) (rest/pulse/peak). Light saturates to a solid dot; dark needs its own value because white at `.11` over the card composites to grey. **Reload after changing it** — a stylesheet swap repaints nothing |
-| `--ease-in-out-cubic` | `cubic-bezier(.645,.045,.355,1)` | same | The carousels' slide curve (on `:root`, not per theme) |
-| `--card-shadow` | — | — | Outer card elevation |
-| `--sub-card-shadow` | — | — | Inner card elevation |
-| `--nav-glass` | `rgba(197,203,217,.50)` | `rgba(68,68,78,.50)` | Nav pill fill |
-| `--glass-rim` | white `.65`/`.30` insets | white `.14`/`.06` insets | The specular rim on glass. **The command palette only** — it floats over arbitrary content, including the gallery photo, where the drop shadow is invisible and this is the only thing drawing its edge |
-| `--nav-rim` | white `.55` top inset + black `.06` outer hairline | white `.10` top inset + white `.04` outer hairline | The bar's bevel: a lit top edge inside, a hairline just outside. **No inner ring** (its bottom would cross the Projects dropdown's seam). An earlier full white ring was cut for reading as a drawn border; this is a different, quieter shape. The mobile menu shares it |
-| `--nav-shadow` | — | — | Floating elements (nav bar, scroll button) |
+| Token | Mix | Purpose |
+|---|---|---|
+| `--page-base` | = `--bgcolor` | Page background |
+| `--muted` / `--muted-strong` | 63% / 80% into bg | Secondary text |
+| `--rule`, `--card-border` | 13% over transparent | Dividers |
+| `--surface-subtle` / `-hover` | 12% / 17% into bg | Tags, chips, buttons |
+| `--card-bg`, `--sub-card-fill`, `--well-bg` | 10%, 11.5%, 14% | Card, inner card, recessed well. **Nesting goes down** still holds: the well is the deeper mix |
+| `--band-tray` | 5% into bg | Selected Work's recessed tray |
+| `--hover-tint` / `--well-hover-tint` / `--nav-hover-tint` | 4% / 6% / 8% over transparent | Layered hover tints |
+| `--logo-ring` | 18% | Ring on the Experience/Awards logo tiles |
+| `--header-bg`, `--nav-glass` | bg at 96% / 94% | Mobile bar, search drawer |
+| `--scrollbar-thumb` / `-hover` | 22% / 38% | Root scrollbar |
+| `--band-*` | aliases | The names the Selected Work and Contact sheets were written against when those were lighter bands |
+| `--masthead-*`, `--site-gutter`, `--ease-*` | layout, not colour | |
 
 `--toggle-btn-bg` / `--toggle-btn-bg-hover` feed only `.card-toggle-btn`, which is never rendered — see *Dead code and assets*.
 
 ### The coral accent
-`--accent-ink` (`#c9473c` in light, `#f28b82` in dark), declared in the theme blocks of `App.css`. The coral swatch is only 2.4:1 on white, so light takes the deeper shade for anything drawn on the page: prev/next arrows on hover and the focus ring. **Text selection is not coral** — it is a literal `#fcf24c` highlighter yellow with black ink, in `::selection`.
+`--accent-ink` is `#f28b82` on black, `#c9473c` on white (the coral swatch is only 2.4:1 on white), white on periwinkle and black on lime, where no coral reads. It draws the focus ring and the prev/next arrows on hover. **Text selection is not coral** — it is a literal `#fcf24c` highlighter yellow with black ink, in `::selection`.
 
 Meaning: **blue** (`--about-ink`, the Live badge) is "a link / a live thing"; **coral** is "where you are, what's responding". Keep the two jobs apart. Deliberately NOT coral: the commit calendar (GitHub's own green), the pulse ring, the charts — and, tried and rejected as too loud, the WIP badge, back-to-top hover, reading-progress line and active contents marker. It stays a text-level accent: hover ink and the focus ring.
 
@@ -201,7 +196,7 @@ iOS Safari renders codepoints that carry an *emoji presentation* as color emoji 
 
 A floating pill, not a groove: no track, a 12px gutter with a 6px mark inside it. **The inset comes from a transparent border plus `background-clip: padding-box`**, which is the only way to pad a scrollbar thumb — it has no padding of its own. `border-radius` needs the usual `!important` to beat the global reset. Firefox gets `scrollbar-width: thin` + `scrollbar-color`, which is the whole API there.
 
-**`data-theme` is now mirrored onto `<html>`**, by `index.html`'s pre-paint script and again by `useTheme` on every change. That is what makes this work at all: the page scrollbar is painted by the ROOT element, so a custom property it reads has to be defined there, and the tokens live on `[data-theme='…']`, which until now only matched the `.home`/`.paper` div. A useful side effect is that **every** theme token now resolves at the root. `color-scheme` on the root still matters — it is what themes the scrollbar on engines that ignore these rules.
+**The colour tokens live on `:root`, and the section scheme is set on `<html>` too.** That is what makes this work at all: the page scrollbar is painted by the ROOT element, so a custom property it reads has to be defined there. On Home the thumb therefore follows the section colour. `color-scheme: dark` on the root still matters — it is what themes the scrollbar on engines that ignore these rules.
 
 `--scrollbar-thumb` is its own token rather than `--card-border`: that one is a hairline at `.1` alpha, which on a 6px pill is barely visible.
 

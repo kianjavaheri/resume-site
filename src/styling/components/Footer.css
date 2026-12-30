@@ -6,12 +6,9 @@
     padding: 32px 0 80px;
 }
 
-/* On Home, Footer continues the dark Contact band cleanly */
+/* On Home the footer is transparent, on Contact's black page colour */
 .site-footer-dark {
-    background: var(--band-dark);
-    color: var(--band-dark-text);
-    border-top-color: var(--band-dark-rule);
-    padding: 32px 0 80px;
+    background: none;
 }
 
 .site-footer-inner {
@@ -50,22 +47,10 @@
     color: var(--textcolor);
 }
 
-.site-footer-dark .footer-link {
-    color: var(--band-dark-muted);
-}
-
-.site-footer-dark .footer-link:hover {
-    color: #ffffff;
-}
-
 .footer-meta {
     font-size: 0.84rem;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
-}
-
-.site-footer-dark .footer-meta {
-    color: var(--band-dark-muted);
 }
 
 @media (max-width: 600px) {

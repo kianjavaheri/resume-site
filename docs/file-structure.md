@@ -17,7 +17,8 @@ src/
                        #   tiles. On mobile the tiles are BUTTONS and the names are tap-to-reveal
     Awards.tsx         # Collapsible, default OPEN. 3 honors on a horizontal rail, ASU seal
     useClampedExpand.ts # Clamp-and-expand hook — Experience cards only (Projects tiles don't clamp)
-    useTheme.ts        # Shared theme hook (theme-pref) — used by Home AND Paper
+    useSectionScheme.ts # Home's per-section page colour (data-scheme on <html>)
+    useSmoothScroll.ts # Weighted wheel scrolling, mounted in App.tsx
     CommandPalette.tsx # ⌘K palette over content/search.ts. Mounted once, in App.tsx
     openPalette.ts     # Its event + the ⌘/Ctrl label. Split out to keep Fast Refresh
     HeadingAnchor.tsx  # The copy-link control beside every paper heading
@@ -49,7 +50,7 @@ src/
     DotGrid.tsx        # The canvas dot field it replaced. RETAINED, not rendered — see components.md
     Resume.tsx         # DEAD — not imported anywhere
   pages/
-    Home.tsx           # Root; .cards-wrapper; theme via useTheme
+    Home.tsx           # Root; section colour list (SCHEMES) for useSectionScheme
     Paper.tsx          # /projects/:slug — abstract + "Read the full paper" gate, contents list, article
     NotFound.tsx       # The catch-all route AND the unknown-slug case. Paper chrome
   content/

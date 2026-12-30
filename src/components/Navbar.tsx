@@ -1,10 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { works } from '../content/projects'
 import { excerpt, search, type SearchEntry, type SearchKind } from '../content/search'
 import { flushSync } from 'react-dom'
 import SearchIcon from './SearchIcon'
-import CaretDown from './CaretDown'
 import { openPalette, shortcutLabel } from './openPalette'
 import './../styling/components/Nav.css'
 
@@ -18,12 +16,10 @@ const KIND_LABEL: Record<SearchKind, string> = {
 }
 
 interface NavbarProps {
-  switchTheme: () => void
-  isChecked: () => boolean
   progressRef?: React.RefObject<HTMLDivElement>
 }
 
-function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
+function Navbar({ progressRef }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -37,7 +33,6 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
 
   useEffect(() => {
     setMenuOpen(false)
-    setWorkMenuOpen(false)
     setSearchOpen(false)
   }, [location.pathname])
 
@@ -115,45 +110,48 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
 
   const close = () => setMenuOpen(false)
 
-  const [workMenuOpen, setWorkMenuOpen] = useState(false)
-  const [drop, setDrop] = useState({ left: 0, top: 0 })
-  const navRef = useRef<HTMLElement>(null)
-  const workLinkRef = useRef<HTMLAnchorElement>(null)
-  const closeTimer = useRef<number>()
-
-  const openDropdown = () => {
-    window.clearTimeout(closeTimer.current)
-    const link = workLinkRef.current
-    const nav = navRef.current
-    if (link && nav) {
-      const rect = link.getBoundingClientRect()
-      const navRect = nav.getBoundingClientRect()
-      const maxLeft = Math.max(16, window.innerWidth - 280)
-      setDrop({ left: Math.min(rect.left, maxLeft), top: navRect.bottom })
-    }
-    setWorkMenuOpen(true)
-  }
-
-  const keepDropdown = () => window.clearTimeout(closeTimer.current)
-
-  const closeDropdown = () => {
-    window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setWorkMenuOpen(false), 120)
-  }
+  // The compact bar (desktop) and the sticky bar (<=768px) hide while the
+  // reader scrolls down and come back on any scroll up, after the reference.
+  // Desktop Home: the compact bar only exists once the masthead has scrolled
+  // out of view; above that the masthead itself is the nav. Every other page
+  // has no masthead: the compact bar is its nav from the top of the page.
+  const [compactShown, setCompactShown] = useState(false)
+  const [barHidden, setBarHidden] = useState(false)
+  const headerRef = useRef<HTMLElement>(null)
+  const showCompact = isHome ? compactShown : !barHidden
 
   useEffect(() => {
-    if (!workMenuOpen) return
-    const onResize = () => setWorkMenuOpen(false)
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [workMenuOpen])
+    let lastY = window.scrollY
+    let raf = 0
+    const update = () => {
+      raf = 0
+      const y = window.scrollY
+      const dy = y - lastY
+      if (Math.abs(dy) < 3) return
+      lastY = y
+      const mastheadBottom = headerRef.current?.offsetHeight ?? 0
+      setCompactShown(y > mastheadBottom && dy < 0)
+      setBarHidden(y > mastheadBottom && dy > 0)
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(raf)
+    }
+  }, [])
 
-  useEffect(() => () => window.clearTimeout(closeTimer.current), [])
+  useEffect(() => {
+    setCompactShown(false)
+    setBarHidden(false)
+  }, [location.pathname])
 
   const goToSection = (id: string) => (e: React.MouseEvent) => {
     e.preventDefault()
     close()
-    setWorkMenuOpen(false)
+    setCompactShown(false)
     if (isHome) {
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
       history.replaceState(null, '', '/')
@@ -164,7 +162,7 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
 
   return (
     <>
-      <header ref={navRef} className="site-header">
+      <header ref={headerRef} className={`site-header${isHome ? '' : ' site-header-page'}${barHidden && !menuOpen ? ' site-header-hidden' : ''}`}>
         <div className="site-header-inner">
           <Link
             to="/"
@@ -174,20 +172,16 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
               if (isHome) window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
           >
-            Kian Javaheri
+            <span>Kian</span> <span>Javaheri</span>
           </Link>
 
           <nav className="site-nav" aria-label="Primary">
             <a
               href="/#projects"
-              ref={workLinkRef}
-              className={`site-nav-link site-nav-has-menu${isWorkPage ? ' site-nav-active' : ''}${workMenuOpen ? ' site-nav-menu-open' : ''}`}
+              className={`site-nav-link${isHome || isWorkPage ? ' site-nav-active' : ''}`}
               onClick={goToSection('projects')}
-              onMouseEnter={openDropdown}
-              onMouseLeave={closeDropdown}
             >
               Work
-              <CaretDown />
             </a>
             <a href="/#about" className="site-nav-link" onClick={goToSection('about')}>
               About
@@ -195,28 +189,18 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
             <a href="/#contact" className="site-nav-link" onClick={goToSection('contact')}>
               Contact
             </a>
+          </nav>
+
+          <div className="site-nav-utils">
             <button
               type="button"
-              className="site-nav-icon-btn"
-              onClick={() => {
-                setWorkMenuOpen(false)
-                openSearch()
-              }}
-              aria-label="Search"
+              className="site-nav-link"
+              onClick={openSearch}
               title={`Search (${shortcutLabel()} for command palette)`}
             >
-              <SearchIcon />
+              Search
             </button>
-            <button
-              type="button"
-              className="site-nav-link site-nav-theme"
-              onClick={switchTheme}
-              aria-label={`Switch to ${isChecked() ? 'light' : 'dark'} theme`}
-              title={`Switch to ${isChecked() ? 'light' : 'dark'} theme`}
-            >
-              {isChecked() ? 'Light' : 'Dark'}
-            </button>
-          </nav>
+          </div>
 
           <div className="site-mobile-controls">
             <button
@@ -254,6 +238,45 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
           <div className="paper-progress" ref={progressRef} aria-hidden="true" />
         ) : null}
       </header>
+
+      {/* The compact bar: the masthead on one line, "KJ" for the name. The
+          only desktop nav off Home. */}
+      <div className={`site-compact${showCompact && !searchOpen ? ' site-compact-shown' : ''}`}>
+        <div className="site-compact-inner">
+          <Link
+            to="/"
+            className="site-wordmark"
+            aria-label="Kian Javaheri, home"
+            tabIndex={showCompact ? undefined : -1}
+            onClick={() => {
+              if (isHome) window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          >
+            KJ
+          </Link>
+          <nav className="site-compact-links" aria-label="Primary, compact">
+            <a
+              href="/#projects"
+              className={`site-nav-link${isHome || isWorkPage ? ' site-nav-active' : ''}`}
+              tabIndex={showCompact ? undefined : -1}
+              onClick={goToSection('projects')}
+            >
+              Work
+            </a>
+            <a href="/#about" className="site-nav-link" tabIndex={showCompact ? undefined : -1} onClick={goToSection('about')}>
+              About
+            </a>
+            <a href="/#contact" className="site-nav-link" tabIndex={showCompact ? undefined : -1} onClick={goToSection('contact')}>
+              Contact
+            </a>
+          </nav>
+          <div className="site-compact-utils">
+            <button type="button" className="site-nav-link" tabIndex={showCompact ? undefined : -1} onClick={openSearch}>
+              Search
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* Pentagram-style full-width top search drawer (Command Palette remains on ⌘K / /) */}
       <div
@@ -360,43 +383,11 @@ function Navbar({ switchTheme, isChecked, progressRef }: NavbarProps) {
         </div>
       </div>
 
-      {workMenuOpen && !searchOpen && (
-        <div
-          className="nav-dropdown"
-          style={{ left: drop.left, top: drop.top }}
-          onMouseEnter={keepDropdown}
-          onMouseLeave={closeDropdown}
-        >
-          <div className="nav-dropdown-panel">
-            {works.map((w) => (
-              <Link
-                key={w.to}
-                to={w.to}
-                className={location.pathname === w.to ? 'nav-dropdown-active' : undefined}
-                onClick={() => setWorkMenuOpen(false)}
-              >
-                {w.navLabel ?? w.title}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
       {menuOpen && (
         <div className="mobile-menu" role="dialog" aria-label="Navigation menu">
           <a href="/#projects" onClick={goToSection('projects')}>Work</a>
           <a href="/#about" onClick={goToSection('about')}>About</a>
           <a href="/#contact" onClick={goToSection('contact')}>Contact</a>
-          <button
-            type="button"
-            className="mobile-menu-action"
-            onClick={() => {
-              switchTheme()
-              close()
-            }}
-          >
-            Theme: {isChecked() ? 'Switch to Light' : 'Switch to Dark'}
-          </button>
         </div>
       )}
     </>

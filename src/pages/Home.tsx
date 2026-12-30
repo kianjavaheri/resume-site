@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { useTheme } from '../components/useTheme'
 import { useScrollRestore } from '../components/useScrollRestore'
+import { useSectionScheme, type SchemeMap } from '../components/useSectionScheme'
 import './../styling/pages/Home.css'
 
 import Navbar from '../components/Navbar'
@@ -21,10 +21,21 @@ import WorkFilterPill, {
 } from '../components/WorkFilterPill'
 import { openCoursework, type CourseworkId } from '../components/openCoursework'
 
+// Each section's colour, in page order (Kian's choices, Dec 2026). Experience
+// carries on About's periwinkle, Awards and Skills Education's lime, and the
+// footer Contact's black.
+const SCHEMES: SchemeMap = [
+  ['.hero-showcase', 'black'],
+  ['#projects', 'white'],
+  ['#about', 'periwinkle'],
+  ['#education', 'lime'],
+  ['#contact', 'black'],
+]
+
 function Home() {
-  const { theme, switchTheme, isChecked } = useTheme()
   const location = useLocation()
   useScrollRestore()
+  useSectionScheme(SCHEMES)
 
   const [discipline, setDiscipline] = useState<DisciplineFilter>('All Work')
   const [domain, setDomain] = useState<DomainFilter>('All Areas')
@@ -72,8 +83,8 @@ function Home() {
   }
 
   return (
-    <div className="home" data-theme={theme}>
-      <Navbar switchTheme={switchTheme} isChecked={isChecked} />
+    <div className="home">
+      <Navbar />
       <main className="home-main">
         <HeroShowcase />
         <Projects

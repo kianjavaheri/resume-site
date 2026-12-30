@@ -127,9 +127,9 @@
    surface on the site sits inside `.home` or `.paper`, which set `color`; the
    palette renders OUTSIDE both, so without this its text falls back to the
    UA's default, which is governed by `color-scheme` on <html> rather than by
-   any token here. That is how a stale `color-scheme` was able to invert the
-   rows after a theme switch — see useTheme.ts. The root cause is fixed there;
-   this makes the panel independent of it either way. */
+   any token here. That is how a stale `color-scheme` once inverted the rows
+   after a theme switch (light mode is gone now); this keeps the panel
+   independent of it either way. */
 .palette {
     color: var(--textcolor);
 }

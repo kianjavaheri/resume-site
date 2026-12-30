@@ -38,18 +38,8 @@ function WorkTile({
             width={image.width}
             height={image.height}
             loading="lazy"
-            className={`work-tile-img${image.srcLight ? ' work-tile-img-dark' : ''}`}
+            className="work-tile-img"
           />
-          {image.srcLight && (
-            <img
-              src={image.srcLight}
-              alt={image.alt}
-              width={image.width}
-              height={image.height}
-              loading="lazy"
-              className="work-tile-img work-tile-img-light"
-            />
-          )}
         </div>
 
         <div className="work-tile-copy">

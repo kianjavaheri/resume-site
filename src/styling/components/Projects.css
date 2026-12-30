@@ -1,9 +1,8 @@
-/* Pentagram Image #2-inspired deep charcoal editorial band
-   with a pure black framed gallery tray */
+/* Selected Work. No background of its own: the page behind it turns white
+   when it reaches mid-screen (useSectionScheme). The tray is one step down. */
 .work-band {
     width: 100%;
-    background: var(--band-dark);
-    color: var(--band-dark-text);
+    color: var(--band-text);
     padding: clamp(64px, 7vw, 104px) 0 clamp(64px, 7vw, 96px);
     scroll-margin-top: var(--header-height);
 }
@@ -18,7 +17,7 @@
     font-weight: 500;
     letter-spacing: -0.03em;
     line-height: 1.08;
-    color: var(--band-dark-text);
+    color: var(--band-text);
     margin-bottom: 20px;
 }
 
@@ -26,7 +25,7 @@
     font-size: clamp(0.96rem, 1.15vw, 1.06rem);
     font-weight: 400;
     line-height: 1.62;
-    color: var(--band-dark-muted);
+    color: var(--band-muted);
 }
 
 .work-filter-status {
@@ -36,12 +35,12 @@
     flex-wrap: wrap;
     gap: 14px;
     font-size: 0.84rem;
-    color: rgba(255, 255, 255, 0.78);
+    color: color-mix(in srgb, var(--textcolor) 78%, transparent);
 }
 
 .work-filter-reset {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--textcolor) 12%, transparent);
+    color: var(--band-text);
     font-size: 0.78rem;
     font-weight: 500;
     padding: 6px 12px;
@@ -51,12 +50,12 @@
 }
 
 .work-filter-reset:hover {
-    background: rgba(255, 255, 255, 0.22);
+    background: color-mix(in srgb, var(--textcolor) 22%, transparent);
 }
 
-/* Pure black framed gallery tray matching Pentagram's industrial design showcase */
+/* Gallery tray: one recessed step below the page colour */
 .work-gallery-tray {
-    background: var(--band-dark-tray);
+    background: var(--band-tray);
     border-radius: 6px !important;
     padding: clamp(16px, 2vw, 24px);
 }
@@ -78,14 +77,14 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    color: var(--band-dark-text);
+    color: var(--band-text);
 }
 
 .work-tile-media {
     width: 100%;
     aspect-ratio: 16 / 10;
     overflow: hidden;
-    background: #141414;
+    background: color-mix(in srgb, var(--textcolor) 6%, transparent);
 }
 
 .work-tile-img {
@@ -98,15 +97,6 @@
 
 .work-tile-main:hover .work-tile-img {
     transform: scale(1.03);
-}
-
-.work-tile-img-light,
-[data-theme='light'] .work-tile-img-dark {
-    display: none !important;
-}
-
-[data-theme='light'] .work-tile-img-light {
-    display: block !important;
 }
 
 .work-tile-copy {
@@ -128,7 +118,7 @@
     font-weight: 500;
     letter-spacing: -0.01em;
     line-height: 1.35;
-    color: #ffffff;
+    color: var(--band-text);
     transition: opacity 0.15s ease;
 }
 
@@ -154,25 +144,25 @@
 }
 
 .work-badge-live {
-    background: rgba(56, 139, 253, 0.22);
-    color: #79b8ff;
+    background: var(--badge-live-bg);
+    color: var(--badge-live);
 }
 
 .work-badge-release {
-    background: rgba(46, 160, 67, 0.22);
-    color: #7ee787;
+    background: var(--badge-release-bg);
+    color: var(--badge-release);
 }
 
 .work-badge-wip {
-    background: rgba(255, 255, 255, 0.12);
-    color: rgba(255, 255, 255, 0.78);
+    background: color-mix(in srgb, var(--textcolor) 12%, transparent);
+    color: color-mix(in srgb, var(--textcolor) 78%, transparent);
 }
 
 .work-tile-blurb {
     font-size: 0.86rem;
     font-weight: 400;
     line-height: 1.55;
-    color: var(--band-dark-muted);
+    color: var(--band-muted);
 }
 
 .work-tile-foot {
@@ -180,8 +170,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.10);
+    /* No rule above the tags: Kian cut it (Dec 2026). */
+    padding-top: 4px;
 }
 
 .work-tile-tags {
@@ -194,8 +184,8 @@
 .work-tile-tag {
     font-size: 0.7rem;
     font-weight: 400;
-    color: rgba(255, 255, 255, 0.65);
-    background: rgba(255, 255, 255, 0.08);
+    color: color-mix(in srgb, var(--textcolor) 65%, transparent);
+    background: color-mix(in srgb, var(--textcolor) 8%, transparent);
     padding: 4px 8px;
     border-radius: 3px !important;
     white-space: nowrap;
@@ -220,14 +210,14 @@
     justify-content: center;
     width: 28px;
     height: 28px;
-    color: rgba(255, 255, 255, 0.65);
+    color: color-mix(in srgb, var(--textcolor) 65%, transparent);
     border-radius: 4px !important;
     transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .work-tile-icon-link:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.10);
+    color: var(--band-text);
+    background: color-mix(in srgb, var(--textcolor) 10%, transparent);
 }
 
 .work-tile-icon-link svg {
@@ -239,20 +229,20 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: rgba(255, 255, 255, 0.55);
+    color: color-mix(in srgb, var(--textcolor) 55%, transparent);
     font-size: 0.9rem;
     transition: color 0.15s ease, transform 0.15s ease;
 }
 
 .work-tile:hover .work-tile-go {
-    color: #ffffff;
+    color: var(--band-text);
     transform: translate(2px, -2px);
 }
 
 .work-empty {
     padding: 56px 24px;
     text-align: center;
-    color: var(--band-dark-muted);
+    color: var(--band-muted);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -263,7 +253,7 @@
 /* Colophon footnote beneath the tray */
 .work-colophon-row {
     margin-top: 28px;
-    border-top: 1px solid var(--band-dark-rule);
+    border-top: 1px solid var(--band-rule);
     padding-top: 24px;
 }
 
@@ -272,7 +262,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    color: var(--band-dark-text);
+    color: var(--band-text);
     transition: opacity 0.15s ease;
 }
 
@@ -292,18 +282,18 @@
     font-weight: 500;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--band-dark-muted);
+    color: var(--band-muted);
 }
 
 .work-colophon-title {
     font-size: 0.98rem;
     font-weight: 500;
-    color: #ffffff;
+    color: var(--band-text);
 }
 
 .work-colophon-blurb {
     font-size: 0.88rem;
-    color: var(--band-dark-muted);
+    color: var(--band-muted);
 }
 
 .work-colophon-arrow {
@@ -312,7 +302,7 @@
     gap: 6px;
     font-size: 0.86rem;
     font-weight: 400;
-    color: rgba(255, 255, 255, 0.85);
+    color: color-mix(in srgb, var(--textcolor) 85%, transparent);
     white-space: nowrap;
 }
 

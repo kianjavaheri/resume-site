@@ -10,6 +10,7 @@ import Home from './pages/Home'
 import Paper from './pages/Paper'
 import NotFound from './pages/NotFound'
 import CommandPalette from './components/CommandPalette'
+import { useSmoothScroll } from './components/useSmoothScroll'
 import { Analytics } from '@vercel/analytics/react'
 
 
@@ -31,6 +32,7 @@ function LegacyPaperRedirect() {
 }
 
 function App() {
+  useSmoothScroll()
 
   return (
     <div>
@@ -43,7 +45,7 @@ function App() {
         <Route path="*" element={ <NotFound/> }/>
       </Routes>
       {/* Mounted outside the routes so ⌘K works on every page. It reads the
-          theme tokens off <html>, which useTheme mirrors them onto. */}
+          colour tokens off <html>, where Home's section scheme sets them. */}
       <CommandPalette />
       {/* Vercel's own page-view counter. It renders nothing, and it NO-OPS off
           Vercel — in `npm start` it logs that it is in development mode and

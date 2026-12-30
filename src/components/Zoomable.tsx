@@ -25,8 +25,6 @@ import './../styling/components/Zoomable.css'
 
 export interface ZoomSlide {
   src: string
-  // The light-theme twin, for a themed screenshot (see .paper-img-light).
-  srcLight?: string
   alt: string
 }
 
@@ -39,8 +37,6 @@ interface Shown {
 
 const opaque = (c: string) => c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)
 
-const themed = (s: ZoomSlide) =>
-  s.srcLight && document.documentElement.getAttribute('data-theme') === 'light' ? s.srcLight : s.src
 
 function Chevron({ dir }: { dir: 'prev' | 'next' }) {
   // The carousels' own glyphs, so the site keeps one arrow pair.
@@ -89,7 +85,7 @@ function Lightbox({
       const i = (shownRef.current.i + d + n) % n
       const ticket = ++latest.current
       const im = new Image()
-      im.src = themed(slides[i])
+      im.src = slides[i].src
       await im.decode().catch(() => {})
       if (ticket !== latest.current) return
       setShown({

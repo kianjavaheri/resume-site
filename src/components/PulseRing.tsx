@@ -387,16 +387,15 @@ function PulseRing({ staticAt = 4.2, above, below, centreOn }: Props) {
       if (live_fonts) layout()
     })
 
-    // The ink follows the theme with no reload. `data-theme` is mirrored onto
-    // <html> by the pre-paint script and by useTheme, so that is what to
-    // watch.
+    // The ink follows the colour scheme with no reload. Home's section
+    // scheme sets `data-scheme` on <html>, so that is what to watch.
     const mo = new MutationObserver(() => {
       readPaint()
       paint(running() ? performance.now() / 1000 : staticAt)
     })
     mo.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme'],
+      attributeFilter: ['data-scheme'],
     })
 
     // threshold 0, deliberately. The About card is a viewport tall, so a
