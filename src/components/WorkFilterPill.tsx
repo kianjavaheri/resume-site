@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { useIsMobile } from './useIsMobile'
+import { useIsMobile, usePhoneLandscape } from './useIsMobile'
 import CaretDown from './CaretDown'
 import {
   WORK_DISCIPLINES,
@@ -26,7 +26,9 @@ function WorkFilterPill({
   onChangeDomain,
 }: WorkFilterPillProps) {
   const [openMenu, setOpenMenu] = useState<'discipline' | 'domain' | null>(null)
-  const mobile = useIsMobile()
+  const narrow = useIsMobile()
+  const landscape = usePhoneLandscape()
+  const mobile = narrow || landscape
   const [hidden, setHidden] = useState(mobile)
   const pillRef = useRef<HTMLDivElement>(null)
 

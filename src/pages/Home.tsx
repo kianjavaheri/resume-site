@@ -26,7 +26,7 @@ import { openCoursework, type CourseworkId } from '../components/openCoursework'
 // footer Contact's black.
 const SCHEMES: SchemeMap = [
   ['.hero-showcase', 'black'],
-  ['#projects', 'white'],
+  ['#projects', 'burgundy'],
   ['#about', 'periwinkle'],
   ['#education', 'lime'],
   ['#contact', 'black'],

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { excerpt, search, type SearchEntry, type SearchKind } from '../content/search'
 import { flushSync } from 'react-dom'
-import { useIsMobile } from './useIsMobile'
+import { useIsMobile, usePhoneLandscape } from './useIsMobile'
 import { contactLinks, isMailto } from '../content/contact-links'
 import BackgroundToggle from './BackgroundToggle'
 import SectionNav, { type SectionLink } from './SectionNav'
@@ -28,6 +28,7 @@ interface NavbarProps {
 
 function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
   const mobile = useIsMobile()
+  const headerRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLDialogElement>(null)
   const close = () => menuRef.current?.close()
   const [searchOpen, setSearchOpen] = useState(false)
@@ -38,6 +39,8 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
   const location = useLocation()
   const navigate = useNavigate()
   const isHome = location.pathname === '/'
+  const landscape = usePhoneLandscape()
+  const landscapeHome = isHome && landscape
   const isWorkPage = location.pathname.startsWith('/projects/')
 
   useEffect(() => {
@@ -46,8 +49,8 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
   }, [location.pathname])
 
   useEffect(() => {
-    if (!mobile) close()
-  }, [mobile])
+    if (!mobile || landscapeHome) close()
+  }, [mobile, landscapeHome])
 
   // Open the drawer and focus its input inside the click itself. flushSync
   // applies the open class before focus() runs, and focusing within the user's
@@ -128,7 +131,6 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
   // has no masthead: the compact bar is its nav from the top of the page.
   const [compactShown, setCompactShown] = useState(false)
   const [barHidden, setBarHidden] = useState(false)
-  const headerRef = useRef<HTMLElement>(null)
   const showCompact = isHome ? compactShown : !barHidden
 
   useEffect(() => {
@@ -186,7 +188,7 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
 
   return (
     <>
-      <header ref={headerRef} className={`site-header${isHome ? '' : ' site-header-page'}${barHidden ? ' site-header-hidden' : ''}`}>
+      <header ref={headerRef} className={`site-header${landscapeHome ? ' site-header-landscape' : ''}${isHome ? '' : ' site-header-page'}${barHidden ? ' site-header-hidden' : ''}`}>
         <div className="site-header-inner">
           {wordmark}
 
@@ -201,6 +203,9 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
             <a href="/#about" className="site-nav-link" onClick={goToSection('about')}>
               About
             </a>
+            <button type="button" className="site-nav-link landscape-search" onClick={openSearch}>
+              Search
+            </button>
             <a href="/#contact" className="site-nav-link" onClick={goToSection('contact')}>
               Contact
             </a>
@@ -217,6 +222,7 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
             </button>
           </div>
 
+          {backgroundToggle && <BackgroundToggle />}
           <button
             type="button"
             className="site-hamburger"
@@ -224,8 +230,12 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
             aria-label="Open menu"
             onClick={() => {
               const menu = menuRef.current
-              menu?.showModal()
-              if (menu) menu.scrollTop = 0
+              if (!menu) return
+              // Start on the dialog itself. Safari otherwise outlines the first link.
+              menu.autofocus = true
+              menu.showModal()
+              menu.focus({ preventScroll: true })
+              menu.scrollTop = 0
             }}
           >
             <span />
@@ -390,6 +400,7 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
       <dialog ref={menuRef} className="mobile-menu" aria-label="Navigation menu">
         <div className="mobile-menu-top">
           {wordmark}
+          {backgroundToggle && <BackgroundToggle />}
           <button type="button" className="site-hamburger" onClick={close} aria-label="Close menu">
             <span />
           </button>
@@ -407,7 +418,6 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
               <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
             ))}
           </div>
-          {backgroundToggle && <><span>Black background</span><BackgroundToggle /></>}
         </div>
       </dialog>
     </>

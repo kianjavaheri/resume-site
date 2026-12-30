@@ -152,6 +152,11 @@
     grid-column: 4;
 }
 
+.site-header-inner > .site-bg-toggle,
+.landscape-search {
+    display: none;
+}
+
 /* Black background on/off (BackgroundToggle.tsx), after Search on a project
    page. Behaves like the text links beside it: muted, ink on hover. */
 .site-bg-toggle {
@@ -565,9 +570,6 @@ body:has(.mobile-menu[open]) {
 }
 
 .mobile-menu {
-    --textcolor: white;
-    --muted: #aaa;
-    --accent-ink: white;
     --menu-gap: clamp(7px, 2vw, 10px);
     position: fixed;
     inset: 0;
@@ -575,13 +577,17 @@ body:has(.mobile-menu[open]) {
     height: 100%;
     max-width: none;
     max-height: none;
-    background: #000;
-    color: white;
+    background: var(--backdrop);
+    color: var(--textcolor);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 0 var(--site-gutter) max(24px, env(safe-area-inset-bottom));
     opacity: 0;
-    transition: opacity 0.2s ease, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+    transition:
+        background-color var(--scheme-fade) var(--ease-in-out-cubic),
+        opacity 0.2s ease,
+        display 0.2s allow-discrete,
+        overlay 0.2s allow-discrete;
 }
 
 .mobile-menu::backdrop {
@@ -600,7 +606,7 @@ body:has(.mobile-menu[open]) {
     position: sticky;
     top: 0;
     z-index: 1;
-    background: #000;
+    background-color: inherit;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -608,8 +614,8 @@ body:has(.mobile-menu[open]) {
 }
 
 .mobile-menu .site-hamburger span {
-    background: #909090;
-    color: #000;
+    background: color-mix(in srgb, var(--textcolor) 58%, transparent);
+    color: var(--bgcolor);
 }
 
 .mobile-menu .site-hamburger span::before,
@@ -628,8 +634,8 @@ body:has(.mobile-menu[open]) {
 .mobile-menu-links > * {
     display: grid;
     place-items: center;
-    background: #181818;
-    color: white;
+    background: color-mix(in srgb, var(--textcolor) 9%, transparent);
+    color: var(--textcolor);
     border-radius: 8px !important;
     min-height: clamp(48px, 8.6dvh, 72px);
     font-size: clamp(1.5rem, 7vw, 2.125rem);
@@ -641,8 +647,8 @@ body:has(.mobile-menu[open]) {
 .mobile-menu-links > :first-child {
     min-height: clamp(112px, min(45.5dvh, 78vw), 480px);
     border-radius: 999px !important;
-    background: white;
-    color: #000;
+    background: var(--textcolor);
+    color: var(--bgcolor);
 }
 
 .mobile-menu-footer {
@@ -651,7 +657,7 @@ body:has(.mobile-menu[open]) {
     align-items: start;
     gap: 16px var(--menu-gap);
     margin-top: clamp(24px, 6.5dvh, 56px);
-    border-top: 1px solid #333;
+    border-top: 1px solid var(--rule);
     padding-top: 14px;
     font-size: 0.95rem;
 }
@@ -663,8 +669,13 @@ body:has(.mobile-menu[open]) {
     text-decoration: underline;
 }
 
-.mobile-menu-footer .site-bg-toggle {
-    margin: -6px 0 0 -7px;
+/* The dialog takes initial focus, while tabbing still outlines each link. */
+dialog.mobile-menu[open]:focus:focus-visible {
+    outline: none !important;
+}
+
+.mobile-menu-top .site-bg-toggle {
+    margin-right: 8px;
 }
 
 @keyframes menu-rise {
@@ -743,6 +754,15 @@ body:has(.mobile-menu[open]) {
         bottom: 0;
     }
 
+    .site-header-inner > .site-bg-toggle,
+    .mobile-menu-top .site-bg-toggle {
+        display: inline-flex;
+        margin-left: auto;
+        width: 44px;
+        height: 44px;
+        color: var(--textcolor);
+    }
+
     .site-hamburger {
         display: flex;
     }
@@ -764,6 +784,62 @@ body:has(.mobile-menu[open]) {
     .nav-search-foot {
         display: none;
     }
+}
+
+/* Short, wide phones use the stacked name and a single column of links.
+   Keep project readers on their compact bar so the contents row stays aligned. */
+.home:has(.site-header-landscape) {
+    --header-height: 0px;
+    --masthead-size: clamp(20px, 3vw, 25px);
+    --masthead-leading: 1.2;
+    --masthead-height: calc(4 * var(--masthead-size) * var(--masthead-leading) + 24px);
+}
+
+.site-header-landscape {
+    position: relative;
+    transform: none;
+}
+
+.site-header-landscape .site-header-inner {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    height: var(--masthead-height);
+    padding: 10px max(var(--site-gutter), 4vw) 0;
+    gap: 8px;
+}
+
+.site-header-landscape .site-wordmark {
+    font-size: var(--masthead-size);
+    line-height: var(--masthead-leading);
+}
+
+.site-header-landscape .site-wordmark span,
+.site-header-landscape .landscape-search,
+.site-header-landscape ~ .site-compact {
+    display: block;
+}
+
+.site-header-landscape .site-nav {
+    display: flex;
+}
+
+.site-header-landscape .site-nav-utils,
+.site-header-landscape .site-hamburger {
+    display: none;
+}
+
+.site-header-landscape ~ .site-compact .site-compact-inner {
+    grid-template-columns: auto 1fr auto;
+}
+
+.site-header-landscape ~ .site-compact .site-compact-links {
+    grid-column: 2;
+    justify-content: center;
+}
+
+.site-header-landscape ~ .site-compact .site-compact-utils {
+    grid-column: 3;
 }
 
 @media (prefers-reduced-motion: reduce) {

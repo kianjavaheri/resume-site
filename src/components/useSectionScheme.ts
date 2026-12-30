@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef } from 'react'
 export type Scheme =
   | 'black'
   | 'white'
+  | 'burgundy'
   | 'periwinkle'
   | 'lime'
   | 'graphite'
@@ -18,8 +19,15 @@ export type Scheme =
 // Awards and Skills on Education's lime and the footer on Contact's black.
 export type SchemeMap = ReadonlyArray<readonly [string, Scheme]>
 
-// Half of App.css's --scheme-fade (0.6s): when the ink switches.
-const INK_DELAY_MS = 300
+// Snapshot the visible colour before replacing the base. If a swipe
+// reverses mid-fade, both layers contribute to the next starting colour.
+function visibleColour(base: HTMLElement, previous: HTMLElement) {
+  const target = getComputedStyle(base).backgroundColor
+  const overlay = getComputedStyle(previous)
+  const opacity = Number(overlay.opacity)
+  if (!opacity) return target
+  return `color-mix(in srgb, ${overlay.backgroundColor} ${opacity * 100}%, ${target})`
+}
 
 /* Recolours the whole page as you scroll, after DBCo's site (Dec 2026).
  *
@@ -53,6 +61,9 @@ export function useSectionScheme(map: SchemeMap, plain = false) {
 
   useLayoutEffect(() => {
     const root = document.documentElement
+    const base = document.getElementById('page-backdrop')!
+    const previous = document.getElementById('previous-backdrop')!
+    let fade: Animation | undefined
     const els = map
       .map(([sel, scheme]) => [document.querySelector<HTMLElement>(sel), scheme] as const)
       .filter((e): e is readonly [HTMLElement, Scheme] => e[0] !== null)
@@ -74,7 +85,7 @@ export function useSectionScheme(map: SchemeMap, plain = false) {
       fn()
       // Read the painted colour, so the style is resolved with the transition
       // off before the class comes back off.
-      void getComputedStyle(root, '::before').backgroundColor
+      void getComputedStyle(base).backgroundColor
       requestAnimationFrame(() => root.classList.remove('scheme-instant'))
     }
 
@@ -84,7 +95,6 @@ export function useSectionScheme(map: SchemeMap, plain = false) {
       root.setAttribute('data-scheme', current)
     })
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let raf = 0
     let ink = 0
     const update = () => {
@@ -92,12 +102,25 @@ export function useSectionScheme(map: SchemeMap, plain = false) {
       const s = pick()
       if (s === current) return
       current = s
-      root.setAttribute('data-backdrop', s)
+      const style = getComputedStyle(root)
+      const duration = Number(style.getPropertyValue('--scheme-fade-ms'))
+      const from = visibleColour(base, previous)
+      fade?.cancel()
       window.clearTimeout(ink)
-      ink = window.setTimeout(
-        () => root.setAttribute('data-scheme', s),
-        reduced.matches ? 0 : INK_DELAY_MS
-      )
+      root.setAttribute('data-backdrop', s)
+      if (!duration) {
+        root.setAttribute('data-scheme', s)
+        return
+      }
+
+      // WebKit can skip a fixed background-color transition during a swipe.
+      // Fade a solid layer instead so the compositor only changes opacity.
+      previous.style.backgroundColor = from
+      fade = previous.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration,
+        easing: style.getPropertyValue('--ease-in-out-cubic').trim(),
+      })
+      ink = window.setTimeout(() => root.setAttribute('data-scheme', s), duration / 2)
     }
     updateRef.current = update
     const onScroll = () => {
@@ -110,6 +133,7 @@ export function useSectionScheme(map: SchemeMap, plain = false) {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
       cancelAnimationFrame(raf)
+      fade?.cancel()
       window.clearTimeout(ink)
       instant(() => {
         root.removeAttribute('data-backdrop')

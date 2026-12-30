@@ -47,7 +47,7 @@
    HOW THE FADE STAYS CHEAP. It used to transition --bgcolor and --textcolor
    themselves, which restyles and repaints every element on the page on every
    frame: fine on a fast Mac, visibly laggy on Kian's Windows machine. Now
-   only `html::before` fades, a fixed layer of flat colour behind the page
+   only the previous backdrop fades, a fixed layer of flat colour behind the page
    (`data-backdrop`, set at once), and the tokens switch in ONE step halfway
    through (`data-scheme`), when old and new ink read equally well.
 
@@ -70,8 +70,12 @@
     --ground-blue: #002aff;
     --ground-green: #1e8635;
     --ground-brown: #7f5933;
+    --ground-burgundy: #861511;
     --ground-red: #d33233;
-    --scheme-fade: 0.6s;
+    /* Unitless milliseconds shared with useSectionScheme. CSS minification
+       can rewrite a duration in ms to seconds. */
+    --scheme-fade-ms: 600;
+    --scheme-fade: calc(var(--scheme-fade-ms) * 1ms);
 
     --backdrop: var(--ground-black);
     --bgcolor: var(--ground-black);
@@ -140,10 +144,9 @@
     --icon-invert: invert(1);
 }
 
-/* The fading ground. Its own fixed layer, so a frame of the fade repaints one
-   flat rectangle and none of the page's text. */
-html::before {
-    content: '';
+/* Keep both colours on a viewport-sized surface while mobile browser
+   controls expand or collapse. Only the outgoing layer animates. */
+#page-backdrop {
     position: fixed;
     top: 0;
     left: 0;
@@ -152,10 +155,15 @@ html::before {
     z-index: -1;
     pointer-events: none;
     background-color: var(--backdrop);
-    transition: background-color var(--scheme-fade) var(--ease-in-out-cubic);
-    will-change: transform;
 }
 
+#previous-backdrop {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+}
+
+:root[data-backdrop='burgundy'] { --backdrop: var(--ground-burgundy); }
 :root[data-backdrop='white'] { --backdrop: var(--ground-white); }
 :root[data-backdrop='periwinkle'] { --backdrop: var(--ground-periwinkle); }
 :root[data-backdrop='lime'] { --backdrop: var(--ground-lime); }
@@ -169,6 +177,13 @@ html::before {
     --bgcolor: var(--ground-white);
     --textcolor: #111111;
     --accent-ink: #c9473c;
+}
+
+:root[data-scheme='burgundy'] {
+    --bgcolor: var(--ground-burgundy);
+    --textcolor: #ffffff;
+    --accent-ink: #ffffff;
+    --muted-mix: 72%;
 }
 
 :root[data-scheme='periwinkle'] {
@@ -244,12 +259,12 @@ html::before {
 /* Arriving mid-page (a back button, a deep link) paints the right colour at
    once instead of fading in from black. */
 :root.scheme-instant {
-    --scheme-fade: 0s;
+    --scheme-fade-ms: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
     :root {
-        --scheme-fade: 0s;
+        --scheme-fade-ms: 0;
     }
 }
 
@@ -297,7 +312,7 @@ html {
     }
 }
 
-/* No background: it would paint over html::before. */
+/* No background: it would paint over #page-backdrop. */
 body {
     color: var(--textcolor);
     font-optical-sizing: auto;

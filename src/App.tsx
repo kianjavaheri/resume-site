@@ -36,6 +36,9 @@ function App() {
 
   return (
     <div>
+      <div id="page-backdrop" aria-hidden="true">
+        <div id="previous-backdrop" />
+      </div>
       <Routes>
         <Route path="/" element={ <Home/> }/>
         <Route path="/projects/:slug" element={ <Paper/> }/>

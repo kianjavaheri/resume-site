@@ -11,15 +11,15 @@
 | Section | Scheme | `--bgcolor` | `--textcolor` |
 |---|---|---|---|
 | Hero (both strips) | `black` | `#000000` | `#f5f5f5` |
-| Selected Work | `white` | `#ffffff` | `#111111` |
+| Selected Work | `burgundy` | `#861511` | `#ffffff` |
 | About, Experience | `periwinkle` | `#555add` | `#ffffff` |
 | Education, Honors, Skills & Tools | `lime` | `#dbef00` | `#000000` |
 | Get in touch + footer | `black` | `#000000` | `#f5f5f5` |
 
-The two coloured hexes are DBCo's, picked by Kian. Ink is white on periwinkle, as DBCo does it, and black on lime. Experience had its own orange (`#fd5503`) for one round; Kian folded it into About's periwinkle.
+Selected Work uses its own burgundy so Rerack keeps its original red. Ink is white on periwinkle, as DBCo does it, and black on lime. Experience had its own orange (`#fd5503`) for one round; Kian folded it into About's periwinkle.
 
 - **`useSectionScheme` takes a `[selector, scheme]` list** (in `Home.tsx` and `Paper.tsx`). The active section is the last listed one whose top has passed mid-viewport; a section with no entry carries on its predecessor's colour. It writes to `<html>` so the root-painted things follow: the scrollbar, the compact nav bar, the search drawer and the command palette.
-- **The background fades; everything else switches once, halfway.** `data-backdrop` is set at once and fades `html::before`, a fixed layer of flat colour behind the page. `data-scheme` follows 300ms later and switches every token in one step, at the mid-tone where old and new ink read equally well.
+- **The background fades and the text switches halfway through.** `data-backdrop` sets the new colour on `#page-backdrop` immediately. A solid layer on top fades out over 600ms using opacity so WebKit can composite it during a swipe. Reversing direction starts from the current blend. `data-scheme` follows 300ms later. Both timings use `--scheme-fade-ms`, a unitless number shared with the nav transitions.
   - **Don't go back to transitioning `--bgcolor`/`--textcolor`.** That was the first version, with `@property`. It restyled and repainted every element on every frame of the fade and lagged on Kian's Windows machine. Measured at 6x CPU throttle on Home: about 680ms of main-thread work per colour change before, about 110ms after; frames over 25ms went from 6-7 to 0-1.
   - **So nothing in a page's flow may paint the page colour.** `body`, `.home`, `.paper` and the footer have no background, or they would cover the fading layer and snap. Surfaces on the page (`--surface-subtle`, `--band-tray`, `--well-bg`) are translucent ink for the same reason. The pinned nav bars paint `--backdrop` with the same transition.
 - **A scheme sets `--bgcolor`, `--textcolor` and `--accent-ink`**, from a `--ground-*` hex; the other colour tokens are mixes of them. The project grounds also raise `--muted-mix` (to reach 4.5:1) and `--rule-mix` (13% rules vanish on mid-tones).
