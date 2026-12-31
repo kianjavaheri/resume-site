@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
+import { rootScale } from '../util/rootScale'
 import '../styling/components/GitHubActivity.css'
 
 /* COMMITS TO THIS REPOSITORY OVER THE LAST SIX MONTHS.
@@ -250,8 +251,8 @@ function GitHubActivity() {
       if (pos !== null) setPos(null)
       return
     }
-    const PAD = 2
-    const CARET_INSET = 14
+    const PAD = 2 * rootScale()
+    const CARET_INSET = 14 * rootScale()
     const pill = tipRef.current.offsetWidth
     const host = calRef.current.offsetWidth
     // Centre on the cell, then pull back inside the column.
@@ -335,14 +336,24 @@ function GitHubActivity() {
         if (e.pointerType !== 'touch') setTip(null)
       }}
     >
-      <p className="gh-activity-summary">
-        <strong>
-          {data.saturated ? `${data.total}+` : data.total} commit
-          {data.total === 1 ? '' : 's'}
-        </strong>{' '}
-        to this repository in the {PERIOD}, across {data.activeDays} day
-        {data.activeDays === 1 ? '' : 's'}.
-      </p>
+      <div className="gh-activity-head">
+        <p className="gh-activity-summary">
+          <strong>
+            {data.saturated ? `${data.total}+` : data.total} commit
+            {data.total === 1 ? '' : 's'}
+          </strong>{' '}
+          to this repository in the {PERIOD}, across {data.activeDays} day
+          {data.activeDays === 1 ? '' : 's'}.
+        </p>
+        {/* GitHub's own key, so the shades read as a scale without a hover. */}
+        <div className="gh-activity-legend" aria-hidden="true">
+          Less
+          {[0, 1, 2, 3, 4].map((l) => (
+            <span key={l} className={`gh-activity-cell gh-activity-l${l}`} />
+          ))}
+          More
+        </div>
+      </div>
       {/* The calendar is decoration over the sentence above, which already
           carries the whole figure — so it is hidden from assistive tech rather
           than announced as three dozen unlabelled squares, and the cells are
@@ -384,14 +395,6 @@ function GitHubActivity() {
           ))}
         </div>
       </div>
-      </div>
-      {/* GitHub's own key, so the shades read as a scale without a hover. */}
-      <div className="gh-activity-legend" aria-hidden="true">
-        Less
-        {[0, 1, 2, 3, 4].map((l) => (
-          <span key={l} className={`gh-activity-cell gh-activity-l${l}`} />
-        ))}
-        More
       </div>
       {tip ? (
         <div

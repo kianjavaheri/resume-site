@@ -665,12 +665,12 @@ export const rerack: Paper = {
       blocks: [
         {
           type: 'figure',
-          src: '/images/rerack/landing.23563018.webp',
+          src: '/images/rerack/landing.66a04d8f.webp',
           caption: 'The Rerack landing page',
-          alt: 'The Rerack landing page on a crimson backdrop: the name Rerack across the full width behind an iPhone, and the line \u201cLog the lift. Skip the noise.\u201d The phone shows the app\u2019s home screen with the week, the next workout and recent workouts',
+          alt: 'The Rerack landing page on a crimson backdrop: the name Rerack across the full width behind an iPhone, and the line \u201cLog the lift. Skip the noise.\u201d opposite \u201cComing to iPhone and Apple Watch.\u201d The phone shows the app\u2019s home screen with the week, the next workout and recent workouts',
           plain: true,
           width: 2000,
-          height: 1136,
+          height: 1101,
         },
         {
           type: 'p',
@@ -701,6 +701,12 @@ export const rerack: Paper = {
               width: 2100,
               height: 1650,
               label: 'An exercise\u2019s estimated 1RM over time, and the log of every exercise\u2019s last session',
+            },
+            {
+              src: '/images/rerack/landing-light.b56c2652.webp',
+              width: 2000,
+              height: 1101,
+              label: 'The landing page in light mode',
             },
           ],
         },

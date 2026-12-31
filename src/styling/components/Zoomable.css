@@ -9,9 +9,8 @@
     cursor: zoom-in;
 }
 
-/* The popup. The backdrop is the PDF viewer's (.pdf-overlay) — the one overlay
-   look the site already has — and is dark in both themes, which is what lets a
-   white plate and a dark screenshot both stand off it. */
+/* The popup. The backdrop is dark in both themes, which is what lets a white
+   plate and a dark screenshot both stand off it. */
 .lightbox {
     position: fixed;
     inset: 0;

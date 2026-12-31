@@ -5,7 +5,7 @@ import React from 'react'
 function StripToggle({ paused, onToggle }: { paused: boolean; onToggle: () => void }) {
   return (
     <button type="button" className="strip-toggle" onClick={onToggle}>
-      <svg width="8" height="9" viewBox="0 0 8 9" aria-hidden="true">
+      <svg width="0.5rem" height="0.5625rem" viewBox="0 0 8 9" aria-hidden="true">
         {paused ? (
           <path d="M1 0.5L7.5 4.5L1 8.5Z" fill="currentColor" />
         ) : (

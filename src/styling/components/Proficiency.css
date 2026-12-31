@@ -45,8 +45,8 @@
     display: block;
 }
 
-/* Black monochrome logos, inverted only on the light-ink schemes. Skills sits
-   on lime, where they stay black (--icon-invert, App.css). */
+/* Black monochrome logos, inverted on the light-ink schemes, such as the
+   maroon Skills sits on (--icon-invert, App.css). */
 .skill-icon-invert {
     filter: var(--icon-invert);
 }

@@ -20,12 +20,11 @@ src/
     useSectionScheme.ts # Home's per-section page colour (data-scheme on <html>)
     useSmoothScroll.ts # Weighted wheel scrolling, mounted in App.tsx
     CommandPalette.tsx # ⌘K palette over content/search.ts. Mounted once, in App.tsx
-    PaletteIcon.tsx    # The mark in front of each palette row
     openPalette.ts     # Its event + the ⌘/Ctrl label. Split out to keep Fast Refresh
     HeadingAnchor.tsx  # The copy-link control beside every paper heading
     useReadingProgress.ts # Reading progress: the contents row's bottom edge, or the header's on pages without one
     useScrollRestore.ts # Per-history-entry scroll save/restore — used by Home AND Paper
-    useModalChrome.ts  # Escape / click-outside / scroll lock for PdfModal
+    useModalChrome.ts  # Escape / click-outside / scroll lock for the popup and the palette
     FigureChart.tsx    # Inline SVG line charts for the thesis's Background figures
     Zoomable.tsx       # Click-to-enlarge popup (arrows for carousels): paper figures, the project pages' strips, the About gallery's frame (own CSS in styling/components/Zoomable.css)
     SectionNav.tsx     # A project page's contents row, pinned under the nav, with the progress line
@@ -38,14 +37,14 @@ src/
     Tags.tsx           # Tech tag pills — Experience cards and Projects card footers
     LinkIcon.tsx       # Shared inline icon set — Projects links AND Contact cards
     Contact.tsx        # NOT a section-card; label above, 3 contact-card links w/ icons
-    PdfModal.tsx       # Shared PDF modal (iframe); exports withViewerParams()
     Navbar.tsx         # Floating glass bar, card-aligned; docks flat to the top once
                        #   the About card scrolls past; Projects dropdown; hamburger ≤768px
     Footer.tsx         # "Kian Javaheri" left, "© 2026" right; quiet, matches the paper top bar
-    Scroll.tsx         # Back-to-top button; inverted fill, fades in past 400px
     ArrowOut.tsx       # Inline SVG ↗ for outbound links — replaces the emoji-prone U+2197
     GitHubActivity.tsx # The colophon's 30-day commit strip; public GitHub API, no token
     CurseForgeDownloads.tsx # Material Boxes' live download count, via shields.io; degrades to nothing
+    ToTop.tsx          # "Top" in a project page's bottom left corner
+    Tip.tsx            # Tooltip for the controls that have a key
     ProjectNav.tsx     # Prev/next chevrons on a reading page; order comes from `works`
     ArrowBack.tsx      # Inline SVG ← for the paper pages' back button; 1em via .arrow-back
     AnchorIcon.tsx     # Inline SVG chain-link for HeadingAnchor; 1em via .anchor-icon
@@ -84,9 +83,11 @@ src/
                        #   mounts <CommandPalette /> outside the routes
   index.tsx            # createRoot + <BrowserRouter>
   react-app-env.d.ts   # vite/client types + the *.svg module shim
+  util/pdfHref.ts      # A PDF's link, asking the viewer to start with its sidebar closed
+  util/rootScale.ts    # How much the page is scaled up past 1920px, for sizes in script
   util/svgs/           # DEAD — 8 SVGs, referenced nowhere. See below.
   styling/
-    App.css            # Reset, tokens, card system, expandable cards + tags, PDF modal, scrollbar
+    App.css            # Reset, tokens, card system, expandable cards + tags, scrollbar
     Education.css      # .edu-main 3-col grid + nested coursework rows
     Experience.css     # .experience-item 200px/1fr grid; .exp-meta logo-left row; TA sub-rows
     pages/Home.css   # .home + the --page-max / --page-gutter tokens the cap reads
@@ -99,12 +100,12 @@ src/
       Courses.css      # .courses-grid + .course-card + .course-card-num — imported by Education.tsx
       Footer.css       # Quiet in-flow bar + the two page-context gutter rules
       Nav.css          # Floating pill, glass, .nav-docked, the Projects dropdown + its caret
-      Palette.css      # The ⌘K search bar and results card: dark glass on every page
-      ProjectNav.css   # The prev/next arrows: in the page's side margins, hidden on phones
+      Palette.css      # The ⌘K panel, in the page's own colour
+      Tip.css          # The palette's fill, the key as a cap; placed by its control
+      ProjectNav.css   # The prev/next arrows: in the page's side margins, shown near the screen's edge, never on phones
       Awards.css       # .award-card — .exp-logo copy + .award-track dot rail
       Proficiency.css  # .skill-group + label; .skills-grid flex-wrap; 64px .skill-icon-wrap; .skill-monogram
       Projects.css     # 3-across grid; .project-main link + sibling footer of chips and icons
-      Scroll.css       # Inverted fill, rounded square, fade in/out
 scripts/
   extract-cs-capstone.py  # Poster → src/content/cs-capstone.ts. Needs `pip install pymupdf`
   prerender-meta.mjs      # RUNS ON EVERY BUILD. Per-route meta + sitemap.xml,

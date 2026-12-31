@@ -1,6 +1,7 @@
-import React, { useLayoutEffect, useState } from 'react'
+import React, { useLayoutEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useScrollRestore } from '../components/useScrollRestore'
+import { usePlainBackground, usePlainBackgroundKey } from '../components/usePlainBackground'
 import { useSectionScheme, type SchemeMap } from '../components/useSectionScheme'
 import './../styling/pages/Home.css'
 
@@ -14,31 +15,24 @@ import Awards from '../components/Awards'
 import Proficiency from '../components/Proficiency'
 import Contact from '../components/Contact'
 import Footer from '../components/Footer'
-import ScrollButton from '../components/Scroll'
-import WorkFilterPill, {
-  type DisciplineFilter,
-  type DomainFilter,
-} from '../components/WorkFilterPill'
 import { openCoursework, type CourseworkId } from '../components/openCoursework'
 
 // Each section's colour, in page order (Kian's choices, Dec 2026). Experience
-// carries on About's periwinkle, Awards and Skills Education's lime, and the
-// footer Contact's black.
+// carries on About's peach, Awards and Skills Education's maroon (ASU's; Education
+// alone is too short to hold a colour), and the footer Contact's black.
 const SCHEMES: SchemeMap = [
   ['.hero-showcase', 'black'],
-  ['#projects', 'burgundy'],
-  ['#about', 'periwinkle'],
-  ['#education', 'lime'],
+  ['#projects', 'periwinkle'],
+  ['#about', 'peach'],
+  ['#education', 'maroon'],
   ['#contact', 'black'],
 ]
 
 function Home() {
   const location = useLocation()
   useScrollRestore()
-  useSectionScheme(SCHEMES)
-
-  const [discipline, setDiscipline] = useState<DisciplineFilter>('All Work')
-  const [domain, setDomain] = useState<DomainFilter>('All Areas')
+  useSectionScheme(SCHEMES, usePlainBackground())
+  usePlainBackgroundKey(true)
 
   useLayoutEffect(() => {
     const state = location.state as { focus?: string; coursework?: CourseworkId } | null
@@ -57,41 +51,12 @@ function Home() {
     return () => { cancelled = true }
   }, [location.key, location.state])
 
-  const scrollToWork = () => {
-    const el = document.getElementById('projects')
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    // Only scroll if Selected Work isn't already prominently in view
-    if (rect.top > window.innerHeight * 0.45 || rect.bottom < 120) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }
-
-  const handleDiscipline = (val: DisciplineFilter) => {
-    setDiscipline(val)
-    scrollToWork()
-  }
-
-  const handleDomain = (val: DomainFilter) => {
-    setDomain(val)
-    scrollToWork()
-  }
-
-  const resetFilters = () => {
-    setDiscipline('All Work')
-    setDomain('All Areas')
-  }
-
   return (
     <div className="home">
-      <Navbar />
+      <Navbar backgroundToggle />
       <main className="home-main">
         <HeroShowcase />
-        <Projects
-          discipline={discipline}
-          domain={domain}
-          onResetFilters={resetFilters}
-        />
+        <Projects />
         <About />
         <Experience />
         <Education />
@@ -100,13 +65,6 @@ function Home() {
         <Contact />
       </main>
       <Footer dark />
-      <WorkFilterPill
-        discipline={discipline}
-        domain={domain}
-        onChangeDiscipline={handleDiscipline}
-        onChangeDomain={handleDomain}
-      />
-      <ScrollButton />
     </div>
   )
 }

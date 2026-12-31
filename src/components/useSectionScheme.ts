@@ -5,18 +5,18 @@ import { useLayoutEffect, useRef } from 'react'
 export type Scheme =
   | 'black'
   | 'white'
-  | 'burgundy'
+  | 'maroon'
   | 'periwinkle'
-  | 'lime'
-  | 'graphite'
+  | 'peach'
   | 'blue'
   | 'green'
   | 'brown'
   | 'red'
+  | 'orange'
 
 // [selector, scheme] in page order. A section with no entry keeps the colour
-// of the one before it, which is how Experience stays on About's periwinkle,
-// Awards and Skills on Education's lime and the footer on Contact's black.
+// of the one before it, which is how Experience stays on About's peach,
+// Awards and Skills on Education's maroon and the footer on Contact's black.
 export type SchemeMap = ReadonlyArray<readonly [string, Scheme]>
 
 // Snapshot the visible colour before replacing the base. If a swipe

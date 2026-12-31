@@ -38,11 +38,19 @@ export interface SearchEntry {
   focus?: string
 }
 
-// The seven cards on the home page. Awards is in here although it has no nav
+// The seven sections of the home page, in its order. Awards is in here although it has no nav
 // link — that omission is a deliberate call about the BAR (see CLAUDE.md), and
 // a section you can't search for as well as not see in the nav is just hidden.
 const homeSections: { id: string; title: string; body?: string }[] = [
+  { id: 'projects', title: 'Projects' },
   { id: 'about', title: 'About' },
+  {
+    id: 'experience',
+    title: 'Experience',
+    // Same caveat as Education below — these are the three role cards.
+    body:
+      'Sandia National Laboratories Junior Researcher Undergraduate Teaching Assistant ASU',
+  },
   {
     id: 'education',
     title: 'Education',
@@ -51,16 +59,8 @@ const homeSections: { id: string; title: string; body?: string }[] = [
     // from its source; when it moves, delete this.
     body: 'Arizona State University Barrett, The Honors College Summa Cum Laude',
   },
-  {
-    id: 'experience',
-    title: 'Experience',
-    // Same caveat as Education above — these are the three role cards.
-    body:
-      'Sandia National Laboratories Junior Researcher Undergraduate Teaching Assistant ASU',
-  },
-  { id: 'projects', title: 'Projects' },
-  { id: 'skills', title: 'Skills' },
   { id: 'awards', title: 'Awards', body: "Summa Cum Laude Dean's List Barrett" },
+  { id: 'skills', title: 'Skills' },
   { id: 'contact', title: 'Contact', body: 'LinkedIn GitHub Email' },
 ]
 

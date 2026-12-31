@@ -8,7 +8,7 @@
 //
 //   1. `paperEdits` — already applied by the `papers` registry itself.
 //   2. The SURVEY CUT. A section can end in a run of charts that the interactive
-//      explorer supersedes; everything after the marker heading drops out.
+//      explorer supersedes; everything from the marker heading on drops out.
 //   3. The table ABSORBS. Several cropped tables cut off early and the remainder
 //      was extracted as loose paragraphs, which the rebuilt tables now draw
 //      themselves. Those paragraphs are filtered out or the page prints them
@@ -25,9 +25,8 @@ export interface RenderedSection {
   id: string
   title: string
   blocks: Block[]
-  // Set when this section's trailing charts were replaced by the survey
-  // explorer. The value is the heading it is drawn beneath.
-  explorerHeading?: string
+  // This section's trailing charts were replaced by the survey explorer.
+  explorer?: boolean
 }
 
 // `background` + "Actual Effects" -> "background-actual-effects". Scoped to the
@@ -58,10 +57,10 @@ function sectionView(slug: string, section: PaperSection): RenderedSection {
   const cut =
     explorer && section.id === explorer.sectionId
       ? section.blocks.findIndex(
-          (b) => b.type === 'h3' && b.text === explorer.afterHeading
+          (b) => b.type === 'h3' && b.text === explorer.from
         )
       : -1
-  const stacked = cut === -1 ? section.blocks : section.blocks.slice(0, cut + 1)
+  const stacked = cut === -1 ? section.blocks : section.blocks.slice(0, cut)
 
   const outlined = outlineCut(slug, section.id, stacked)
 
@@ -87,7 +86,7 @@ function sectionView(slug: string, section: PaperSection): RenderedSection {
     id: section.id,
     title: section.title,
     blocks,
-    explorerHeading: cut === -1 ? undefined : explorer?.afterHeading,
+    explorer: cut !== -1,
   }
 }
 

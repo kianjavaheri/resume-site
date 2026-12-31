@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { rootScale } from '../util/rootScale'
 
 export interface SectionLink {
   id: string
@@ -35,11 +36,12 @@ function SectionNav({
     const update = () => {
       raf = 0
       const area = document.querySelector('.paper-full-read')?.getBoundingClientRect()
-      setOn(Boolean(area && area.top <= READ_LINE && area.bottom > READ_LINE))
+      const line = READ_LINE * rootScale()
+      setOn(Boolean(area && area.top <= line && area.bottom > line))
       let current = items[0]?.id ?? ''
       for (const { id } of items) {
         const el = document.getElementById(id)
-        if (el && el.getBoundingClientRect().top <= READ_LINE) current = id
+        if (el && el.getBoundingClientRect().top <= line) current = id
       }
       setActive(current)
     }

@@ -35,7 +35,9 @@ interface Shown {
   ratio: number
 }
 
-const opaque = (c: string) => c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)
+// Solid only: the About gallery's faint tint is not a plate, and counting it
+// as one put a white border round the photos.
+const opaque = (c: string) => c !== 'transparent' && !/^rgba|\//.test(c)
 
 function Chevron({ dir }: { dir: 'prev' | 'next' }) {
   // Tall and shallow, not the carousels' square glyph: with no button behind it
@@ -71,7 +73,6 @@ function Lightbox({
   const shownRef = useRef(first)
   shownRef.current = shown
   const close = useCallback(() => onClose(shownRef.current.i), [onClose])
-  // Not `pinViewport`: pinching to look closer is the point of opening it.
   useModalChrome(close)
   const dialogRef = useRef<HTMLDivElement>(null)
   const n = slides?.length ?? 0

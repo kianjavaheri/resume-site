@@ -1,7 +1,7 @@
 .paper {
     color: var(--textcolor);
     min-height: 100vh;
-    /* The nav's own box, so the title lines up with "KJ" (it was 1560). */
+    /* The nav's own box, so the columns line up with it (it was 1560). */
     --paper-max: var(--site-max);
     --paper-gutter: var(--site-gutter);
     --section-nav-height: 44px;
@@ -561,6 +561,39 @@
     color: var(--muted-strong);
 }
 
+/* ---- "Top" ---------------------------------------------------------------- */
+/* components/ToTop.tsx. On the page's left edge, in the corner the two-column text leaves
+   empty. Narrower than that the text fills the width, and there is no corner. */
+.to-top {
+    position: fixed;
+    left: max(var(--site-gutter), calc(50% - var(--site-max) / 2 + var(--site-gutter)));
+    bottom: 44px;
+    z-index: 5;
+    background: none;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    color: var(--muted);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition: color 0.2s ease, opacity 0.2s ease, visibility 0.2s;
+}
+
+.to-top-on {
+    opacity: 1;
+    visibility: visible;
+}
+
+.to-top:hover {
+    color: var(--textcolor);
+}
+
+@media (max-width: 960px) {
+    .to-top {
+        display: none;
+    }
+}
+
 /* ---- The reading area --------------------------------------------------- */
 /* components/ReadingArea.tsx. Two columns, title left and text right, on the
    project's own colour; see docs/paper-pages.md. */
@@ -575,6 +608,14 @@
     --read-pad: clamp(52px, 5vw, 84px);
     /* About 95 characters. */
     --read-measure: 56rem;
+    --read-gap: clamp(40px, 4.4vw, 76px);
+    /* The columns are 4 to 11, then the text moves right by 40% of whatever its
+       measure leaves empty (Kian, Dec 2026). The percentages resolve in
+       grid-template-columns, so 100% is the row. */
+    --read-lead: calc((100% - var(--read-gap)) * 4 / 15);
+    --read-columns:
+        calc(var(--read-lead) + max(0px, (100% - var(--read-gap) - var(--read-lead) - var(--read-measure)) * 0.4))
+        minmax(0, 1fr);
 }
 
 /* A jump puts the title clear of the pinned bars; the section's own padding
@@ -585,7 +626,8 @@
     position: relative;
 }
 
-/* The rule between sections, on the content's own box. */
+/* The rule between sections, on the content's own box. One column only: side by
+   side, the break in the vertical hairline marks a new section. */
 .read-section + .read-section::before {
     content: '';
     position: absolute;
@@ -598,9 +640,48 @@
 
 .read-row {
     display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 11fr);
-    column-gap: clamp(28px, 3vw, 48px);
+    grid-template-columns: var(--read-columns);
+    column-gap: var(--read-gap);
     row-gap: 28px;
+}
+
+/* Centres the titles between the screen's edge and the divider. They all start
+   at one line, so what is centred is a block 18.5vw wide: about what a title
+   that wraps takes up. */
+.read-side {
+    padding-left: max(0px, calc((100% + var(--read-gap) / 2 - var(--paper-gutter) - 18.5vw) / 2));
+}
+
+@media (min-width: 961px) {
+    .read-section + .read-section::before {
+        display: none;
+    }
+
+    .read-title {
+        max-width: 18.5vw;
+    }
+}
+
+/* A hairline between the two columns, midway across the gap. */
+.read-main {
+    position: relative;
+}
+
+.read-main::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--read-gap) / -2);
+    width: 1px;
+    background: var(--rule);
+}
+
+/* On the black ground (the thesis, and any page switched to black) --rule is
+   fainter than on the colours, so the line takes their 32% here. */
+:root:not([data-scheme]) .read-main::before,
+:root[data-scheme='black'] .read-main::before {
+    background: color-mix(in srgb, var(--textcolor) 32%, transparent);
 }
 
 .read-section > * + * {
@@ -793,13 +874,20 @@
     }
 }
 
-/* Charts that follow one another, side by side. */
+/* Charts that follow one another: in pairs down the text column, an odd one
+   out leading at full width. They ran across the whole page, which left the
+   text column's place empty (Kian, Dec 2026). */
 .read-set {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
-    gap: 32px clamp(24px, 2.4vw, 40px);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 44px clamp(24px, 2.4vw, 40px);
+    margin: 52px 0;
     /* By the captions: only some charts have a legend above the plot. */
     align-items: end;
+}
+
+.read-set > :first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
 }
 
 .read-set .paper-chart,
@@ -1053,9 +1141,9 @@
 
 /* Sixteen question numbers in three groups, drawn as a RULER rather than a
    row of boxes: Kian's read of the boxed version was that it looked
-   clickable, and nothing in this block is. Plain numbers under a line; the
-   scored knowledge run gets the heavy line. No fills, no borders around
-   anything, so nothing reads as a control. */
+   clickable, and nothing in this block is. Plain numbers under a
+   heavy line, the same for all three. No fills, no borders around anything,
+   so nothing reads as a control. */
 .paper-outline-strip {
     display: flex;
     gap: 14px;
@@ -1076,11 +1164,6 @@
 
 .paper-outline-cells {
     display: flex;
-    border-top: 1px solid var(--muted);
-    padding-top: 6px;
-}
-
-.paper-outline-group:nth-child(2) .paper-outline-cells {
     border-top: 3px solid var(--textcolor);
     padding-top: 4px;
 }
@@ -1090,13 +1173,9 @@
     min-width: 0;
     text-align: center;
     font-size: 0.7rem;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-}
-
-.paper-outline-cell-2 {
-    color: var(--textcolor);
     font-weight: 600;
+    color: var(--textcolor);
+    font-variant-numeric: tabular-nums;
 }
 
 .paper-outline-group-label {
@@ -1270,12 +1349,6 @@
    Background charts use, and they are declared here as well as on .paper-chart
    because the two blocks are independent — neither is nested in the other. */
 .paper-survey {
-    /* Pickers on the left and the chart beside them, on the page's own two
-       columns; stacked under 960px. */
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 11fr);
-    gap: 28px clamp(28px, 3vw, 48px);
-    align-items: start;
     --chart-s1: #3987e5;
     --chart-s2: #d95926;
 }
@@ -1289,6 +1362,7 @@
     border: 1px solid var(--rule);
     border-radius: 4px !important;
     padding: 18px 20px 20px;
+    margin-bottom: 32px;
 }
 
 /* The site's micro-label: 0.65rem uppercase letterspaced, same step as the
@@ -1939,8 +2013,7 @@ circle.paper-chart-s2 {
         max-height: min(56vh, 420px);
     }
 
-    .read-row,
-    .paper-survey {
+    .read-row {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -1948,6 +2021,10 @@ circle.paper-chart-s2 {
     .read-side,
     .read-side-stick {
         display: contents;
+    }
+
+    .read-main::before {
+        display: none;
     }
 
     .read-side .paper-figure {

@@ -1,8 +1,8 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
-// "Black background" on the project pages, for readers the project colours
-// strain (Kian, Dec 2026). One choice for every project page, remembered
-// between visits. The button is in Navbar; Paper hands it to useSectionScheme.
+// "Black background" on Home and the project pages, for readers the colours
+// strain (Kian, Dec 2026). One choice for the whole site, remembered between
+// visits. The button is in Navbar; the pages hand it to useSectionScheme.
 const KEY = 'plain-background'
 
 const read = () => {
@@ -46,3 +46,25 @@ const subscribe = (l: () => void) => {
 }
 
 export const usePlainBackground = () => useSyncExternalStore(subscribe, () => plain)
+
+// T does what the button does, on the pages that have one.
+export function usePlainBackgroundKey(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 't' || e.repeat) return
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      if (
+        e.target instanceof Element &&
+        e.target.closest('input, textarea, select, [contenteditable], [role="dialog"]')
+      ) {
+        return
+      }
+      // A picture or a PDF is open over the page.
+      if (document.body.style.overflow === 'hidden') return
+      togglePlainBackground()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [enabled])
+}

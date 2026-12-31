@@ -44,7 +44,7 @@ function labelFor(q: SurveyQuestion, sliceId: string) {
  *   other — a bar scaled to its own row's maximum would make every question
  *   look the same shape.
  */
-function SurveyExplorer({ heading }: { heading: string }) {
+function SurveyExplorer() {
   const [qId, setQId] = useState(surveyQuestions[0].id)
   const [dimId, setDimId] = useState(surveyDimensions[0].id)
 
@@ -68,7 +68,7 @@ function SurveyExplorer({ heading }: { heading: string }) {
   )
 
   return (
-    <div className="paper-survey" role="group" aria-label={heading}>
+    <div className="paper-survey" role="group" aria-label="Survey results">
       <div className="paper-survey-controls">
         <p className="paper-survey-control-label" id="survey-q-label">Question</p>
         <div className="paper-survey-chips" role="group" aria-labelledby="survey-q-label">
@@ -102,7 +102,6 @@ function SurveyExplorer({ heading }: { heading: string }) {
         </div>
       </div>
 
-      <div className="paper-survey-chart">
       {/* Polite, not assertive: changing a filter shouldn't interrupt. */}
       <div className="paper-survey-prompt-block" aria-live="polite">
         <p className="paper-survey-heading">{q.heading}</p>
@@ -155,7 +154,6 @@ function SurveyExplorer({ heading }: { heading: string }) {
           ? q.note
           : 'Bars are the share of that subgroup choosing each answer; the figure beside each bar is the response count.'}
       </p>
-      </div>
     </div>
   )
 }

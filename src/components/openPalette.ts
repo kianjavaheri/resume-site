@@ -10,9 +10,12 @@
 // the nav bar and the paper top bar both dispatch it.
 export const PALETTE_EVENT = 'kj:palette'
 
+// On a phone the palette hands over to the nav's search drawer with this.
+export const DRAWER_EVENT = 'kj:search-drawer'
+
 export const openPalette = () => window.dispatchEvent(new Event(PALETTE_EVENT))
 
-// The label on the trigger chips' tooltips. U+2318 is not emoji-capable — it
+// The key named in Search's tooltip. U+2318 is not emoji-capable — it
 // sits outside every range in emoji-data.txt, unlike ⌨ U+2328 two codepoints
 // along — so it is safe as typed copy (see CLAUDE.md, "No emoji glyphs").
 export const shortcutLabel = () =>

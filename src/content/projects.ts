@@ -39,24 +39,6 @@ export type WorkDiscipline =
   | 'Machine Learning'
   | 'Research & Policy'
 
-export type WorkDomain =
-  | 'Consumer & Product'
-  | 'Economics & Data'
-  | 'Enterprise & Infrastructure'
-
-export const WORK_DISCIPLINES: readonly WorkDiscipline[] = [
-  'Software & Apps',
-  'Backend & Systems',
-  'Machine Learning',
-  'Research & Policy',
-]
-
-export const WORK_DOMAINS: readonly WorkDomain[] = [
-  'Consumer & Product',
-  'Economics & Data',
-  'Enterprise & Infrastructure',
-]
-
 export interface WorkProps {
   image: WorkImage
   // Optional higher-res or editorial full-bleed hero image for the homepage
@@ -86,8 +68,8 @@ export interface WorkProps {
   // Two or three lines. See the note on the `works` array.
   blurb: string
   tags?: string[]
+  // The first one labels the project's More Work card.
   disciplines?: WorkDiscipline[]
-  domains?: WorkDomain[]
   links?: WorkLink[]
 }
 
@@ -120,7 +102,6 @@ export const works: Array<WorkProps> = [
     blurb: 'A Dockerized caching layer sitting in front of carrier quote APIs, in Flask and PostgreSQL. Cut quoting latency 64.4%, a 2.8x speedup over live calls.',
     tags: ['Python', 'Flask', 'PostgreSQL', 'Docker'],
     disciplines: ['Backend & Systems'],
-    domains: ['Enterprise & Infrastructure'],
   },
   {
     title: 'Public Perception vs. Actual Economic Effects of U.S.–China Trade Policy',
@@ -128,11 +109,10 @@ export const works: Array<WorkProps> = [
     to: '/projects/thesis',
     heroRank: 6,
     links: [{ label: 'View in ASU Library', icon: 'library', href: 'https://keep.lib.asu.edu/items/203948' }],
-    image: { src: '/images/projects/thesis-survey.65e848f6.webp', width: 1600, height: 900, alt: 'Editorial data summary of the Barrett Honors Thesis trade policy survey highlighting tariff incidence (80.5%), pass-through (90.7%), trade sentiment (94.8%), and EV tariff awareness (36.9%)' },
+    image: { src: '/images/projects/thesis-survey.f1fbfa26.webp', width: 2000, height: 1250, alt: 'Editorial data summary of the Barrett Honors Thesis trade policy survey highlighting tariff incidence (80.5%), pass-through (90.7%), trade sentiment (94.8%), and EV tariff awareness (36.9%)' },
     blurb: 'Why the public read the 2018–2020 trade war so differently from the economy itself. A survey, and NLP over the open-ended answers. Barrett honors thesis.',
     tags: ['NLP', 'Survey Research', 'Qualtrics'],
     disciplines: ['Research & Policy', 'Machine Learning'],
-    domains: ['Economics & Data'],
   },
   {
     title: 'Universal Basic Income vs. Targeted Welfare',
@@ -143,7 +123,6 @@ export const works: Array<WorkProps> = [
     blurb: 'Five recent studies on whether a basic income is affordable, across developing and developed economies, and what the choice of funding does to growth.',
     tags: ['Macroeconomics', 'Policy Analysis'],
     disciplines: ['Research & Policy'],
-    domains: ['Economics & Data'],
   },
   // HIDDEN, not deleted — A deliberate hold, Sep 2026: the project should be better understood the
   // project better before it represents him. Everything it needs is still here:
@@ -176,7 +155,6 @@ export const works: Array<WorkProps> = [
     blurb: 'A rent model for studios and one-bedrooms across Santa Cruz and Monterey counties. Type an address, get a price and the range it probably falls in.',
     tags: ['LightGBM', 'Linear Regression', 'Gradient Boosting', 'Ridge Regression', 'Feature Engineering'],
     disciplines: ['Machine Learning', 'Software & Apps'],
-    domains: ['Economics & Data'],
   },
   {
     release: 'Version 1.1.0',
@@ -192,7 +170,6 @@ export const works: Array<WorkProps> = [
     // tags: ['Java', 'Fabric', 'Minecraft Modding', 'Claude API'],
     tags: ['Java', 'Fabric', 'Minecraft Modding'],
     disciplines: ['Software & Apps'],
-    domains: ['Consumer & Product'],
   },
   // Two badges: the green one is the version, and WIP says it is still being
   // built — the iPhone & Apple Watch app is in TestFlight beta, with the App
@@ -202,7 +179,7 @@ export const works: Array<WorkProps> = [
     release: 'Version 1.0 Beta',
     title: 'Rerack',
     to: '/projects/rerack',
-    heroSrc: '/images/rerack/landing.23563018.webp',
+    heroSrc: '/images/rerack/landing.66a04d8f.webp',
     heroPosition: 'center center',
     heroRank: 1,
     links: [
@@ -212,7 +189,6 @@ export const works: Array<WorkProps> = [
     blurb: 'A workout tracker for iPhone and Apple Watch I built to replace my notes app: plan routines, log sets against last time, chart progress. In TestFlight beta.',
     tags: ['TypeScript', 'React', 'Swift', 'SwiftUI', 'Firebase', 'Capacitor'],
     disciplines: ['Software & Apps'],
-    domains: ['Consumer & Product'],
   },
   // LAST IN THE GRID, and that is the order it should keep: it is the site
   // itself, not a project, so it reads as a footnote to the five above rather
@@ -240,6 +216,5 @@ export const works: Array<WorkProps> = [
     // not to.
     tags: ['System Design', 'Agentic Coding'],
     disciplines: ['Software & Apps'],
-    domains: ['Consumer & Product'],
   },
 ]

@@ -11,19 +11,19 @@
 | Section | Scheme | `--bgcolor` | `--textcolor` |
 |---|---|---|---|
 | Hero (both strips) | `black` | `#000000` | `#f5f5f5` |
-| Selected Work | `burgundy` | `#861511` | `#ffffff` |
-| About, Experience | `periwinkle` | `#555add` | `#ffffff` |
-| Education, Honors, Skills & Tools | `lime` | `#dbef00` | `#000000` |
+| Selected Work | `periwinkle` | `#555add` | `#ffffff` |
+| About, Experience | `peach` | `#ffaa7c` | `#000000` |
+| Education, Honors, Skills & Tools | `maroon` | `#8d1c3f` | `#ffffff` |
 | Get in touch + footer | `black` | `#000000` | `#f5f5f5` |
 
-Selected Work uses its own burgundy so Rerack keeps its original red. Ink is white on periwinkle, as DBCo does it, and black on lime. Experience had its own orange (`#fd5503`) for one round; Kian folded it into About's periwinkle.
+The maroon is ASU's, for the degree (Kian, Dec 31 2026). Education is too short to hold a colour alone, so Honors and Skills share it. Ink is white on periwinkle and maroon, black on peach.
 
 - **`useSectionScheme` takes a `[selector, scheme]` list** (in `Home.tsx` and `Paper.tsx`). The active section is the last listed one whose top has passed mid-viewport; a section with no entry carries on its predecessor's colour. It writes to `<html>` so the root-painted things follow: the scrollbar, the compact nav bar, the search drawer and the command palette.
 - **The background fades and the text switches halfway through.** `data-backdrop` sets the new colour on `#page-backdrop` immediately. A solid layer on top fades out over 600ms using opacity so WebKit can composite it during a swipe. Reversing direction starts from the current blend. `data-scheme` follows 300ms later. Both timings use `--scheme-fade-ms`, a unitless number shared with the nav transitions.
   - **Don't go back to transitioning `--bgcolor`/`--textcolor`.** That was the first version, with `@property`. It restyled and repainted every element on every frame of the fade and lagged on Kian's Windows machine. Measured at 6x CPU throttle on Home: about 680ms of main-thread work per colour change before, about 110ms after; frames over 25ms went from 6-7 to 0-1.
   - **So nothing in a page's flow may paint the page colour.** `body`, `.home`, `.paper` and the footer have no background, or they would cover the fading layer and snap. Surfaces on the page (`--surface-subtle`, `--band-tray`, `--well-bg`) are translucent ink for the same reason. The pinned nav bars paint `--backdrop` with the same transition.
 - **A scheme sets `--bgcolor`, `--textcolor` and `--accent-ink`**, from a `--ground-*` hex; the other colour tokens are mixes of them. The project grounds also raise `--muted-mix` (to reach 4.5:1) and `--rule-mix` (13% rules vanish on mid-tones).
-- **The tokens that can't be mixed come in two families**: light ink (every ground but white and lime) and dark ink (white, lime). They cover shadows, the filter pill's glass, the LIVE/release badge colours, `--hover-tint-inverse` and `--icon-invert`.
+- **The tokens that can't be mixed come in two families**: light ink (every ground but white, peach and orange) and dark ink (those three). They cover shadows, `--hover-tint-inverse` and `--icon-invert`.
 - **Arriving and leaving are instant**, through `scheme-instant`. Reduced motion drops the fade entirely.
 - **Never hard-code a colour inside a recoloured section.** A literal white or grey is wrong on some of the grounds. Mix from `--textcolor`/`--bgcolor` instead.
 
@@ -53,9 +53,9 @@ All on `:root`. Per-scheme values are in the table above. The derived tokens are
 `--toggle-btn-bg` / `--toggle-btn-bg-hover` feed only `.card-toggle-btn`, which is never rendered — see *Dead code and assets*.
 
 ### The coral accent
-`--accent-ink` is `#f28b82` on black, `#c9473c` on white (the coral swatch is only 2.4:1 on white), white on periwinkle and black on lime, where no coral reads. It draws the focus ring and the prev/next arrows on hover. **Text selection is not coral** — it is a literal `#fcf24c` highlighter yellow with black ink, in `::selection`.
+`--accent-ink` is `#f28b82` on black, `#c9473c` on white (the coral swatch is only 2.4:1 on white), white on periwinkle and maroon, and black on peach and orange, where no coral reads. It draws the focus ring and the prev/next arrows on hover. **Text selection is not coral** — it is a literal `#fcf24c` highlighter yellow with black ink, in `::selection`.
 
-Meaning: **blue** (`--about-ink`, the Live badge) is "a link / a live thing"; **coral** is "where you are, what's responding". Keep the two jobs apart. Deliberately NOT coral: the commit calendar (GitHub's own green), the pulse ring, the charts — and, tried and rejected as too loud, the WIP badge, back-to-top hover, reading-progress line and active contents marker. It stays a text-level accent: hover ink and the focus ring.
+Meaning: **blue** (`--about-ink`) is "a link / a live thing"; **coral** is "where you are, what's responding". Keep the two jobs apart. Deliberately NOT coral: the commit calendar (GitHub's own green), the pulse ring, the charts — and, tried and rejected as too loud, the WIP badge, back-to-top hover, reading-progress line and active contents marker. It stays a text-level accent: hover ink and the focus ring.
 
 **Keyboard focus** is one global rule in `App.css`, `:focus-visible` minus the two search fields and `.contact-input` (whose underline thickens instead), `!important` and placed after the reset. The reset's `*:focus { outline: none !important }` used to beat every per-component `:focus-visible` rule written without `!important`, so nothing had a visible focus until this.
 
@@ -94,7 +94,7 @@ The third level is a **recessed well** — `--well-bg` (darker than the sub-card
 The general rule: **an inset shadow needs enough headroom below the fill to fall into.** Near black there isn't any, so reach for fill contrast instead.
 
 ### Global reset
-`src/styling/App.css` applies `border-radius: 0 !important` globally — intentional. Anything that needs rounding must use `!important` (`.section-card`, `.sub-card`, `.coursework-block`, `.course-card`, `.contact-card`, `.gallery-frame`, `.nav`, `.scroll-top`, `.skill-icon-wrap`, `.project-wip`, `.tag`, `.pdf-close`, `.paper-expand-btn`). The list isn't exhaustive — grep for `border-radius` before assuming a class is missing one.
+`src/styling/App.css` applies `border-radius: 0 !important` globally — intentional. Anything that needs rounding must use `!important` (`.section-card`, `.sub-card`, `.coursework-block`, `.course-card`, `.contact-card`, `.gallery-frame`, `.nav`, `.skill-icon-wrap`, `.project-wip`, `.tag`, `.paper-expand-btn`). The list isn't exhaustive — grep for `border-radius` before assuming a class is missing one.
 
 ### Typography
 **Geist** (Vercel's face) from Google Fonts, weight axis requested as the range `100..900`, no italic (nothing sets italic). Swapped in Dec 2026 from DM Sans, which had replaced Google Sans Flex; the previous `@import` is kept in a comment beside the current one.
@@ -153,15 +153,15 @@ The lighter name also bought back layout budget: "Laboratories" went 95.8px at 6
 
 Section card titles are 0.95rem / 500. Normal casing everywhere — no `text-transform: uppercase` on nav links or section headers. Small uppercase letterspaced labels are used only for micro-labels (project tags, skill names, link buttons).
 
-### The page is capped, and that is what makes images scale on zoom-out
+### The page scales past 1920px
 
-`--page-max` (**1800px**) and `--page-gutter` (36px, 16px at ≤768px) are declared on `.home` in `Home.css`. It was 1500 until a 2560px monitor made the site read as a narrow strip with 530px of dead page down each side; at 1800 that is 416px, the cards go 1428px → 1728px wide, and the project tiles 372px → 545px. Nothing needed retuning with it — all three rules read the token, and the docked bar's padding is a `max()` against it, so the bar's contents stay put above the cap by construction (verified: the name sits at x 62/62 at 1280 and 442/442 at 2560, floating and docked). **Three rules read them and all three centre the same way** — `.cards-wrapper`, `.nav` and `.home footer`. One number, so they cannot drift. A **side effect worth knowing**: at the wider cap the skill groups stop wrapping, because each column finally gets its full width.
+Zoomed out, or on a wide monitor, the site is the 1920px page made larger, not a narrow column with empty sides (Kian, Dec 31 2026, after Design Breakthrough Crew's site at 25% zoom).
 
-**The cap exists for a reason that isn't obvious.** Uncapped, the layout was fluid all the way out, so the About gallery photo and the project thumbnails kept their apparent size on screen as the viewport grew — zoom out and the type shrank while the pictures didn't, because their containers widened in step with the zoom. Capped, the whole page scales together, which is what zooming out is supposed to do.
-
-- **`.nav` is now centred, not pinned.** `left: 0; right: 0; margin: 0 auto` plus `width: calc(100% - gutter*2)` and `max-width: calc(var(--page-max) - gutter*2)`. With the old bare `left: 36px`, a binding `max-width` truncates the RIGHT edge instead of centring, and the bar would sit left of the cards on a wide screen. Verified flush to **0.0px on both edges** against the About card at 375, 1280 and 1900.
-- **The docked bar's padding is a `max()`, and that is what keeps "the contents don't move" true above the cap.** Docked it is full-bleed, but floating its contents sit inside a *centred* box — so 62px from the screen's edge is only right below the cap. `max(62px, calc(50% - var(--page-max) / 2 + 62px))` is the cap's own left edge plus the same 62. **`50%`, not `100vw`**: a fixed element's percentage resolves against the initial containing block, which excludes the scrollbar, and `100vw` does not — that would misalign by the scrollbar's width. Below the cap the calc goes negative and `max()` returns the flat number, which is the old behaviour exactly. Measured: the name sits at x 62 / 62 at 1280 and x 260 / 260 at 1900, floating and docked.
-- `max-width` joins `width` in the dock transition, so the bar grows smoothly past the cap rather than snapping.
+- **`html { font-size: max(100%, calc(100vw / 120)) }`** in `App.css`: 16px up to a 1920px window, then in step with the window.
+- **Every `px` in the stylesheets is built as `rem`** by a small PostCSS plugin in `vite.config.ts`, so spacing, borders, clamps and `--site-max` all follow. Keep writing px. Below 1920px the two are identical. Media queries are not converted, and `PX` in capitals opts a value out.
+- **Sizes in script don't follow by themselves.** Multiply by `rootScale()` (`util/rootScale.ts`): the strips' speed, the contents row's reading line, the chart type, the commit calendar's tooltip. Icon `width`/`height` attributes are in rem for the same reason.
+- **The trade-off:** on a monitor wider than 1920px everything is larger than it was, and zooming in changes nothing until the window is under 1920px wide.
+- Zoomed in, a window falls through the ordinary breakpoints; at about 225% on a 1710px screen it reaches the phone nav.
 
 ### Card layout system
 
@@ -211,8 +211,8 @@ A floating pill, not a groove: no track, a 12px gutter with a 6px mark inside it
 |---|---|---|
 | **≤1100px** | Skills, Projects | Skill groups go from 2×2 back to stacked; project grid 3 columns → 2 |
 | **≤1024px** | Experience, Education, About, Courses | Reduced padding; `.edu-main` → `auto 210px 1fr` becomes `auto 170px 1fr`; courses → 3 columns; Experience's meta column → **185px** (was 170 until Google Sans Flex). Projects left this breakpoint when it became a grid |
-| **≤900px** | Paper pages, Navbar | The contents list is hidden — no room beside the text. The nav's palette chip goes too: the bar clips what it can't fit, and the fit there is tighter than it looks (see *Palette trigger* in `Nav.css`) |
-| **≤768px** | everywhere | Single-column layouts, hamburger nav, **the About card drops its full-viewport `min-height` and the dot grid is not rendered at all**, gallery below bio, education logo on top, contact cards stack, courses → 2 columns, project grid → 1 column, survey explorer rows stack label-over-bar, the awards rail turns vertical and its steps loosen to 26px, **skill names hide and become tap-to-reveal (and the tiles become `<button>`s)**, **the palette input goes to 16px**, nav dock shortens to 0.36s, `--page-gutter` → 16 and `--paper-gutter` → 20, PDFs open in a new tab |
+| **≤900px** | Paper pages, Navbar | The contents list is hidden — no room beside the text. |
+| **≤768px** | everywhere | Single-column layouts, hamburger nav, **the About card drops its full-viewport `min-height` and the dot grid is not rendered at all**, gallery below bio, education logo on top, contact cards stack, courses → 2 columns, project grid → 1 column, survey explorer rows stack label-over-bar, the awards rail turns vertical and its steps loosen to 26px, **skill names hide and become tap-to-reveal (and the tiles become `<button>`s)**, **search opens the nav's drawer instead of the palette**, nav dock shortens to 0.36s, `--page-gutter` → 16 and `--paper-gutter` → 20, PDFs open in a new tab |
 | **≤520px** | Courses only | `.course-card-num` watermark drops out |
 | **≤480px** | About only | Further font/padding reductions |
 

@@ -1,4 +1,4 @@
-/* Selected Work. No background of its own: the page behind it turns burgundy
+/* Selected Work. No background of its own: the page behind it turns periwinkle
    when it reaches mid-screen (useSectionScheme). The tray is one step down. */
 .work-band {
     width: 100%;
@@ -26,31 +26,6 @@
     font-weight: 400;
     line-height: 1.62;
     color: var(--band-muted);
-}
-
-.work-filter-status {
-    margin-top: 22px;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 14px;
-    font-size: 0.84rem;
-    color: color-mix(in srgb, var(--textcolor) 78%, transparent);
-}
-
-.work-filter-reset {
-    background: color-mix(in srgb, var(--textcolor) 12%, transparent);
-    color: var(--band-text);
-    font-size: 0.78rem;
-    font-weight: 500;
-    padding: 6px 12px;
-    border-radius: 4px !important;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.work-filter-reset:hover {
-    background: color-mix(in srgb, var(--textcolor) 22%, transparent);
 }
 
 /* Gallery tray: one recessed step below the page colour */
@@ -133,29 +108,36 @@
     flex-shrink: 0;
 }
 
+/* Solid ink with the page's colour as the lettering, so they stand out on any
+   ground. Blue and green tints went muddy on the periwinkle (Kian, Dec 2026).
+   Only the live dot has a colour of its own. */
 .work-badge {
-    font-size: 0.66rem;
-    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.68rem;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    padding: 3px 7px;
+    padding: 4px 8px;
     border-radius: 3px !important;
     line-height: 1.1;
+    background: var(--textcolor);
+    color: var(--bgcolor);
 }
 
-.work-badge-live {
-    background: var(--badge-live-bg);
-    color: var(--badge-live);
+.work-badge-live::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 999px !important;
+    background: #1fa34a;
 }
 
-.work-badge-release {
-    background: var(--badge-release-bg);
-    color: var(--badge-release);
-}
-
+/* Quieter: it qualifies the version beside it. */
 .work-badge-wip {
-    background: color-mix(in srgb, var(--textcolor) 12%, transparent);
-    color: color-mix(in srgb, var(--textcolor) 78%, transparent);
+    background: color-mix(in srgb, var(--textcolor) 20%, transparent);
+    color: var(--textcolor);
 }
 
 .work-tile-blurb {
@@ -191,63 +173,47 @@
     white-space: nowrap;
 }
 
-.work-tile-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-}
-
+.work-tile-actions,
 .work-tile-links {
     display: flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
 }
 
-.work-tile-icon-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    color: color-mix(in srgb, var(--textcolor) 65%, transparent);
-    border-radius: 4px !important;
-    transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.work-tile-icon-link:hover {
-    color: var(--band-text);
-    background: color-mix(in srgb, var(--textcolor) 10%, transparent);
-}
-
-.work-tile-icon-link svg {
-    width: 15px;
-    height: 15px;
-}
-
+/* Full ink on a tile of their own: bare and faded, nobody saw them (Kian,
+   Dec 2026). */
+.work-tile-icon-link,
 .work-tile-go {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: color-mix(in srgb, var(--textcolor) 55%, transparent);
-    font-size: 0.9rem;
-    transition: color 0.15s ease, transform 0.15s ease;
+    width: 32px;
+    height: 32px;
+    color: var(--textcolor);
+    background-color: color-mix(in srgb, var(--textcolor) 16%, transparent);
+    border-radius: 4px !important;
 }
 
-.work-tile:hover .work-tile-go {
-    color: var(--band-text);
-    transform: translate(2px, -2px);
+.work-tile-icon-link:hover,
+.work-tile-go:hover {
+    background-image: linear-gradient(var(--surface-subtle-hover), var(--surface-subtle-hover));
 }
 
-.work-empty {
-    padding: 56px 24px;
-    text-align: center;
-    color: var(--band-muted);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    font-size: 0.95rem;
+.work-tile-icon-link svg {
+    width: 17px;
+    height: 17px;
+}
+
+.work-tile-go svg {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    transition: transform 0.15s ease;
+}
+
+.work-tile:hover .work-tile-go svg {
+    transform: translate(1.5px, -1.5px);
 }
 
 /* Colophon footnote beneath the tray */
@@ -318,6 +284,25 @@
         gap: 28px;
     }
 
+    /* Three icons leave the tags no room: they take a row of their own. */
+    .work-tile-foot {
+        flex-wrap: wrap;
+    }
+
+    .work-tile-tags {
+        flex: 1 1 210px;
+    }
+
+    .work-tile-actions {
+        margin-left: auto;
+    }
+
+    .work-tile-icon-link,
+    .work-tile-go {
+        width: 40px;
+        height: 40px;
+    }
+
     .work-colophon-link {
         flex-direction: column;
         align-items: flex-start;
@@ -327,7 +312,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .work-tile-img,
-    .work-tile-go {
+    .work-tile-go svg {
         transition: none;
         transform: none;
     }

@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { excerpt, search, type SearchEntry, type SearchKind } from '../content/search'
 import { flushSync } from 'react-dom'
-import { useIsMobile, usePhoneLandscape } from './useIsMobile'
+import { useIsMobile, usePhoneLandscape, usePhoneSearch } from './useIsMobile'
 import { contactLinks, isMailto } from '../content/contact-links'
 import BackgroundToggle from './BackgroundToggle'
 import SectionNav, { type SectionLink } from './SectionNav'
-import { openPalette, shortcutLabel } from './openPalette'
+import Tip from './Tip'
+import { DRAWER_EVENT, openPalette, shortcutLabel } from './openPalette'
 import './../styling/components/Nav.css'
 
 const KIND_LABEL: Record<SearchKind, string> = {
@@ -22,7 +23,7 @@ interface NavbarProps {
   progressRef?: React.RefObject<HTMLDivElement>
   // A project page's sections: they get a row of their own under the nav.
   sections?: SectionLink[]
-  // A project page with a colour of its own: offer black instead.
+  // A page with colours: offer black instead.
   backgroundToggle?: boolean
 }
 
@@ -52,16 +53,32 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
     if (!mobile || landscapeHome) close()
   }, [mobile, landscapeHome])
 
+  // Search is the command palette, except on a phone, where this drawer stands
+  // in for it (Kian, Dec 2026).
+  const phoneSearch = usePhoneSearch()
+
   // Open the drawer and focus its input inside the click itself. flushSync
   // applies the open class before focus() runs, and focusing within the user's
   // gesture is what lets iOS raise the keyboard (a focus from a later frame
   // is refused there). The effect below keeps a frame-later focus as backup.
-  const openSearch = () => {
+  const openDrawer = () => {
+    close()
     flushSync(() => setSearchOpen(true))
     searchInputRef.current?.focus()
   }
+  const openSearch = () => (phoneSearch ? openDrawer() : openPalette())
 
-  // Focus input & handle Escape when the Pentagram search drawer opens
+  // The palette's keys, pressed on a phone-sized screen.
+  useEffect(() => {
+    if (!phoneSearch) {
+      setSearchOpen(false)
+      return
+    }
+    window.addEventListener(DRAWER_EVENT, openDrawer)
+    return () => window.removeEventListener(DRAWER_EVENT, openDrawer)
+  }, [phoneSearch])
+
+  // Focus input & handle Escape when the search drawer opens
   useEffect(() => {
     if (!searchOpen) return
     setSearchSel(0)
@@ -216,10 +233,12 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
               type="button"
               className="site-nav-link"
               onClick={openSearch}
-              title={`Search (${shortcutLabel()} for command palette)`}
+              aria-keyshortcuts="Meta+K Control+K"
             >
               Search
+              <Tip keys={shortcutLabel()} />
             </button>
+            {backgroundToggle && <BackgroundToggle />}
           </div>
 
           {backgroundToggle && <BackgroundToggle />}
@@ -279,8 +298,15 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
             </a>
           </nav>
           <div className="site-compact-utils">
-            <button type="button" className="site-nav-link" tabIndex={showCompact ? undefined : -1} onClick={openSearch}>
+            <button
+              type="button"
+              className="site-nav-link"
+              tabIndex={showCompact ? undefined : -1}
+              onClick={openSearch}
+              aria-keyshortcuts="Meta+K Control+K"
+            >
               Search
+              <Tip keys={shortcutLabel()} />
             </button>
             {backgroundToggle ? <BackgroundToggle tabIndex={showCompact ? undefined : -1} /> : null}
           </div>
@@ -291,7 +317,7 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
         <SectionNav items={sections} lowered={!barHidden && !searchOpen} progressRef={progressRef} />
       ) : null}
 
-      {/* Pentagram-style full-width top search drawer (Command Palette remains on ⌘K / /) */}
+      {/* Search on a phone: a full-width drawer from the top. */}
       <div
         className={`nav-search-backdrop${searchOpen ? ' nav-search-open' : ''}`}
         aria-hidden={!searchOpen}
@@ -316,7 +342,7 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
               onClick={() => setSearchOpen(false)}
               aria-label="Close search"
             >
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <svg width="1.125rem" height="1.125rem" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                 <path d="M4 4L14 14M14 4L4 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
             </button>
@@ -337,7 +363,7 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={onSearchKeyDown}
-              placeholder={mobile ? 'Search this site' : 'Find work by project, topic, skill, or course'}
+              placeholder="Search this site"
               aria-label="Search this site"
               autoComplete="off"
               spellCheck={false}
@@ -352,7 +378,7 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
               {searchResults.length === 0 ? (
                 <p className="nav-search-empty">Nothing matches “{searchQuery.trim()}”.</p>
               ) : (
-                searchResults.slice(0, 8).map((entry, i) => (
+                searchResults.map((entry, i) => (
                   <button
                     key={`${entry.path}${entry.hash ?? ''}-${entry.kind}-${i}`}
                     type="button"
@@ -379,21 +405,6 @@ function Navbar({ progressRef, sections, backgroundToggle }: NavbarProps) {
               )}
             </div>
           )}
-
-          <div className="nav-search-foot">
-            <span>Enter to open · Esc to close</span>
-            <button
-              type="button"
-              className="nav-search-palette-link"
-              tabIndex={searchOpen ? 0 : -1}
-              onClick={() => {
-                setSearchOpen(false)
-                requestAnimationFrame(() => openPalette())
-              }}
-            >
-              Open quick palette ({shortcutLabel()})
-            </button>
-          </div>
         </div>
       </div>
 

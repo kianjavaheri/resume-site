@@ -1,23 +1,24 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useModalChrome } from './useModalChrome'
-import PaletteIcon from './PaletteIcon'
-import { PALETTE_EVENT } from './openPalette'
+import { DRAWER_EVENT, PALETTE_EVENT } from './openPalette'
+import { usePhoneSearch } from './useIsMobile'
 import { excerpt, search } from '../content/search'
 import type { SearchEntry, SearchKind } from '../content/search'
 import './../styling/components/Palette.css'
 
 // The palette is mounted once, in App.tsx, so it works on the home page and on
-// a reading page alike. Its two trigger chips — one in the nav bar, one in the
-// paper top bar — reach it through the event in ./openPalette, which is a
-// separate module so this one stays Fast-Refreshable.
+// a reading page alike. The nav's Search reaches it through the event in
+// ./openPalette, which is a separate module so this one stays Fast-Refreshable.
+// On a phone it never opens: the same keys bring up the nav's search drawer.
 
 const KIND_LABEL: Record<SearchKind, string> = {
-  section: 'Section',
-  project: 'Project',
-  course: 'Course',
-  skill: 'Skill',
-  heading: 'Heading',
+  section: 'Sections',
+  project: 'Projects',
+  course: 'Courses',
+  skill: 'Skills',
+  heading: 'Headings',
   text: 'In text',
 }
 
@@ -72,58 +73,12 @@ function highlight(text: string, query: string): React.ReactNode {
   return out
 }
 
-/* The glowing caret. A native caret takes a colour and nothing else, so it is
-   hidden and this bar is drawn in its place: a hidden copy of the text before
-   the cursor gives its position. While a range is selected there is no caret. */
-function useCaret(value: string) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const mirrorRef = useRef<HTMLSpanElement>(null)
-  const caretRef = useRef<HTMLSpanElement>(null)
-
-  useLayoutEffect(() => {
-    const place = () => {
-      const input = inputRef.current
-      const mirror = mirrorRef.current
-      const caret = caretRef.current
-      if (!input || !mirror || !caret) return
-      const at = input.selectionStart ?? input.value.length
-      mirror.textContent = input.value.slice(0, at)
-      const x = mirror.offsetWidth - input.scrollLeft
-      const shown =
-        document.activeElement === input &&
-        at === input.selectionEnd &&
-        x >= -1 &&
-        x <= input.clientWidth + 1
-      caret.style.display = shown ? '' : 'none'
-      caret.style.transform = `translateX(${x}px)`
-      // Solid while it moves, blinking again once it rests.
-      for (const a of caret.getAnimations()) a.currentTime = 0
-    }
-    place()
-    const input = inputRef.current
-    document.addEventListener('selectionchange', place)
-    input?.addEventListener('scroll', place)
-    input?.addEventListener('focus', place)
-    input?.addEventListener('blur', place)
-    window.addEventListener('resize', place)
-    return () => {
-      document.removeEventListener('selectionchange', place)
-      input?.removeEventListener('scroll', place)
-      input?.removeEventListener('focus', place)
-      input?.removeEventListener('blur', place)
-      window.removeEventListener('resize', place)
-    }
-  }, [value])
-
-  return { inputRef, mirrorRef, caretRef }
-}
-
 function PaletteDialog({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [sel, setSel] = useState(0)
   const navigate = useNavigate()
   const location = useLocation()
-  const { inputRef, mirrorRef, caretRef } = useCaret(query)
+  const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
   // Body scroll lock and Escape, shared with the PDF modal.
@@ -199,16 +154,15 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-label="Search this site"
       >
-        <div className="palette-field palette-glass">
-          <span ref={mirrorRef} className="palette-mirror" aria-hidden="true" />
-          <span ref={caretRef} className="palette-caret" aria-hidden="true" />
+        <div className="palette-field">
+          <span className="palette-label" aria-hidden="true">Search</span>
           <input
             ref={inputRef}
             className="palette-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Search or go anywhere"
+            placeholder="Find anything on this site"
             role="combobox"
             aria-expanded="true"
             aria-controls="palette-results"
@@ -220,7 +174,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div
-          className="palette-results palette-glass"
+          className="palette-results"
           id="palette-results"
           role="listbox"
           aria-label="Results"
@@ -240,7 +194,10 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
                 onMouseMove={() => setSel(i)}
                 onClick={() => run(entry)}
               >
-                <PaletteIcon entry={entry} />
+                {/* Named once per run of rows, like a section's title. */}
+                <span className="palette-label">
+                  {results[i - 1]?.kind === entry.kind ? null : KIND_LABEL[entry.kind]}
+                </span>
                 <span className="palette-row-main">
                   <span className="palette-row-title">
                     {highlight(entry.title, query)}
@@ -254,7 +211,6 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
                     </span>
                   ) : null}
                 </span>
-                <span className="palette-row-kind">{KIND_LABEL[entry.kind]}</span>
               </div>
             ))
           )}
@@ -270,20 +226,28 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
 
 function CommandPalette() {
   const [open, setOpen] = useState(false)
+  const phone = usePhoneSearch()
 
   useEffect(() => {
-    const onOpen = () => setOpen(true)
+    if (phone) setOpen(false)
+    // flushSync, so the field takes focus inside the click: an iPad only
+    // raises its keyboard for a focus made within the gesture.
+    const onOpen = () => {
+      if (phone) window.dispatchEvent(new Event(DRAWER_EVENT))
+      else flushSync(() => setOpen(true))
+    }
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setOpen((v) => !v)
+        if (phone) onOpen()
+        else setOpen((v) => !v)
         return
       }
       // A bare "/" is the other convention for this. It costs nothing as long
       // as it can never fire while the reader is typing into something.
       if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping(e.target)) {
         e.preventDefault()
-        setOpen(true)
+        onOpen()
       }
     }
     window.addEventListener(PALETTE_EVENT, onOpen)
@@ -292,7 +256,7 @@ function CommandPalette() {
       window.removeEventListener(PALETTE_EVENT, onOpen)
       window.removeEventListener('keydown', onKey)
     }
-  }, [])
+  }, [phone])
 
   if (!open) return null
   return <PaletteDialog onClose={() => setOpen(false)} />

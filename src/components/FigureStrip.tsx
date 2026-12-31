@@ -2,14 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CarouselFigure } from '../content/papers'
 import StripToggle from './StripToggle'
 import Zoomable from './Zoomable'
-import { prefersReducedMotion, useMarquee } from './useMarquee'
+import { overPictures, prefersReducedMotion, useMarquee } from './useMarquee'
 import './../styling/components/HeroShowcase.css'
 
 /* A project page's carousel: the landing page's scrolling strip, edge to edge,
    that the reader can also steer (Kian, Dec 2026). It replaced
    FigureCarousel, which showed one slide at a time in the text column.
 
-   With the pointer inside it the strip stops, and the wheel moves it along or
+   With the pointer on the row of pictures the strip stops, and the wheel moves it along or
    back instead of scrolling the page. That could trap someone who is only
    reading down the page, so:
    - a wheel gesture belongs to whatever it started on. A strip that slides
@@ -27,7 +27,7 @@ const WHEEL_GAIN = 1.5
 
 function Chevron({ dir }: { dir: 'prev' | 'next' }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <svg width="1rem" height="1rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path
         d={dir === 'prev' ? 'M10 3L5 8L10 13' : 'M6 3L11 8L6 13'}
         stroke="currentColor"
@@ -76,13 +76,16 @@ function FigureStrip({ figures, plain }: { figures: CarouselFigure[]; plain?: bo
       const gap = e.timeStamp - lastWheel
       lastWheel = e.timeStamp
       if (gap > GESTURE_GAP_MS) {
-        mine = el.contains(e.target as Node) && (armed || gap > PAUSE_MS)
+        mine =
+          el.contains(e.target as Node) &&
+          overPictures(el, e.clientY) &&
+          (armed || gap > PAUSE_MS)
       }
       if (!mine) armed = false
     }
 
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey) return
+      if (e.ctrlKey || e.metaKey || !overPictures(el, e.clientY)) return
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientWidth : 1
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
         e.preventDefault()
@@ -109,6 +112,10 @@ function FigureStrip({ figures, plain }: { figures: CarouselFigure[]; plain?: bo
       travelled = 0
     }
     const onMove = (e: PointerEvent) => {
+      if (!overPictures(el, e.clientY)) {
+        onLeave()
+        return
+      }
       // Browsers send a move after a scroll even if the pointer is still.
       if (e.clientX !== seen.x || e.clientY !== seen.y) armed = true
       seen = { x: e.clientX, y: e.clientY }

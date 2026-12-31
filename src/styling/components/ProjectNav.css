@@ -1,69 +1,62 @@
 /* Prev / next project arrows on a reading page (components/ProjectNav.tsx).
  *
- * Each is a strip down the page's whole side margin, screen edge to content,
- * with the glyph at mid-height. It runs the full height of the screen and
- * passes UNDER the nav and the contents row (z-index 99+, opaque), so the part
- * that shows and can be clicked always starts where those bars end, whichever
- * of them is out at the time.
+ * A bare caret in the middle of each side margin, hidden until the mouse is in
+ * the outer 10% of the screen on that side (Kian, Dec 2026), or the link has
+ * keyboard focus. Hovering only brightens it:
+ * the full-height tinted strip it had looked bad (Kian, Dec 2026). The link is
+ * still taller than the glyph, so it is easy to hit.
  */
 .project-nav {
-    /* Past the 1920px cap the strip widens by up to 24px, so the glyph comes in
-       from the edge toward the content. */
-    --project-nav-extra: clamp(0px, calc((100vw - var(--site-max)) / 2 - 24px), 24px);
-    --project-nav-hover: color-mix(in srgb, var(--textcolor) 20%, transparent);
     position: fixed;
-    top: 0;
-    bottom: 0;
-    width: calc(var(--site-gutter) + var(--project-nav-extra));
+    top: calc(50% - 60px);
+    height: 120px;
+    width: var(--site-gutter);
     display: flex;
     align-items: center;
-    justify-content: center;
-    /* QUIET AT REST: no fill, no border, `--muted` ink. This
-       is `.project-go`'s treatment rather than the recessed `--well-bg` chip
-       the Projects cards and the About contact row use: those sit INSIDE a
-       sub-card, where a dent reads as depth, and these sit on the bare page,
-       where it would read as a hole. A signpost, not a button. */
+    /* Toward the content rather than centred, or the right one sits under an
+       overlay scrollbar (Kian, Dec 2026). */
+    --project-nav-inset: calc(var(--site-gutter) - 14px);
     color: var(--muted);
     /* Above the article, below the sticky top bar and the palette. */
     z-index: 5;
     transition:
         color 0.18s ease,
-        background-color 0.18s ease;
+        opacity 0.2s ease;
+    /* Not `visibility`, which would take them out of the tab order. */
+    opacity: 0;
+    pointer-events: none;
 }
 
-/* Layered, per the site's hover convention, but 20% ink where `--hover-tint` is
-   4%: at that strength Kian couldn't see it on the coloured pages. */
-.project-nav:hover {
-    color: var(--accent-ink);
-    background-image: linear-gradient(var(--project-nav-hover), var(--project-nav-hover));
-}
-
-/* Focus draws the same coral as hover; the ring itself is the global
-   `:focus-visible` rule in App.css. */
+.project-nav-shown,
 .project-nav:focus-visible {
-    color: var(--accent-ink);
-    /* Inside the strip: it touches the screen's edge on three sides. */
-    outline-offset: -4px;
+    opacity: 1;
+    pointer-events: auto;
 }
 
-/* These are outbound-looking <a>s to routes the reader WILL visit, and
-   `a:visited` is 0-1-1 — it outranks a bare class, so without this a visited
-   arrow would take the UA's purple. Same restatement `.about-social-link` and
-   `.project-icon-link` carry. */
+/* `a:visited` outranks a bare class, so it is restated. */
 a.project-nav:visited {
     color: var(--muted);
 }
 
-a.project-nav:visited:hover {
-    color: var(--accent-ink);
+a.project-nav:hover,
+a.project-nav:focus-visible {
+    color: var(--textcolor);
+}
+
+.project-nav:focus-visible {
+    /* Inside: it touches the screen's edge. */
+    outline-offset: -4px;
 }
 
 .project-nav-prev {
     left: 0;
+    padding-left: var(--project-nav-inset);
 }
 
 .project-nav-next {
     right: 0;
+    justify-content: flex-end;
+    padding-right: var(--project-nav-inset);
 }
 
 /* Phones: the margin is 20px and a thumb scrolling the page would hit them.
@@ -72,4 +65,65 @@ a.project-nav:visited:hover {
     .project-nav {
         display: none;
     }
+}
+
+/* ── The slide between projects ──────────────────────────────────────────── */
+
+/* The page moves; the nav and the carets hold still. Named only while a slide
+   runs, so nothing else on the site is affected. */
+:root[data-slide] .site-compact {
+    view-transition-name: site-nav;
+}
+
+:root[data-slide] .project-nav-prev {
+    view-transition-name: project-prev;
+}
+
+:root[data-slide] .project-nav-next {
+    view-transition-name: project-next;
+}
+
+:root[data-slide]::view-transition-group(*),
+:root[data-slide]::view-transition-old(*),
+:root[data-slide]::view-transition-new(*) {
+    animation-duration: 0.52s;
+    animation-timing-function: var(--ease-editorial);
+}
+
+/* Two solid pages side by side, not a cross-fade. */
+:root[data-slide]::view-transition-old(root),
+:root[data-slide]::view-transition-new(root) {
+    mix-blend-mode: normal;
+}
+
+:root[data-slide='next']::view-transition-old(root) {
+    animation-name: slide-to-left;
+}
+
+:root[data-slide='next']::view-transition-new(root) {
+    animation-name: slide-from-right;
+}
+
+:root[data-slide='prev']::view-transition-old(root) {
+    animation-name: slide-to-right;
+}
+
+:root[data-slide='prev']::view-transition-new(root) {
+    animation-name: slide-from-left;
+}
+
+@keyframes slide-to-left {
+    to { transform: translateX(-100%); }
+}
+
+@keyframes slide-from-right {
+    from { transform: translateX(100%); }
+}
+
+@keyframes slide-to-right {
+    to { transform: translateX(100%); }
+}
+
+@keyframes slide-from-left {
+    from { transform: translateX(-100%); }
 }

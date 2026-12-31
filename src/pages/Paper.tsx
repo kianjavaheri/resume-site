@@ -2,7 +2,6 @@ import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
-import ScrollButton from '../components/Scroll'
 import ArrowOut from '../components/ArrowOut'
 import LinkIcon from '../components/LinkIcon'
 import HeadingAnchor from '../components/HeadingAnchor'
@@ -11,7 +10,7 @@ import NotFound from './NotFound'
 import { useScrollRestore } from '../components/useScrollRestore'
 import { useReadingProgress } from '../components/useReadingProgress'
 import { useSectionScheme, type Scheme, type SchemeMap } from '../components/useSectionScheme'
-import { usePlainBackground } from '../components/usePlainBackground'
+import { usePlainBackground, usePlainBackgroundKey } from '../components/usePlainBackground'
 import SurveyExplorer from '../components/SurveyExplorer'
 import SurveyOutline from '../components/SurveyOutline'
 import FigureStrip from '../components/FigureStrip'
@@ -19,7 +18,8 @@ import FigureChart from '../components/FigureChart'
 import GitHubActivity from '../components/GitHubActivity'
 import CurseForgeDownloads from '../components/CurseForgeDownloads'
 import ProjectNav from '../components/ProjectNav'
-import PdfModal, { withViewerParams } from '../components/PdfModal'
+import ToTop from '../components/ToTop'
+import { pdfHref } from '../util/pdfHref'
 import { figureCarousels, papers } from '../content/papers'
 import type { Block, CarouselFigure, PaperTable } from '../content/papers'
 import { linkableIds, renderedSections } from '../content/paper-view'
@@ -32,14 +32,15 @@ import './../styling/pages/Paper.css'
 
 // Each project's reading area has its own ground (Kian's picks, Dec 2026; the
 // hexes are App.css's --ground-*). The summary above it and More Work below
-// stay black. A page with no entry is black throughout.
+// stay black, except on the colophon, which has no reading area and is orange
+// from the top. A page with no entry is black throughout.
 const PROJECT_SCHEME: Record<string, Scheme> = {
   'cs-capstone': 'white',
-  thesis: 'graphite',
   'basic-income': 'blue',
   'rental-prices': 'green',
   'material-boxes': 'brown',
   rerack: 'red',
+  colophon: 'orange',
 }
 
 const QUANTITY = /^[~≈]?\$?[+\-\u2212]?\d[\d.,]*%?(\s+(billion|million|trillion))?$/i
@@ -236,15 +237,15 @@ const CAPSTONE_UI_CAROUSEL: Block = {
   plain: true,
   figures: [
     {
-      src: '/images/cs-capstone/create-shipment-filled.afbe2f7b.webp',
-      width: 1986,
-      height: 1146,
+      src: '/images/cs-capstone/create-shipment-filled.26598981.webp',
+      width: 1974,
+      height: 1136,
       label: 'Validated Create Shipment workflow ready to generate live carrier quotes',
     },
     {
-      src: '/images/cs-capstone/create-shipment-form.608b9f9d.webp',
-      width: 1996,
-      height: 1151,
+      src: '/images/cs-capstone/create-shipment-form.6f2e02a3.webp',
+      width: 1974,
+      height: 1136,
       label: 'Initial Create Shipment form with multi-carrier comparison (UPS, FedEx, USPS)',
     },
   ],
@@ -272,7 +273,6 @@ function Paper() {
   const location = useLocation()
   useScrollRestore()
   const progressRef = useReadingProgress()
-  const [pdfModalSrc, setPdfModalSrc] = useState<string | null>(null)
 
   const sections = slug ? renderedSections(slug) : []
   const carouselCfg = slug ? figureCarousels[slug] : undefined
@@ -376,23 +376,32 @@ function Paper() {
 
         return { ...s, blocks }
       })
-      .filter((s) => s.blocks.length > 0 || Boolean(s.explorerHeading))
+      .filter((s) => s.blocks.length > 0 || Boolean(s.explorer))
   }, [paper, slug, isTextOnlyPage, sections, splitAbout, leadImage, carouselSections, figureLabels, carouselCfg])
 
   const schemes = useMemo<SchemeMap>(() => {
     const scheme = slug ? PROJECT_SCHEME[slug] : undefined
     if (!scheme) return []
+    // No reading area below a summary: the whole page takes the colour.
+    if (isTextOnlyPage) {
+      return [
+        ['.case-head', scheme],
+        ['.case-more', 'black'],
+      ]
+    }
     return [
       ['.case-head', 'black'],
       ['.paper-full-read', scheme],
       ['.case-more', 'black'],
     ]
-  }, [slug])
+  }, [slug, isTextOnlyPage])
   useSectionScheme(schemes, usePlainBackground())
+  usePlainBackgroundKey(schemes.length > 0)
 
   const sectionLinks = useMemo(
     () => [
-      ...bodySections.map((s) => ({ id: s.id, title: s.title })),
+      // The study without its country: five full titles ran off the row.
+      ...bodySections.map((s) => ({ id: s.id, title: s.title.split(' – ')[0] })),
       ...(paper?.references?.length ? [{ id: 'references', title: 'References' }] : []),
     ],
     [bodySections, paper]
@@ -451,6 +460,7 @@ function Paper() {
   return (
     <div className="paper">
       {slug ? <ProjectNav slug={slug} /> : null}
+      {isTextOnlyPage ? null : <ToTop />}
 
       <Navbar
         progressRef={progressRef}
@@ -479,20 +489,10 @@ function Paper() {
                     {projectLinks.map((l) => (
                       <a
                         key={l.href}
-                        href={l.isPdf ? withViewerParams(l.href) : l.href}
+                        href={l.isPdf ? pdfHref(l.href) : l.href}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="case-head-link"
-                        onClick={
-                          l.isPdf
-                            ? (e) => {
-                                if (window.innerWidth > 768) {
-                                  e.preventDefault()
-                                  setPdfModalSrc(l.href)
-                                }
-                              }
-                            : undefined
-                        }
                       >
                         {l.icon ? <LinkIcon kind={l.icon} /> : null}
                         <span>{l.label}</span>
@@ -606,11 +606,14 @@ function Paper() {
               references={paper.references}
               renderBlock={renderBlock}
               renderAfter={(s) =>
-                s.explorerHeading ? (
+                s.explorer ? (
                   <>
                     {slug === 'thesis' ? <FigureStrip figures={THESIS_SURVEY_GRAPHICS} plain /> : null}
-                    <div className="read-wrap">
-                      <SurveyExplorer heading={s.explorerHeading} />
+                    <div className="read-wrap read-row">
+                      <div className="read-side" />
+                      <div className="read-main">
+                        <SurveyExplorer />
+                      </div>
                     </div>
                   </>
                 ) : null
@@ -647,10 +650,7 @@ function Paper() {
         </div>
       </main>
 
-      {pdfModalSrc && <PdfModal src={pdfModalSrc} onClose={() => setPdfModalSrc(null)} />}
-
       <Footer />
-      <ScrollButton />
     </div>
   )
 }

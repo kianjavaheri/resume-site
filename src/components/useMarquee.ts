@@ -1,3 +1,4 @@
+import { rootScale } from '../util/rootScale'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 
 /* The motion behind both scrolling strips: the landing page's (HeroShowcase)
@@ -20,6 +21,14 @@ interface MarqueeOptions {
   viewportRef: RefObject<HTMLDivElement>
 }
 
+// Is the pointer level with the pictures? The strip's box also holds the
+// captions under them, and those neither stop it nor take the wheel (Kian,
+// Dec 2026). The gaps between pictures do count.
+export function overPictures(viewport: HTMLElement, clientY: number) {
+  const row = viewport.querySelector('.strip-media')?.getBoundingClientRect()
+  return Boolean(row && clientY >= row.top && clientY <= row.bottom)
+}
+
 export function useMarquee({ running, items, viewportRef }: MarqueeOptions) {
   const [copies, setCopies] = useState(2)
   const [hovered, setHovered] = useState(false)
@@ -31,6 +40,7 @@ export function useMarquee({ running, items, viewportRef }: MarqueeOptions) {
   // One set's width. 0 until measured.
   const period = useRef(0)
   const pos = useRef(0)
+  const speed = useRef(SPEED_PX_PER_S)
   // Distance still to glide from `shift`.
   const pending = useRef(0)
   const runningRef = useRef(playing)
@@ -60,7 +70,7 @@ export function useMarquee({ running, items, viewportRef }: MarqueeOptions) {
       // Clamped so a backgrounded tab doesn't jump on return.
       const dt = Math.min(Math.max(now - last.current, 0), 64)
       last.current = now
-      let d = runningRef.current ? (SPEED_PX_PER_S * dt) / 1000 : 0
+      let d = runningRef.current ? (speed.current * dt) / 1000 : 0
       if (pending.current) {
         const k = 1 - Math.pow(1 - LERP_PER_FRAME, dt / (1000 / 60))
         const step = Math.abs(pending.current) < 0.5 ? pending.current : pending.current * k
@@ -103,6 +113,7 @@ export function useMarquee({ running, items, viewportRef }: MarqueeOptions) {
         pending.current *= scale
       }
       period.current = width
+      speed.current = SPEED_PX_PER_S * rootScale()
       paint()
       setCopies(Math.max(2, Math.ceil(viewport.clientWidth / width) + 1))
     }
@@ -132,8 +143,8 @@ export function useMarquee({ running, items, viewportRef }: MarqueeOptions) {
     if (!el) return
     let touch: { x: number; t: number; velocity: number } | null = null
     let dragged = false
-    const enter = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse') setHovered(true)
+    const hover = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') setHovered(overPictures(el, e.clientY))
     }
     const leave = () => setHovered(false)
     const down = (e: PointerEvent) => {
@@ -145,6 +156,7 @@ export function useMarquee({ running, items, viewportRef }: MarqueeOptions) {
       setHovered(true)
     }
     const move = (e: PointerEvent) => {
+      hover(e)
       if (!touch || !e.isPrimary) return
       const dx = touch.x - e.clientX
       if (!dragged && Math.abs(dx) < 8) return
@@ -165,7 +177,7 @@ export function useMarquee({ running, items, viewportRef }: MarqueeOptions) {
       e.preventDefault()
       e.stopPropagation()
     }
-    el.addEventListener('pointerenter', enter)
+    el.addEventListener('pointerenter', hover)
     el.addEventListener('pointerleave', leave)
     el.addEventListener('pointerdown', down)
     el.addEventListener('pointermove', move)
@@ -173,7 +185,7 @@ export function useMarquee({ running, items, viewportRef }: MarqueeOptions) {
     el.addEventListener('pointercancel', end)
     el.addEventListener('click', click, true)
     return () => {
-      el.removeEventListener('pointerenter', enter)
+      el.removeEventListener('pointerenter', hover)
       el.removeEventListener('pointerleave', leave)
       el.removeEventListener('pointerdown', down)
       el.removeEventListener('pointermove', move)

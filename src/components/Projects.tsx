@@ -1,18 +1,11 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { Link } from 'react-router-dom'
 import LinkIcon from './LinkIcon'
 import ArrowOut from './ArrowOut'
-import PdfModal, { withViewerParams } from './PdfModal'
 import { works } from '../content/projects'
+import { pdfHref } from '../util/pdfHref'
 import type { WorkProps } from '../content/projects'
-import type { DisciplineFilter, DomainFilter } from './WorkFilterPill'
 import './../styling/components/Projects.css'
-
-interface ProjectsProps {
-  discipline?: DisciplineFilter
-  domain?: DomainFilter
-  onResetFilters?: () => void
-}
 
 function WorkTile({
   image,
@@ -24,8 +17,7 @@ function WorkTile({
   blurb,
   tags,
   links,
-  onOpenPdf,
-}: WorkProps & { onOpenPdf: (src: string) => void }) {
+}: WorkProps) {
   const live = links?.some((l) => l.icon === 'site') ?? false
 
   return (
@@ -70,22 +62,12 @@ function WorkTile({
             {links?.map((l) => (
               <a
                 key={l.label}
-                href={l.icon === 'pdf' ? withViewerParams(l.href) : l.href}
+                href={l.icon === 'pdf' ? pdfHref(l.href) : l.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="work-tile-icon-link"
                 aria-label={`${l.label} — ${navLabel ?? title}`}
                 title={l.label}
-                onClick={
-                  l.icon === 'pdf'
-                    ? (e) => {
-                        if (window.innerWidth > 768) {
-                          e.preventDefault()
-                          onOpenPdf(l.href)
-                        }
-                      }
-                    : undefined
-                }
               >
                 <LinkIcon kind={l.icon} />
               </a>
@@ -100,25 +82,9 @@ function WorkTile({
   )
 }
 
-function Projects({
-  discipline = 'All Work',
-  domain = 'All Areas',
-  onResetFilters,
-}: ProjectsProps) {
-  const [pdf, setPdf] = useState<string | null>(null)
-
+function Projects() {
   const gridWorks = works.filter((w) => !w.wide)
   const wideWorks = works.filter((w) => w.wide)
-
-  const isFiltered = discipline !== 'All Work' || domain !== 'All Areas'
-
-  const filtered = gridWorks.filter((w) => {
-    const matchDiscipline =
-      discipline === 'All Work' || (w.disciplines?.includes(discipline) ?? false)
-    const matchDomain =
-      domain === 'All Areas' || (w.domains?.includes(domain) ?? false)
-    return matchDiscipline && matchDomain
-  })
 
   return (
     <section id="projects" className="work-band">
@@ -130,41 +96,15 @@ function Projects({
             across backend infrastructure, client-side web and mobile applications, and academic
             policy studies at Arizona State University and independently.
           </p>
-
-          {isFiltered && (
-            <div className="work-filter-status">
-              <span>
-                Showing {filtered.length} of {gridWorks.length} projects
-                {discipline !== 'All Work' ? ` · ${discipline}` : ''}
-                {domain !== 'All Areas' ? ` · ${domain}` : ''}
-              </span>
-              {onResetFilters && (
-                <button type="button" className="work-filter-reset" onClick={onResetFilters}>
-                  Show all
-                </button>
-              )}
-            </div>
-          )}
         </header>
 
         {/* Pentagram-inspired pure black gallery tray inside the matte charcoal band */}
         <div className="work-gallery-tray">
-          {filtered.length > 0 ? (
-            <div className="work-grid">
-              {filtered.map((w) => (
-                <WorkTile key={w.to} {...w} onOpenPdf={setPdf} />
-              ))}
-            </div>
-          ) : (
-            <div className="work-empty">
-              <p>No projects match that exact pairing.</p>
-              {onResetFilters && (
-                <button type="button" className="work-filter-reset" onClick={onResetFilters}>
-                  Reset filters
-                </button>
-              )}
-            </div>
-          )}
+          <div className="work-grid">
+            {gridWorks.map((w) => (
+              <WorkTile key={w.to} {...w} />
+            ))}
+          </div>
         </div>
 
         {/* Colophon footnote strip below the gallery tray */}
@@ -183,8 +123,6 @@ function Projects({
           </div>
         ))}
       </div>
-
-      {pdf && <PdfModal src={pdf} onClose={() => setPdf(null)} />}
     </section>
   )
 }

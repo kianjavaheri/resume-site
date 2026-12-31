@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useIsMobile } from './useIsMobile'
+import { rootScale } from '../util/rootScale'
 import type { PaperChart } from '../content/charts'
 
 // Plot geometry in viewBox units, in two sizes. Each box is sized to include
@@ -162,7 +163,7 @@ function FigureChart({ chart, caption }: { chart: PaperChart; caption?: string }
     if (!svg) return
     const fit = () => {
       const w = svg.getBoundingClientRect().width
-      if (w) svg.style.setProperty('--chart-type', `${Math.min(17, (13 * W) / w)}px`)
+      if (w) svg.style.setProperty('--chart-type', `${Math.min(17, (13 * rootScale() * W) / w)}px`)
     }
     fit()
     const ro = new ResizeObserver(fit)

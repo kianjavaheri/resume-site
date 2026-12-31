@@ -213,17 +213,16 @@ export const figureCarousels: Record<
       '/pdfs/cs-capstone/figure2.png': 'Rate request sequence',
       '/pdfs/cs-capstone/figure3.png': 'Cache hit and miss flow',
     },
-    // The three diagrams were drawn on a dotted gray canvas (figure 2 on white)
-    // and sat on the white plate at three different ratios, so every slide
-    // letterboxed in white. Redrawn at figure 1's ratio with the dotted ground
-    // carried out to the edges: figure 3's own dot rows repeated above and
-    // below (and its pale right strip trimmed), figure 2 as a white sheet on
-    // the same dotted ground. Figure 1 already ran to its edges.
+    // The poster's three diagrams redrawn as one set (Kian, Dec 31 2026): one
+    // size, Geist, a plain light ground, hairline boxes, and green for the
+    // cache. Same boxes, arrows and names, except figure 3's "Caching success"
+    // line: the poster covers its end with the "Front-End Application" label,
+    // and here it runs on to the legacy system, as its arrowhead suggests.
     plain: true,
     swap: {
-      '/pdfs/cs-capstone/figure1.png': { src: '/images/cs-capstone/capstone-api.f79a9bec.webp', width: 1435, height: 743 },
-      '/pdfs/cs-capstone/figure2.png': { src: '/images/cs-capstone/rate-sequence.3a1d9639.webp', width: 2169, height: 1123 },
-      '/pdfs/cs-capstone/figure3.png': { src: '/images/cs-capstone/cache-flow.8d8f4af1.webp', width: 1589, height: 825 },
+      '/pdfs/cs-capstone/figure1.png': { src: '/images/cs-capstone/capstone-api.271794e9.webp', width: 2400, height: 1245 },
+      '/pdfs/cs-capstone/figure2.png': { src: '/images/cs-capstone/rate-sequence.2ed1e210.webp', width: 2400, height: 1245 },
+      '/pdfs/cs-capstone/figure3.png': { src: '/images/cs-capstone/cache-flow.d2b81933.webp', width: 2400, height: 1245 },
     },
   },
 }
@@ -264,15 +263,14 @@ export const papers: Record<string, Paper> = {
 // Sections that end in a long run of survey charts. Everything from the
 // heading named here to the end of the section is replaced by the interactive
 // explorer in components/SurveyExplorer.tsx, which draws the same results from
-// the response counts in content/survey.ts. The heading itself stays visible
-// above it, and the generated figure blocks it supersedes are dropped from the
-// flow rather than rendered as pictures.
+// the response counts in content/survey.ts. The heading goes too: it stood right
+// above a carousel (Kian, Dec 2026).
 //
 // Declared here rather than in the paper's own module because those modules are
 // generated from the PDFs: this keeps the grouping out of the extracted content
-// so regenerating can't drop it. `afterHeading` must match the heading exactly.
-export const surveyExplorers: Record<string, { sectionId: string; afterHeading: string }> = {
-  thesis: { sectionId: 'discussion', afterHeading: 'Bar Graph Breakdowns' },
+// so regenerating can't drop it. `from` must match the heading exactly.
+export const surveyExplorers: Record<string, { sectionId: string; from: string }> = {
+  thesis: { sectionId: 'discussion', from: 'Bar Graph Breakdowns' },
 }
 
 // Runs of generated paragraphs replaced by the structured survey outline

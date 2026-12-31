@@ -16,16 +16,17 @@ import { paperCharts } from '../content/charts'
    It still reads top to bottom. The full width goes to whatever can use it:
 
    - a carousel is a strip, edge to edge;
-   - pictures or charts that follow one another stand side by side;
+   - pictures that follow one another stand side by side;
+   - charts that follow one another stay in the text column, as a group;
    - a portrait picture sits in the left column, beside the text it was under.
 
    `layoutSection` decides which is which from the blocks alone, so neither the
    generated papers nor the hand-written pages carry any layout. */
 type Figure = Extract<Block, { type: 'figure' }>
 type Row =
-  | { kind: 'text'; blocks: Block[]; aside: Figure[] }
+  | { kind: 'text'; blocks: Array<Block | Block[]>; aside: Figure[] }
   | { kind: 'strip'; block: Extract<Block, { type: 'carousel' }> }
-  | { kind: 'set'; blocks: Block[] }
+  | { kind: 'set'; blocks: Figure[] }
 
 const isChart = (b: Block) => b.type === 'figure' && Boolean(paperCharts[b.src])
 const isPicture = (b: Block): b is Figure =>
@@ -54,8 +55,13 @@ function layoutSection(blocks: Block[]): Row[] {
     if (same) {
       let end = i + 1
       while (end < blocks.length && same(blocks[end])) end++
+      if (end - i > 1 && same === isChart) {
+        into().blocks.push(blocks.slice(i, end))
+        i = end - 1
+        continue
+      }
       if (end - i > 1) {
-        rows.push({ kind: 'set', blocks: blocks.slice(i, end) })
+        rows.push({ kind: 'set', blocks: blocks.slice(i, end).filter(isPicture) })
         text = null
         i = end - 1
         continue
@@ -66,6 +72,16 @@ function layoutSection(blocks: Block[]): Row[] {
   }
   return rows
 }
+
+// "Description/Justification" is one word to the browser, and too long for the
+// title column: let it break after the slash.
+const breakAtSlash = (title: string) =>
+  title.split('/').map((part, i) => (
+    <React.Fragment key={i}>
+      {i ? <>/<wbr /></> : null}
+      {part}
+    </React.Fragment>
+  ))
 
 function ReadingArea({
   sections,
@@ -95,7 +111,7 @@ function ReadingArea({
               if (row.kind === 'strip') {
                 return <FigureStrip key={r} figures={row.block.figures} plain={row.block.plain} />
               }
-              if (row.kind === 'set' && row.blocks.every(isPicture)) {
+              if (row.kind === 'set') {
                 // Each as wide as its shape needs for all to be one height.
                 return (
                   <div key={r} className="read-wrap read-set-pictures">
@@ -110,20 +126,13 @@ function ReadingArea({
                   </div>
                 )
               }
-              if (row.kind === 'set') {
-                return (
-                  <div key={r} className="read-wrap read-set">
-                    {row.blocks.map(renderBlock)}
-                  </div>
-                )
-              }
               return (
                 <div key={r} className="read-wrap read-row">
                   <div className="read-side">
                     <div className="read-side-stick">
                       {r === 0 ? (
                         <h2 className="read-title">
-                          {s.title}
+                          {breakAtSlash(s.title)}
                           <HeadingAnchor id={s.id} />
                         </h2>
                       ) : null}
@@ -131,7 +140,15 @@ function ReadingArea({
                     </div>
                   </div>
                   {row.blocks.length ? (
-                    <div className="read-main">{row.blocks.map(renderBlock)}</div>
+                    <div className="read-main">
+                      {row.blocks.map((b, i) =>
+                        Array.isArray(b) ? (
+                          <div key={i} className="read-set">{b.map(renderBlock)}</div>
+                        ) : (
+                          renderBlock(b, i)
+                        )
+                      )}
+                    </div>
                   ) : null}
                 </div>
               )

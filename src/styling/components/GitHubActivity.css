@@ -1,32 +1,40 @@
 /* The commit calendar on the colophon page (components/GitHubActivity.tsx).
  *
- * GitHub's own layout and GitHub's own palette, deliberately: this is a
- * recognisable object, and a reader clocks what it is before reading the
- * sentence above it. That recognition is worth more here than matching the
- * site's accent — which is the opposite of the call `.project-live` makes two
- * files over, where a borrowed brand colour would have meant nothing.
+ * GitHub's layout, lit in the page's orange on a black panel. GitHub's greens
+ * clashed with the orange ground, and shades of ink straight on it all went
+ * brown and hid the busy days (Kian, Dec 2026).
+ *
+ * The panel is black in black mode too, so it restates the ink tokens; the
+ * tooltip, an inverted pill, follows from them.
  */
-/* A PANEL, so the calendar sits in a finished frame rather than floating in
-   the column's empty right half (Kian, Dec 2026). The same recessed panel the
-   thesis's survey blocks use: --surface-subtle, a 1px rule, 4px corners. */
 .gh-activity {
-    margin: 26px 0 8px;
-    background: var(--surface-subtle);
-    border: 1px solid var(--rule);
+    --bgcolor: #141412;
+    --textcolor: #ffffff;
+    --muted: rgba(255, 255, 255, 0.68);
+    margin: 36px 0 8px;
+    padding: 22px 24px 24px;
+    background: var(--bgcolor);
+    color: var(--textcolor);
     border-radius: 4px !important;
-    padding: 18px 22px 16px;
-    /* The tooltip is absolutely positioned against this, not against the
-       calendar: the calendar is 81px wide and a pill centred on its leftmost
-       column would be clamped into nonsense, where this block is the article's
-       full width and gives the clamp something real to work with. */
+    /* The tooltip is positioned and clamped against this, not the calendar. */
     position: relative;
+}
+
+/* The sentence, with the key at the far end of its line. */
+.gh-activity-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-bottom: 20px;
 }
 
 .gh-activity-summary {
     font-size: 0.95rem;
     line-height: 1.6;
     color: var(--muted);
-    margin: 0 0 14px;
+    margin: 0;
 }
 
 /* The number is the one thing at full strength; the sentence around it is
@@ -37,9 +45,9 @@
 }
 
 /* The scroller is the size container: the cell size is worked out from ITS
-   width, so 26 weeks fill the panel edge to edge on a desktop, and on a phone,
+   width, so 26 weeks fill the column edge to edge on a desktop, and on a phone,
    where that would make 8px squares, the floor takes over and the calendar
-   scrolls inside the panel instead (opened at today, see the component). */
+   scrolls inside its own box instead (opened at today, see the component). */
 .gh-activity-scroll {
     container-type: inline-size;
     overflow-x: auto;
@@ -68,11 +76,11 @@
     grid-auto-flow: column;
     grid-auto-columns: var(--gh-cell);
     gap: var(--gh-gap);
-    margin-bottom: 5px;
+    margin-bottom: 8px;
 }
 
 .gh-activity-month {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     line-height: 1;
     color: var(--muted);
     /* The label is wider than its column and must not stretch it, or the
@@ -109,38 +117,34 @@
     background: none;
 }
 
-/* GITHUB'S DARK PALETTE, taken as published. Level 0 is their empty
-   cell rather than this site's `--well-bg`: the whole point is that the object
-   is recognisable, and their empty square is as much a part of that as the
-   greens are. */
+/* An empty day is a neutral grey, so any orange at all means a commit. Even
+   steps up to the page's own orange: brightest is busiest. */
 .gh-activity-cell {
-    background: #161b22;
+    background: #262626;
 }
 
 .gh-activity-l1 {
-    background: #0e4429;
+    background: color-mix(in srgb, var(--ground-orange) 34%, #141412);
 }
 
 .gh-activity-l2 {
-    background: #006d32;
+    background: color-mix(in srgb, var(--ground-orange) 54%, #141412);
 }
 
 .gh-activity-l3 {
-    background: #26a641;
+    background: color-mix(in srgb, var(--ground-orange) 76%, #141412);
 }
 
 .gh-activity-l4 {
-    background: #39d353;
+    background: var(--ground-orange);
 }
 
-/* GitHub's Less / More key, bottom right, at the legend's own small size. */
+/* GitHub's Less / More key, at the legend's own small size. */
 .gh-activity-legend {
     display: flex;
-    justify-content: flex-end;
     align-items: center;
     gap: 4px;
-    margin-top: 12px;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: var(--muted);
 }
 
@@ -170,9 +174,7 @@
  * two tooltips for one cell is what you get if you leave `title` on, and the
  * native one arrives about a second late and in the OS's styling.
  *
- * INVERTED, which is the site's own idiom for "unmistakable" — `--textcolor`
- * fill with `--bgcolor` ink, the same treatment `.palette-row-active` and
- * `.scroll-top` use. In light mode that is a near-black pill with white text,
+ * INVERTED, for "unmistakable": `--textcolor` fill with `--bgcolor` ink. In light mode that is a near-black pill with white text,
  * which is what GitHub's looks like anyway; in dark it flips, where GitHub
  * would stay dark. Following the site is the better call: a fixed dark pill on
  * the dark page would need a border to separate from it, and nothing else here
@@ -221,10 +223,10 @@
 
 /* Bigger cells on a phone, because they become TAP TARGETS there rather than
    hover targets. 18px is the floor; 26 weeks at 18px don't fit a phone column,
-   so the calendar scrolls sideways inside the panel (never the page). */
+   so the calendar scrolls sideways inside its box (never the page). */
 @media (max-width: 768px) {
     .gh-activity {
-        padding: 16px 16px 14px;
+        padding: 18px 16px;
     }
 
     .gh-activity-cal {

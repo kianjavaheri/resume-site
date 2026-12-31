@@ -16,11 +16,11 @@ export default function SurveyOutline() {
   return (
     <div className="paper-outline">
       <div className="paper-outline-strip" aria-hidden="true">
-        {surveyOutline.map((s, i) => (
+        {surveyOutline.map((s) => (
           <div key={s.title} className="paper-outline-group">
             <div className="paper-outline-cells">
               {numbers(s.range).map((n) => (
-                <span key={n} className={`paper-outline-cell paper-outline-cell-${i + 1}`}>{n}</span>
+                <span key={n} className="paper-outline-cell">{n}</span>
               ))}
             </div>
             <span className="paper-outline-group-label">{s.short}</span>

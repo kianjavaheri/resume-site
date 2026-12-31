@@ -20,9 +20,9 @@
     --masthead-leading: 1.14;
     --masthead-pad-top: 18px;
     --masthead-height: calc(var(--masthead-pad-top) + 3 * var(--masthead-leading) * var(--masthead-size) + 40px);
-    /* The compact one-line bar: one row of type plus its 10px/12px padding.
+    /* The compact one-line bar: one row of type plus its 10px/6px padding.
        It is the only desktop nav off the landing page. */
-    --compact-height: calc(var(--masthead-leading) * var(--masthead-size) + 22px);
+    --compact-height: calc(var(--masthead-leading) * var(--masthead-size) + 16px);
     --site-max: 1920px;
     --site-gutter: clamp(20px, 2.2vw, 32px);
     --nav-chip-radius: 4px;
@@ -58,20 +58,21 @@
 
    A scheme sets --bgcolor, --textcolor and --accent-ink, and may raise the
    mixes: on mid-tone grounds 63% ink is under 4.5:1 and a 13% rule vanishes. The tokens
-   that can't be mixed (shadows, the pill's glass, the badge colours, the
-   icon invert) come in two families, light ink and dark ink. */
+   that can't be mixed (shadows, the icon invert) come in two families, light ink and dark ink. */
 :root {
-    /* The grounds. Kian's picks (Dec 2026); periwinkle and lime are DBCo's. */
+    /* The grounds. Kian's picks (Dec 2026); periwinkle is DBCo's. */
     --ground-black: #000000;
     --ground-white: #ffffff;
     --ground-periwinkle: #555add;
-    --ground-lime: #dbef00;
-    --ground-graphite: #121212;
+    --ground-peach: #ffaa7c;
     --ground-blue: #002aff;
     --ground-green: #1e8635;
     --ground-brown: #7f5933;
-    --ground-burgundy: #861511;
+    /* ASU's maroon, from Education through Skills. */
+    --ground-maroon: #8d1c3f;
     --ground-red: #d33233;
+    /* The colophon. */
+    --ground-orange: #ff7151;
     /* Unitless milliseconds shared with useSectionScheme. CSS minification
        can rewrite a duration in ms to seconds. */
     --scheme-fade-ms: 600;
@@ -104,7 +105,6 @@
     --band-muted: var(--muted);
     --band-rule: var(--rule);
 
-    --pill-text: var(--textcolor);
 
     --card-bg: color-mix(in srgb, var(--textcolor) 10%, var(--bgcolor));
     --sub-card-fill: color-mix(in srgb, var(--textcolor) 11.5%, var(--bgcolor));
@@ -129,14 +129,7 @@
     --toggle-btn-bg: color-mix(in srgb, var(--textcolor) 10%, transparent);
     --toggle-btn-bg-hover: color-mix(in srgb, var(--textcolor) 16%, transparent);
 
-    /* Light-ink family (every ground but white and lime) */
-    --badge-live: #79b8ff;
-    --badge-live-bg: rgba(56, 139, 253, 0.22);
-    --badge-release: #7ee787;
-    --badge-release-bg: rgba(46, 160, 67, 0.22);
-    --pill-bg: rgba(30, 30, 30, 0.42);
-    --pill-bg-solid: #222222;
-    --pill-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    /* Light-ink family (every ground but white and peach) */
     --hover-tint-inverse: rgba(0, 0, 0, 0.16);
     --nav-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.50);
     --nav-drop-shadow: 0 18px 40px rgba(0, 0, 0, 0.60);
@@ -163,15 +156,15 @@
     opacity: 0;
 }
 
-:root[data-backdrop='burgundy'] { --backdrop: var(--ground-burgundy); }
+:root[data-backdrop='maroon'] { --backdrop: var(--ground-maroon); }
 :root[data-backdrop='white'] { --backdrop: var(--ground-white); }
 :root[data-backdrop='periwinkle'] { --backdrop: var(--ground-periwinkle); }
-:root[data-backdrop='lime'] { --backdrop: var(--ground-lime); }
-:root[data-backdrop='graphite'] { --backdrop: var(--ground-graphite); }
+:root[data-backdrop='peach'] { --backdrop: var(--ground-peach); }
 :root[data-backdrop='blue'] { --backdrop: var(--ground-blue); }
 :root[data-backdrop='green'] { --backdrop: var(--ground-green); }
 :root[data-backdrop='brown'] { --backdrop: var(--ground-brown); }
 :root[data-backdrop='red'] { --backdrop: var(--ground-red); }
+:root[data-backdrop='orange'] { --backdrop: var(--ground-orange); }
 
 :root[data-scheme='white'] {
     --bgcolor: var(--ground-white);
@@ -179,8 +172,8 @@
     --accent-ink: #c9473c;
 }
 
-:root[data-scheme='burgundy'] {
-    --bgcolor: var(--ground-burgundy);
+:root[data-scheme='maroon'] {
+    --bgcolor: var(--ground-maroon);
     --textcolor: #ffffff;
     --accent-ink: #ffffff;
     --muted-mix: 72%;
@@ -192,14 +185,10 @@
     --accent-ink: #ffffff;
 }
 
-:root[data-scheme='lime'] {
-    --bgcolor: var(--ground-lime);
+:root[data-scheme='peach'] {
+    --bgcolor: var(--ground-peach);
     --textcolor: #000000;
     --accent-ink: #000000;
-}
-
-:root[data-scheme='graphite'] {
-    --bgcolor: var(--ground-graphite);
 }
 
 /* The project grounds: white ink, with --muted raised to what 4.5:1 takes on
@@ -240,16 +229,20 @@
     --rule-mix: 32%;
 }
 
+/* Black ink (white is too faint), and little room below it for a grey. */
+:root[data-scheme='orange'] {
+    --bgcolor: var(--ground-orange);
+    --textcolor: #000000;
+    --accent-ink: #000000;
+    --muted-mix: 86%;
+    --muted-strong-mix: 94%;
+    --rule-mix: 32%;
+}
+
 /* Dark-ink family */
 :root[data-scheme='white'],
-:root[data-scheme='lime'] {
-    --badge-live: #0b5cc7;
-    --badge-live-bg: rgba(11, 92, 199, 0.1);
-    --badge-release: #1a7f37;
-    --badge-release-bg: rgba(26, 127, 55, 0.1);
-    --pill-bg: rgba(255, 255, 255, 0.52);
-    --pill-bg-solid: #ececec;
-    --pill-shadow: 0 8px 26px rgba(0, 0, 0, 0.12);
+:root[data-scheme='orange'],
+:root[data-scheme='peach'] {
     --hover-tint-inverse: rgba(255, 255, 255, 0.16);
     --nav-shadow: 0 14px 40px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.06);
     --nav-drop-shadow: 0 16px 36px rgba(0, 0, 0, 0.10);
@@ -299,6 +292,11 @@
 }
 
 html {
+    /* 16px up to a 1920px window, then in step with it: zoomed out, or on a
+       bigger monitor, the page is the 1920px page made larger instead of a
+       small column in the middle. Works because px is built as rem
+       (vite.config). `100%` keeps a reader's own font size. */
+    font-size: max(100%, calc(100vw / 120));
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) transparent;
     -webkit-text-size-adjust: 100%;
@@ -375,134 +373,6 @@ a {
     overflow: hidden;
 }
 
-/* ── PDF Modal (shared) ──────────────────────────────────── */
-.pdf-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.65);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 32px;
-}
-
-.pdf-modal {
-    position: relative;
-    width: 100%;
-    max-width: 900px;
-    height: 88vh;
-    background: var(--bgcolor);
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
-    overflow: visible;
-}
-
-.pdf-modal-bar {
-    position: relative;
-    height: 0;
-    flex-shrink: 0;
-    overflow: visible;
-}
-
-.pdf-close {
-    position: fixed;
-    top: 24px;
-    right: 24px;
-    width: 44px;
-    height: 44px;
-    border-radius: 4px !important;
-    background: #ffffff;
-    color: #111111;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1001;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-    transition: background-image 0.15s;
-}
-
-.pdf-close:hover {
-    background-image: linear-gradient(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.08));
-}
-
-.pdf-frame {
-    width: 100%;
-    flex: 1;
-    border: none;
-    display: block;
-}
-
-.pdf-pages {
-    width: 100%;
-    flex: 1;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    background: var(--surface-subtle);
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-}
-
-.pdf-page canvas {
-    max-width: 100%;
-    height: auto !important;
-    display: block;
-}
-
-.pdf-status {
-    padding: 48px 0;
-    font-size: 0.85rem;
-    color: var(--muted);
-    text-align: center;
-}
-
-@media (max-width: 768px) {
-    .pdf-overlay {
-        padding: 0;
-        align-items: flex-end;
-    }
-
-    .pdf-modal {
-        max-width: 100%;
-        height: 92vh;
-        box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.3);
-        overflow: hidden;
-    }
-
-    .pdf-modal-bar {
-        height: 48px;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        padding: 0 16px;
-        background: var(--bgcolor);
-        border-bottom: 1px solid var(--rule);
-        flex-shrink: 0;
-    }
-
-    .pdf-close {
-        position: static;
-        width: 36px;
-        height: 36px;
-        background: var(--surface-subtle);
-        color: var(--textcolor);
-        box-shadow: none;
-    }
-
-    .pdf-pages {
-        padding: 16px;
-    }
-}
-
 /* ── Scrollbar ───────────────────────────────────────────── */
 ::-webkit-scrollbar {
     width: 12px;
@@ -526,31 +396,12 @@ a {
     background-clip: padding-box;
 }
 
-/* ── Shared Carousel Dots & Counter ──────────────────────── */
+/* ── Carousel Dots ─────────────────────────────────── */
 .carousel-dots {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 0;
-}
-
-.carousel-badge {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    z-index: 2;
-    border-radius: 4px !important;
-    background: rgba(0, 0, 0, 0.62);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    color: #ffffff;
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    font-variant-numeric: tabular-nums;
-    padding: 5px 9px;
-    line-height: 1;
-    pointer-events: none;
-    user-select: none;
 }
 
 .carousel-dot {

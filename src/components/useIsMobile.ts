@@ -16,11 +16,21 @@ function useMediaQuery(query: string) {
   return matches
 }
 
+// Phones, either way up, search in the nav's full-width drawer (Navbar.tsx).
+// Everything larger gets the command palette.
+export function usePhoneSearch() {
+  const narrow = useIsMobile()
+  const landscape = usePhoneLandscape()
+  return narrow || landscape
+}
+
 export function useIsMobile() {
   return useMediaQuery('(max-width: 768px)')
 }
 
-// Short landscape screens can straddle the normal mobile breakpoint.
+// Short landscape screens can straddle the normal mobile breakpoint. Touch only:
+// a laptop at 200-300% zoom is this short and wide too, and gets the ordinary
+// layouts for its width.
 export function usePhoneLandscape() {
-  return useMediaQuery('(orientation: landscape) and (max-height: 540px) and (max-width: 1024px)')
+  return useMediaQuery('(pointer: coarse) and (orientation: landscape) and (max-height: 540px) and (max-width: 1024px)')
 }

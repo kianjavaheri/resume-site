@@ -9,12 +9,13 @@
 **A type masthead, after Design Breakthrough Crew's site (Kian's reference, Dec 2026).** It replaced the 60px Pentagram-style sticky bar. A four-column grid on `--site-gutter`: the wordmark stacked as "Kian / Javaheri" in column 1, Work / About / Contact stacked in column 2, Search in column 4 (the theme toggle went with light mode, Dec 2026). **One size (`--masthead-size`, `clamp(20px, 1.75vw, 30px)`) and one weight (400) for everything**; state is colour only: the current page in `--textcolor`, the rest `--muted` until hovered. Work counts as current on `/` and on `/projects/*`.
 
 - **Desktop, it is not sticky.** It scrolls away with the page, which is what the reference does. So `--header-height`, which means *chrome pinned over content* (scroll margins, the papers' sticky contents), is `0px` above 768px on Home. **`--masthead-height`** is what it occupies at the top, computed from three rows of type plus padding, and the hero subtracts that to fill the first screen. If a fourth row is ever always shown, change the `3` in that token.
-- **At ≤768px the sticky bar is 50px tall.** A two-line pill opens a full-screen native dialog. Work appears first, then About, Search, Contact and social links. Project pages with a background switch show it beside the menu pill. On short landscape screens Home uses a two-column masthead with the stacked name and four links. Rotating into that layout closes the dialog. The dialog scrolls independently and skips the staggered entrance under reduced motion.
+- **At ≤768px the sticky bar is 50px tall.** A two-line pill opens a full-screen native dialog. Work appears first, then About, Search, Contact and social links. Home and the project pages with a colour show the background switch beside the menu pill. On a phone held sideways (`usePhoneLandscape`, touch only, so a laptop at 200-300% zoom gets the ordinary layouts) Home uses a two-column masthead with the stacked name and four links. Rotating into that layout closes the dialog. The dialog scrolls independently and skips the staggered entrance under reduced motion.
 - **"Work" has no hover menu.** A project list that opened in column 3 on hover was tried and cut (Kian, Dec 2026). The Selected Work grid is the index.
-- **The compact bar** (`.site-compact`, desktop only) is the masthead on one line, with "KJ" for the name. It is fixed, and it slides down on any scroll up once the masthead is out of view, then back up on scroll down, as the reference site does. The grid keeps its four columns, so Work sits where it does in the masthead. Hidden, it is `visibility: hidden`, so its links leave the tab order. At ≤768px the sticky bar does the same hide-on-down, show-on-up itself (`.site-header-hidden`), except while the menu is open.
+- **The compact bar** (`.site-compact`, desktop only) is the masthead on one line, with "KJ" for the name. It is fixed, and it slides down on any scroll up once the masthead is out of view, then back up on scroll down, as the reference site does. The grid keeps its four columns, so Work and Search sit where they do in the masthead (Search stays there rather than at the right edge, so it doesn't move between Home, the thesis and the pages with a background switch). "KJ" is inset to about 65px at 1710 wide and there is 12px under the letters, both measured off Design Breakthrough Crew's bar (Kian, Dec 31 2026). Hidden, it is `visibility: hidden`, so its links leave the tab order. At ≤768px the sticky bar does the same hide-on-down, show-on-up itself (`.site-header-hidden`), except while the menu is open.
 - **On project pages the contents row sits under this bar** (`SectionNav`, paper-pages.md) and carries the reading line. The next note covers pages without the row.
 - **The paper reading bar** (`.paper-progress`) is `position: fixed; top: 0` on desktop, above the compact bar (the header's z-index is one higher, or the bar covers it); at ≤768px it rides the sticky bar's bottom edge again. That only works because the desktop header carries **no `backdrop-filter`**, which would make it the containing block for the fixed bar.
-- The search drawer and the command palette are unchanged.
+- **Search opens the command palette; only phones get the full-width drawer** (Kian, Dec 31 2026), as the palette's stand-in. `usePhoneSearch` decides: ≤768px, or a phone on its side. The palette's keys open the drawer there too, through `DRAWER_EVENT`. The drawer lists the sections until something is typed.
+- **Tooltips on the controls with a key** (`Tip.tsx`, `Tip.css`): Search (⌘K), the background switch (T) and the project arrows (project name, then the arrow key). They look like a small piece of the palette: its fill, with the key as a recessed cap; Search shows the key alone (Kian disliked the first, an inverted block). Mouse hover only; the arrows show theirs on keyboard focus too. They replace the native `title`.
 
 *The floating glass pill, the dock-on-scroll behaviour and the hanging dropdown panel described in older revisions of this file are all gone. Their notes are in git history.*
 
@@ -27,11 +28,10 @@
 - **The loop wraps after one set of images.** `useMarquee` measures the distance between copies with a `ResizeObserver` and renders enough copies to fill the viewport throughout the loop. Each item has a trailing margin so the last gap matches the others. Clones have `aria-hidden` and `tabIndex=-1`. A horizontal swipe moves the strip without opening a link or figure.
 - **Images share a height within each strip.** The homepage and project strips calculate `--strip-h` from the available height and the widest aspect ratio in the data. This leaves a glimpse of the next picture even on narrow screens. Portrait screenshots stay centered in a frame wide enough for their caption.
 - `overflow-x: clip`, not `hidden`, so focusing a link can't scroll the strip sideways.
-- **The Work filters dock at the bottom.** At 768px and below and on landscape phones they appear only while Selected Work is visible, keeping the biography and coursework controls clear. On larger screens they stay visible until Contact enters the viewport.
 
 ## Command palette and site search
 
-`⌘K` / `Ctrl K`, a bare `/`, the magnifier chip at the right end of the nav bar, the one in a paper page's top bar, or the `Search` row in the mobile menu. `CommandPalette.tsx` is mounted once in `App.tsx`, outside the routes, so it works on every page.
+`⌘K` / `Ctrl K`, a bare `/`, or Search in the nav. On phones all of these, and the mobile menu's Search, open the nav's drawer instead. `CommandPalette.tsx` is mounted once in `App.tsx`, outside the routes, so it works on every page.
 
 **Nothing in the index is a second copy of any content.** It is BUILT from the modules the pages already render — `works`, `courseGroups`, `skillGroups`, the `papers` registry and `renderedSections()` — so a project, a course or a paragraph cannot be searchable and absent, or present and unsearchable. That invariant is the entire reason `content/paper-view.ts` exists; see *The render layer is shared with the search index* under Paper pages.
 
@@ -41,17 +41,14 @@ It indexes 7 sections, the projects, 16 courses, 27 skills, every section headin
 - **Scoring is substring, not fuzzy subsequence.** On an index this size a subsequence matcher finds a path through almost every long paragraph and the results stop meaning anything. A hit at a word boundary beats one inside a word, an early hit beats a late one, and **every term must land somewhere** or a two-word query matches anything containing either half.
 - **Navigation outranks prose** at equal match quality (`KIND_WEIGHT`), so typing "projects" gives the section, not the six paragraphs that mention it. **An exact title match outranks a prefix**: without that bonus `r` put the heading "References" above the skill R, and `git` put GitHub above Git — both match a word boundary at position 0 and the kind weight broke the tie the wrong way.
 - **No one paper may take more than 3 prose rows**, or a query the thesis happens to use a lot fills the list with one document. 12 results total.
-- **The highlighted row is a lighter pane of the glass** (15% white). Pointer and keyboard drive the same state.
-- **Two pieces of glass: a search bar, and the results in a card below it** (Kian, Dec 2026, after their app Pocket and Spotlight). It is dark glass with its own white ink on every page, not the section's colour, so `.palette` restates `--textcolor` and `--muted`. Each row has a mark from `PaletteIcon.tsx`. The Esc chip and the key hints are gone; Esc and a click outside (including the gap between the two pieces) close it.
-- **The glowing caret is drawn**, by `useCaret`: a native caret takes a colour and nothing else. A hidden copy of the text before the cursor gives its position, so the copy's type must match the input's. It hides while a range is selected.
+- **One flat panel in the page's own colour, laid out like a project page**: a label on the left ("Search", then "Sections", "Projects"...), what it names on the right, a hairline under the field (Kian, Dec 31 2026: "more congruent with the website's design"). The panel is `--card-bg`, a step off the page, so it shows on black. A label prints once per run of same-kind rows. 840px wide with no border radius anywhere (Kian). It was two panes of dark glass with an icon per row and a drawn, glowing caret, after their app Pocket; all of that is gone, `PaletteIcon.tsx` included.
+- **The highlighted row** is full ink on a `--well-bg` fill; the rest are `--muted-strong`. Pointer and keyboard drive the same state.
 - **Arrow keys move a highlight, not focus** (`aria-activedescendant`), so the input keeps taking keystrokes. A live region announces the result count.
 - **Results run in a `requestAnimationFrame` after the palette closes.** `useModalChrome` restores the body's scrolling in a *passive* effect cleanup, which runs after the click handler returns; scrolling before that fights a locked page.
 - **A jump to a section of the page you are already on does not push a history entry** — it scrolls. Cross-page, it navigates with the section id in `location.state`, which `Home` reads in a layout effect declared *after* `useScrollRestore` (that hook scrolls a new entry to the top in a layout effect of its own, and effects run in hook-call order). Re-applied on `document.fonts.ready`, the same trap `useScrollRestore` documents.
 - **`openPalette` and `shortcutLabel` live in `openPalette.ts`, not in the component.** A module exporting both a React component and plain functions can't be Fast Refreshed — Vite invalidates it on every edit and says so in the console. The trigger is an event rather than a context because there is one thing to say and no state to hold.
-- **`.palette-input` must stay at 16px or more at ≤768px, and 16 is a threshold rather than a taste.** iOS Safari zooms the whole page in when a focused input's text is under 16px, and does not zoom back out on blur — which is the other half of "it comes slightly zoomed in". This is the site's only `<input>` and the palette focuses it the instant it opens, so every search left the page enlarged. **`text-size-adjust: 100%` does not cover this** (that governs Safari's inflation of wide text blocks, a different behaviour with a different trigger) and neither does the viewport meta, which is already correct. The fix is **not** `maximum-scale`, which would take away the reader's own pinch-zoom. It is 20px there now, clear of it.
-- **The page blur is on `.palette-overlay::before`, not on the overlay, and that is load-bearing.** An element with `backdrop-filter` is a *backdrop root*: its descendants sample only what is painted inside it. With the blur on the overlay, the panel's own `blur(24px) saturate(180%)` saw only the overlay's flat dim, so the glass never blurred and the page — dark thumbnails included — showed through at 3px as a murky tint. The pseudo-element is painted beneath the panel without containing it, and `.palette` is `position: relative` to stay above it. Symptom if it regresses: legible text behind the panel.
+- **A search field must stay at 16px or more on touch screens (`.nav-search-input` on phones, `.palette-input` on tablets), and 16 is a threshold rather than a taste.** iOS Safari zooms the whole page in when a focused input's text is under 16px, and does not zoom back out on blur — which is the other half of "it comes slightly zoomed in". It takes focus the instant search opens, so every search left the page enlarged. **`text-size-adjust: 100%` does not cover this** (that governs Safari's inflation of wide text blocks, a different behaviour with a different trigger) and neither does the viewport meta, which is already correct. The fix is **not** `maximum-scale`, which would take away the reader's own pinch-zoom. They are about 18px and 26px, clear of it.
 - **The `<mark>` on a match is picked out by INK STRENGTH, not by a fill** — full `--textcolor` where the text around it is `--muted`. It was `color: inherit` plus weight, and that was a bug: inside a snippet the mark inherited `--muted`, came out the same color as its surroundings, and read as an arbitrary bold word rather than as the thing that matched. Weight alone will not carry a highlight.
-- **The nav chip is icon-only and hidden ≤900px.** See *Palette trigger* in `Nav.css` — the bar clips what it can't fit, and the measured fit is much tighter than it looks.
 
 **Two known limits, both deliberate.** A course result scrolls to Education without opening the coursework block — revealing it needs a channel through three components and isn't worth it for 16 entries, so the subtitle names the list instead. And **About's and Experience's prose isn't indexed**, because it lives in JSX rather than in `content/`; the Experience section entry carries the three employer names as a hand-written `body` so "Sandia" finds it, flagged in `search.ts` as something to delete when that data moves.
 
@@ -463,25 +460,10 @@ It needs **no radius of its own** — `.section-card` is `overflow: hidden` at 2
 
 ## About gallery
 
-`<Gallery>` in `About.tsx`. **Four** photos from the `images` array, prev/next arrows with clickable dots between them, an `n / N` badge in the picture's own corner, and a six-second autoplay.
+`<Gallery>` in `About.tsx`. Three photos from the `images` array, in running order, with clickable dots under them and a six-second autoplay. The prev/next arrows and the `n/N` badge came off (Kian, Dec 31 2026): the dots do both jobs.
 
-**img2 and img3 are pre-cropped SQUARE, so the frame crops nothing.** Both were landscape (1206x904 and 2160x1743) and the square frame's centred crop left Kian at about 41% across in each — visibly left of centre. They are now 904x904 and 1200x1200, cut with an offset chosen so he lands at 50%: `x0 = 73` on img2 (face-centred) and `x0 = 54` on img3. Measured after: **0.0% cropped** by CSS on both, so what the page shows IS the file.
-
-`sips` cannot do this — it only crops CENTRED, which is exactly the thing being corrected, and there is no PIL or ImageMagick on this machine. The offset crop was done with a small AppKit script (`NSImage` → `CGImage.cropping(to:)` → JPEG), the same Swift path the repo already uses for PDF figure geometry. **img1 is untouched** — Kian's call, it was already well composed, and it is the one source the frame still crops (to 78% of its width).
-
-**The filenames ARE the running order, because the files were renamed to match it.** Kian reordered the gallery (it was `img3`, `img1`, `img_dep2`, `img2`) and the four files on disk were then renamed so `img1`–`img4` really are the gallery's 1st–4th. **That is the right fix and the one to repeat**: renaming beats leaving an out-of-sequence array with a comment explaining itself. `img4` is the old `img_dep2`, promoted out of the dead pile.
-
-**`img4` is the one PORTRAIT source** — 992x1119 (0.887) against the others' ~1.3 landscape — **and it is why the frame is square.** In the old 4/3 frame `object-fit: cover` could only show a 992x744 window of it, the top **66.5%**, which cut Kian off at the hip and read as a mistake rather than as a crop. Kian reported it as the file being broken; the file is fine and holds the whole photo head to shoe. **No edit to the image fixes it** — a 4/3 box cannot contain a portrait subject without adding width to it or changing the box.
-
-At 1/1 it shows **88.7%** of its height, down to about the knee, still anchored `center top` so the crop comes off the bottom where the path is. Measured after the change.
-
-**The three landscape sources pay for it, in width instead of height**: img1 shows 78%, img3 81%, img2 75%. That is the better trade because they are scenery, where a tighter crop loses margin, while the portrait is a photo of a person, where the crop was losing the person. All four were checked by rendering them.
-
-**Padding the portrait to 4/3 was the alternative and was rejected on this repo's own rule**: a photograph with a subject is cropped, never padded, because bars either side read as a mistake. The OG images note in `build.md` makes exactly that call for the home card.
-
-It was **re-compressed from 1.5MB to 391KB** at its native size (`sips -s formatOptions 82`), because the gallery warms both neighbours on mount and four photos at that weight is most of a megabyte before anyone clicks. **Note `sips -Z 1400` UPSCALED it** to 1241x1400 on the first attempt — the same trap the project thumbnails document ("sources narrower than that are left alone rather than upscaled"). Re-compress at native size; don't pass a dimension. The original is in git history.
-
-The frame is `aspect-ratio: 1 / 1`, `border-radius: 24px !important`, `overflow: hidden`. It was 4/3 — see above for why it is square. The radius went 75px (a shape nothing else on the site used) to 14px (matching `.sub-card`) to **24px** — Kian asked for about 10px more than the sub-card radius. Softer than the panels around it without going back to a shape of its own.
+- **The frame is square and crops with `cover`**, so a portrait shows its middle and the popup shows all of it. `img1` is square already. The second photo, `about-car.<hash>.webp`, is cut square to hold the whole hat and the chin, with the face about centred: the 3:4 original has it right of centre, and `object-position` can't shift a portrait sideways in a square frame. So its popup shows the square too.
+- **It stands in from the page's right edge** by `.about-grid`'s `padding-right`, 60px at 1710 wide (Kian, Dec 31 2026). Nothing at 960px and below, where it is under the text.
 
 ### Click to enlarge
 
@@ -519,25 +501,10 @@ This is a case where the hidden-pane rules at the top of this file describe a **
 
 Note when testing: an animation's clock does not advance while `document.visibilityState === 'hidden'`, so in a hidden preview pane the transforms jump straight to their `forwards` fill state and `animationend` never fires. Check `element.getAnimations()` rather than sampled transforms if playback looks broken.
 
-## The two carousels share their controls
+## The About gallery's dots and autoplay
 
-> **`FigureCarousel` is gone (Dec 2026).** The project pages use `FigureStrip` now (paper-pages.md, *The carousel is a strip*). `CarouselDots`, `CarouselCounter` and `useCarouselAutoplay` serve the About gallery alone; what follows about it still holds.
-
-The About gallery and the paper pages' `FigureCarousel` are different components with different slide mechanics, but everything **around** the pictures is one implementation, because the site should have one slider register rather than two that drift. Both control rows are `[prev arrow] [dots] [next arrow]`, with the count in the picture's corner.
-
-- **`CarouselDots.tsx`** draws the dots, and owns the rule about when there are any: **ten or fewer** slides get dots you can click to jump; more falls back to no dots at all, with the corner badge carrying the position on its own. Eleven dots in a ~210px row sit ~10px apart, which is under any usable touch target and reads as a texture rather than a set of controls. Every current caller is well inside the limit (4 photos, 3 diagrams, 7 screenshots), so in practice everything on the site has dots today. Each dot is a real `<button>` with `aria-current`; the **mark is an inner span**, so the button stays a 15x25 target (a 15px pitch) while the dot it draws stays 7px.
-  - Not a `tablist`: that role promises roving focus and arrow-key navigation, which this does not implement. Same rule as the Projects dropdown declining `aria-haspopup`.
-- **`CarouselCounter`** (exported from the same file) is the `n/N` badge, **in the picture's top-right corner** rather than in the control row. It started beside the dots and came out: the dots were already saying the same thing 20px away.
-
-  **It is Instagram's badge, copied on purpose** — Kian asked for it by name and supplied a reference shot, including its corner radius. The first attempt used the site's own chip idiom and read wrong in three ways at once, all of which are worth knowing because each one alone looked fine:
-  - **`1/4`, not `1 / 4`.** The two spaces around the slash were half of what made it look "spaced out".
-  - **No tracking, and 12px/600.** It was 0.62rem/500 at `0.08em` — the site's uppercase micro-label, which is right for a caption and wrong for a number. The tracking was the other half. Closed up, the badge went 44x18 to **41x24**: narrower *and* taller, which is the reference's proportion.
-  - **10px radius, not `.tag`'s 6px.** On a 24px badge that leaves ~2px of flat edge down each side — very round, but not the stadium `999px` would give, which is what the reference shows. It makes this the site's roundest thing after `.exp-date`, and that is the accepted trade for matching the reference.
-
-  **The glass is real now**: `blur(16px) saturate(180%)` with a `inset 0 1px 0` specular rim, where it was a flat `blur(4px)` scrim. `saturate` is the nav glass's own trick — blur alone averages a photo to grey mush and the boost puts the color back, so the badge reads as a lens over the picture rather than a sticker on it.
-
-  **KEEP THE FILL AT `rgba(0,0,0,.55)` OR DARKER.** The blur averages the backdrop, so the worst case is a blown-out sky: `0.45 x 255` ≈ 115 grey, and white on that is **4.76:1**, just over AA. Lightening it to match the reference shot more literally — its backdrop is mid-tone, so its badge reads grey — drops the text under 4.5:1 over a bright photo. Fixed colors in BOTH themes, which is the one place on the site that is right: this sits on a photograph, not a themed surface, so no token describes what is behind it. `tabular-nums`, so it cannot jitter as the number changes. Its parent must be `position: relative`; both frames already are, since their slides are absolutely positioned.
-- **`useCarouselAutoplay.ts`** advances either carousel every **6 seconds** — long enough to read a figure's label, short enough that a four-photo gallery gets round itself. One value for both.
+- **`CarouselDots.tsx`**: each dot is a real `<button>` with `aria-current`, and the mark is an inner span, so the target is 15x25 while the dot is 7px. Not a `tablist`, which would promise arrow-key navigation.
+- **`useCarouselAutoplay.ts`** advances the gallery every **6 seconds**.
 
   **Autoplay is content that moves without being asked, so it stops in five situations and every one matters:**
 
@@ -574,11 +541,10 @@ A work with `wide: true` (only the colophon) is drawn by the same `WorkCard` but
 - **The row direction rule is `.sub-card.project-card-wide`, not `.project-card-wide`.** `.sub-card.project-card` (0-2-0) sets `column`, so a bare class (0-1-0) silently loses and the banner renders as a column.
 - `works` order is unchanged, so the prev/next arrows and the nav dropdown still put the colophon last.
 
-### A PDF link on a card opens like the resume
+### PDFs open in a new tab
 
-A link with `icon: 'pdf'` (the CS capstone poster) behaves like About's *View Resume*: **`PdfModal` on desktop, a new tab at ≤768px**, where an iframe PDF viewer is cramped and can't be pinched. It is still a real `<a href target=_blank>` so middle-click and *open in new tab* work; the click handler only intercepts on desktop.
+The resume and the CS capstone poster (`icon: 'pdf'`) are plain `<a target="_blank">` links at every width, in the browser's own viewer. There was a popup with the PDF in an iframe on desktop (`PdfModal.tsx`); Kian had it taken out, Dec 31 2026. `util/pdfHref.ts` adds `#pagemode=none&navpanes=0`, asking the viewer to start with its sidebar closed; viewers that don't know it ignore it.
 
-- **The modal's state lives in `Projects`, not in the card.** A card lifts on hover with a `transform`, and a transformed ancestor becomes the containing block for `position: fixed` — a modal rendered inside one would be laid out against the card.
 - The poster's reading-page action is still withheld (`withheldPdfs` in `papers.ts`); only the card link brings it back.
 
 ### The whole tile is one `<Link>`
@@ -608,7 +574,7 @@ There is no counter and no type label.
   - Check icon geometry by *looking* at it: `qlmanage -t -s 320 -o . icon.svg` renders an SVG to a PNG on macOS, which is the quickest way to see a glyph without a browser screenshot.
   - It links to the **same place** as `.project-main`, and carries `aria-hidden` **plus `tabIndex={-1}`**. Announcing the same destination twice is noise, and `aria-hidden` on a *focusable* element is itself a violation — the negative tabindex is what makes the pair legitimate. It stays clickable, because an arrow that looks like a control and isn't is worse than a redundant one.
 - **`links` is optional, and two cards have none.** That used to misalign the footer — it is bottom-pinned, so a card with no icon row drew its rule lower than its neighbours. The go-arrow is on every card now and holds the row's height on its own (`min-height: 40px`, the icon tile's own height), so the old "every card must carry at least one icon" constraint is gone.
-- **Every link is an ordinary outbound `href`**, opened in a new tab. There is no internal `to` (the card already covers that) and no PDF modal, which is why `Projects.tsx` doesn't import `PdfModal`.
+- **Every link is an ordinary outbound `href`**, opened in a new tab. There is no internal `to` (the card already covers that).
 
 **`grid-auto-rows: 1fr`** gives every row one height, and the gap above the footer is what absorbs the difference.
 
@@ -634,7 +600,7 @@ Files live in **`public/images/projects/`**, one per project, all `.webp`:
 | File | Project | Size | Ratio | What the 16/9 crop eats |
 |---|---|---|---|---|
 | `shipment-quoting.18712804.webp` | Revolution Parts Shipment Quoting Microservice | 900x534 | 1.685 | 5.2% off the bottom |
-| `thesis-survey.bd86e9f6.webp` | Barrett Honors Thesis | 900x506 | 1.779 | **0.0% — padded** |
+| `thesis-survey.f1fbfa26.webp` | Barrett Honors Thesis | 2000x1250 | 1.6 | **0.0%**, redrawn Dec 2026 at 16/10, the shape the cards crop to now; the 16/9 one lost its margins and first letters |
 | `basic-income.9eabe994.webp` | Economics Capstone | 700x394 | 1.777 | **0.0% — pre-cropped** |
 | `wage-effects.120b1d50.webp` | Estimating the Wage Effects of a UBI | 1001x563 | 1.778 | **0.0% — padded** |
 | `rental-prices.3ab58f9d.webp` | Santa Cruz Rental Price Model | 900x506 | 1.779 | **0.0% — padded** |
@@ -699,14 +665,11 @@ Verified while hidden: the build writes **6** routes and a 6-URL sitemap, `/proj
 
 **Every project needs a page.** The cards link to `/projects/:slug` and nothing else, so a project added to `works` without an entry in the `papers` registry is a dead card. There is a note to that effect on the registry itself.
 
-Three badge types sit **inline at the end of the project title**, so on a wrapping title they follow the last word: a green `.project-release` (the shipped version, e.g. "Version 1.1.0") and then a red `.project-wip`. **Material Boxes is the only card carrying either** — it has both. A third, **`.project-live`**, comes first in the row — it is the one that says "you can click this and use it right now", so it is the most useful thing a skimming visitor can see. It is **derived, not a flag**: a card earns it by carrying a link whose icon is `site`, which is already what that icon means. A separate `live?: boolean` would be a second copy of the same fact and could disagree with the links below it. GitHub, CurseForge and a PDF are deliberately not live — source you have to build, a mod you have to install, a document you read. Only the rent model qualifies today.
+**Badges are solid ink with the page's colour as the lettering** (`.work-badge`; Kian, Dec 31 2026): white with periwinkle type, or white with black type in black mode. They were blue and green tints made for black, and went muddy on the periwinkle. Live has a green dot, the one fixed colour. WIP stays a translucent tile, since it qualifies the version beside it.
 
-Its fill is the site's own accent `rgb(3,111,252)`, written as a literal rather than as `--about-ink` for two reasons: these badges are fixed colors in both themes (a badge that changed color with the theme would read as changing meaning), and that token is pure white in dark, which would lose the badge's white text. Measured **4.48:1** against white, against 4.26 and 4.25 for the other two — the same band, so no badge shouts over another. A first attempt at `#1a63d6` measured 5.53:1, which broke exactly that rule.
-
-All three **share one rule** and differ only in fill — `#2e8b57` and `#e03e3e`, fixed colors rather than theme tokens, both at the same ~4.3:1 against white, so neither shouts over the other.
+**The icon links and the go-arrow are full-ink marks on 32px translucent tiles**, 40px at ≤768px, where a tile with three of them gives them their own row. Bare at 65% ink, nobody noticed them.
 
 **Month abbreviations never take a trailing period** (`Aug`, not `Aug.`) — site-wide.
-
 
 ## Contact
 
@@ -738,22 +701,3 @@ It used to be an **inverted full-bleed slab** (0.7rem/400 on both sides). `--foo
 - **Gutters are 36px everywhere on desktop.** At ≤768px the base drops to 20px (matching `.paper-topbar`) and **`.home footer` overrides `--footer-gutter` to 16px**, because `.cards-wrapper` drops to 16px there and at 20px the footer's text sat 4px inside the card edge above it. Setting the variable moves the padding and the rule together.
 
 Measured flush to **0.00px** — footer name against the content's left edge, `©` against its right — on a reading page at 375, 768, 1024, 1280, 1500 and 1900, and on `/` against the About card at 1280 and 1900.
-
-Note the scroll-to-top button is still `--textcolor`-filled and now floats over a page-colored footer rather than an inverted one, which reads better, not worse: it kept its contrast either way, but it no longer briefly matches the slab behind it.
-
-## Back-to-top button (`Scroll.tsx`)
-
-Fixed bottom-right, 46px (42px mobile), `border-radius: 14px !important`. Filled with **`var(--textcolor)`** — inverted against the theme — with a `var(--bgcolor)` inline SVG arrow, so it stands off any content. Hover uses `--hover-tint-inverse`.
-
-Appears past `scrollY > 400` by toggling `.scroll-top-visible`, which animates `opacity` + `translateY` + `visibility`. **Visibility must stay a class, never an inline `display`** — `display` cannot be animated, which is why this used to pop in and out. The scroll listener lives in a `useEffect` with cleanup.
-
-## PDF modal (`PdfModal.tsx`)
-
-Used by `About.tsx` for the resume, which is now **the only PDF the site serves** — the papers' files were withdrawn. CSS lives in `App.css`. Uses an `<iframe>`. (It was shared with `Projects.tsx` until the cards were rebuilt.)
-
-- Exports **`withViewerParams(src)`**, which appends `#pagemode=none&navpanes=0` to request the PDF viewer's thumbnail/outline sidebar start collapsed. Support is browser-dependent; viewers that don't recognise it ignore the fragment. Applied to the iframe **and** to the mobile `window.open` calls so both paths behave the same.
-- Desktop opens the modal; **≤768px opens the PDF in a new tab instead** (About checks `window.innerWidth`).
-- Blurred backdrop (**`-webkit-backdrop-filter` must come BEFORE `backdrop-filter`**: the other way round the minifier drops the unprefixed one and Chrome shows no blur — fixed Dec 2026; the popup in `Zoomable.css` shares the backdrop and the ordering), click-outside and Escape to close, body scroll locked, viewport meta pinned while open (iOS pinch-zoom fix).
-- Close button: desktop `position: fixed` top-right 44px; mobile static in `.pdf-modal-bar`, 36px.
-
-**Do NOT add `react-pdf` / `pdfjs-dist` rendering.** `react-pdf` was once declared but never used, and has been uninstalled; the iframe is the intended approach.

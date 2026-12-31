@@ -54,9 +54,13 @@
 
 .site-nav-utils {
     grid-column: 4;
+    flex-direction: row;
+    /* As in the compact bar, so Search and the switch sit still between them. */
+    gap: calc(0.4 * var(--masthead-size));
 }
 
 .site-nav-link {
+    position: relative;
     display: block;
     padding: 0;
     color: var(--muted);
@@ -129,11 +133,18 @@
     width: 100%;
     max-width: var(--site-max);
     margin: 0 auto;
-    padding: 10px var(--site-gutter) 12px;
+    /* 12px under the letters, as on the reference; --compact-height adds these. */
+    padding: 10px var(--site-gutter) 6px;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     column-gap: var(--site-gutter);
     align-items: baseline;
+}
+
+/* "KJ" stands in from the edge, about 65px at 1710 wide, as the reference's
+   does (Kian, Dec 2026). The other columns keep the page's grid. */
+.site-compact .site-wordmark {
+    margin-left: clamp(10px, 1.9vw, 36px);
 }
 
 .site-compact-links,
@@ -157,16 +168,17 @@
     display: none;
 }
 
-/* Black background on/off (BackgroundToggle.tsx), after Search on a project
-   page. Behaves like the text links beside it: muted, ink on hover. */
+/* Black background on/off (BackgroundToggle.tsx), after Search. Behaves like the text links beside it: muted, ink on hover. */
 .site-bg-toggle {
+    position: relative;
     align-self: center;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 32px;
     height: 32px;
-    margin-left: 4px;
+    /* Taller than the text at small sizes; it must not stretch the bar. */
+    margin: -8px 0 -8px 4px;
     background: none;
     color: var(--muted);
     cursor: pointer;
@@ -288,12 +300,59 @@
     background-color: color-mix(in srgb, var(--textcolor) 16%, transparent);
 }
 
+/* Desktop: the row speaks the nav's language. It starts under "Work" and marks
+   the current section with ink and larger type, where it was centred with a
+   filled chip and lined up with nothing above it (Kian, Dec 2026). Phones keep
+   the chips. */
+@media (min-width: 769px) {
+    .section-nav-list {
+        /* 16px, and 20px for the section being read, easing down below 1370px
+           so the longest list still fits a small laptop. */
+        --section-text: clamp(0.92rem, 1.17vw, 1rem);
+        --section-text-large: clamp(1.15rem, 1.46vw, 1.25rem);
+        --section-gap: clamp(14px, 1.2vw, 24px);
+        /* One baseline, whatever the size. */
+        align-items: baseline;
+        gap: var(--section-gap);
+        padding: 0 var(--site-gutter);
+    }
+
+    /* The nav grid's first column and its gap. It gives way when the list is
+       too long to start there, before anything has to scroll. */
+    .section-nav-list::before {
+        content: '';
+        flex: 0 1 calc((100% - 3 * var(--site-gutter)) / 4 + var(--site-gutter));
+        margin-right: calc(-1 * var(--section-gap));
+    }
+
+    .section-nav-link {
+        padding: 0;
+        font-size: var(--section-text);
+        line-height: calc(var(--section-nav-height) - 2px);
+        transition: color 0.2s ease, font-size 0.25s var(--ease-editorial);
+    }
+
+    .section-nav-link:first-child,
+    .section-nav-link:last-child {
+        margin: 0;
+    }
+
+    .section-nav-link:hover {
+        background-image: none;
+    }
+
+    .section-nav-active {
+        background-color: transparent;
+        font-size: var(--section-text-large);
+    }
+}
+
 /* Exactly over the row's own 1px rule, so it reads as that rule filling in. */
 .section-nav .paper-progress {
     bottom: -1px;
 }
 
-/* ── Pentagram Full-Width Search Drawer (smooth slide + frosted blur veil) ── */
+/* ── Search on a phone: a full-width drawer. Larger screens get the palette. ── */
 .nav-search-backdrop {
     position: fixed;
     inset: 0;
@@ -342,8 +401,7 @@
 }
 
 .nav-search-form,
-.nav-search-results,
-.nav-search-foot {
+.nav-search-results {
     opacity: 0;
     transform: translateY(-8px);
     transition:
@@ -352,8 +410,7 @@
 }
 
 .nav-search-open .nav-search-form,
-.nav-search-open .nav-search-results,
-.nav-search-open .nav-search-foot {
+.nav-search-open .nav-search-results {
     opacity: 1;
     transform: translateY(0);
     transition-delay: 0.08s;
@@ -504,31 +561,6 @@
     padding: 18px 0;
     font-size: 0.94rem;
     color: var(--muted);
-}
-
-.nav-search-foot {
-    width: 100%;
-    max-width: var(--site-max);
-    margin: 16px auto 0;
-    padding: 14px var(--site-gutter) 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    font-size: 0.78rem;
-    color: var(--muted);
-}
-
-.nav-search-palette-link {
-    background: none;
-    color: var(--muted-strong);
-    font-size: 0.78rem;
-    cursor: pointer;
-    transition: color 0.15s ease;
-}
-
-.nav-search-palette-link:hover {
-    color: var(--textcolor);
 }
 
 /* ── Mobile Header & Drawer ───────────────────────────── */
@@ -780,10 +812,6 @@ dialog.mobile-menu[open]:focus:focus-visible {
     .nav-search-submit {
         font-size: 1rem;
     }
-
-    .nav-search-foot {
-        display: none;
-    }
 }
 
 /* Short, wide phones use the stacked name and a single column of links.
@@ -829,6 +857,17 @@ dialog.mobile-menu[open]:focus:focus-visible {
     display: none;
 }
 
+/* Out of the two columns, in the corner. */
+.site-header-landscape .site-header-inner > .site-bg-toggle {
+    display: inline-flex;
+    position: absolute;
+    top: 2px;
+    right: max(var(--site-gutter), 4vw);
+    width: 44px;
+    height: 44px;
+    margin: 0 -13px 0 0;
+}
+
 .site-header-landscape ~ .site-compact .site-compact-inner {
     grid-template-columns: auto 1fr auto;
 }
@@ -846,14 +885,14 @@ dialog.mobile-menu[open]:focus:focus-visible {
     .mobile-menu,
     .section-nav,
     .section-nav-on,
+    .section-nav-link,
     .site-compact,
     .site-nav-link,
     .site-header,
     .nav-search-backdrop,
     .nav-search-drawer,
     .nav-search-form,
-    .nav-search-results,
-    .nav-search-foot {
+    .nav-search-results {
         transition: none;
     }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 
 // Scroll restoration for the whole site: going BACK returns you to where you
@@ -56,9 +56,19 @@ function write(key: string, y: number) {
   }
 }
 
+// 'instant', because App.css makes every plain scrollTo on this site a smooth
+// one. Smooth, a new page first showed part way down and then travelled to the
+// top, and any wheel event on the way left it stranded there.
+const jumpTo = (y: number) => window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior })
+
 export function useScrollRestore() {
   const location = useLocation()
   const navigationType = useNavigationType()
+  // The last position the reader actually saw. Asking the window on the way out
+  // is too late when one project replaces another: the new, longer page is
+  // already in place, and the browser has moved the scroll to keep More Work
+  // still. Going back then landed at the foot of the page.
+  const lastY = useRef(0)
 
   // Record where we are as the reader scrolls, coalesced to one write a frame.
   useEffect(() => {
@@ -66,6 +76,7 @@ export function useScrollRestore() {
     frozen.delete(key)
     let frame = 0
     const onScroll = () => {
+      lastY.current = window.scrollY
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
@@ -87,30 +98,31 @@ export function useScrollRestore() {
   // saved 0 over the real position, every time. Measured: the entry held 1379.5
   // while on the page and 0 the moment the next one mounted.
   //
-  // Layout-effect cleanup for an unmounting component runs in the mutation
-  // phase, before any incoming layout effect, so the position here is still
-  // the one the reader left.
+  // Layout-effect cleanup runs in the mutation phase, before any incoming
+  // layout effect, so `lastY` is still the position the reader left.
   useLayoutEffect(() => {
     const key = location.key
     frozen.delete(key)
     return () => {
-      write(key, window.scrollY)
+      write(key, lastY.current)
       frozen.add(key)
     }
   }, [location.key])
 
   // Before paint, so a restored position never shows as a jump from the top.
   useLayoutEffect(() => {
+    lastY.current = 0
     if (navigationType !== 'POP') {
-      window.scrollTo(0, 0)
+      jumpTo(0)
       return
     }
     const y = readAll()[location.key]
     if (y == null) {
-      window.scrollTo(0, 0)
+      jumpTo(0)
       return
     }
-    window.scrollTo(0, y)
+    jumpTo(y)
+    lastY.current = window.scrollY
 
     // Re-apply once the web font lands. The webfont arriving changes line
     // counts and therefore document height, and a scroll set against the
@@ -119,7 +131,7 @@ export function useScrollRestore() {
     let cancelled = false
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
     fonts?.ready.then(() => {
-      if (!cancelled) window.scrollTo(0, y)
+      if (!cancelled) jumpTo(y)
     })
     return () => { cancelled = true }
   }, [location.key, navigationType])

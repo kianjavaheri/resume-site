@@ -1,0 +1,75 @@
+/* Tooltips for the controls with a key (components/Tip.tsx): Search, the
+ * background switch and the project arrows. A small piece of the command
+ * palette: its fill, a step off the page's colour, with the key as a recessed
+ * cap. An inverted block was tried first and was too loud (Kian, Dec 2026). It
+ * replaces the native `title`, which arrives a second late in the system's own
+ * styling. */
+.tip {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 5px;
+    background: var(--card-bg);
+    color: var(--textcolor);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    font-size: 0.82rem;
+    font-weight: 400;
+    line-height: 1.3;
+    letter-spacing: 0;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+}
+
+.tip-name {
+    padding-left: 5px;
+}
+
+.tip-key {
+    min-width: 22px;
+    padding: 2px 6px;
+    text-align: center;
+    background: var(--well-bg);
+    color: var(--muted-strong);
+}
+
+/* Beside the carets, toward the page. */
+.project-nav-prev > .tip,
+.project-nav-next > .tip {
+    top: 50%;
+    left: calc(100% + 2px);
+    transform: translateY(-50%);
+}
+
+.project-nav-next > .tip {
+    left: auto;
+    right: calc(100% + 2px);
+}
+
+/* Mouse only: on touch, hover sticks after a tap. The arrows show theirs on
+   keyboard focus too, since the name of the project is nowhere else. */
+@media (hover: hover) and (pointer: fine) {
+    :hover > .tip {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.15s ease 0.2s, visibility 0s 0.2s;
+    }
+}
+
+/* Hidden, it still takes up room, and widened the page on a sideways phone. */
+@media (hover: none) {
+    .tip {
+        display: none;
+    }
+}
+
+.project-nav:focus-visible > .tip {
+    opacity: 1;
+    visibility: visible;
+}

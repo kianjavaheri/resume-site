@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 
 /* Weighted wheel scrolling, the "input latency" Kian noticed on the
    reference sites (Dec 2026). Those use Lenis; this is the same idea in ~90
@@ -21,6 +22,12 @@ import { useEffect } from 'react'
 
 const LERP_PER_FRAME = 0.1
 
+// A trackpad keeps sending wheel events after the fingers lift. Those left over
+// from the last page must not scroll the new one, so on a page change an
+// unbroken run of them is ignored until it pauses, or for this long at most.
+const RUN_GAP = 150
+const LEFTOVER_MAX = 1200
+
 function canScroll(el: Element | null, dy: number): boolean {
   while (el && el !== document.body && el !== document.documentElement) {
     if (el instanceof HTMLElement) {
@@ -37,6 +44,10 @@ function canScroll(el: Element | null, dy: number): boolean {
 }
 
 export function useSmoothScroll() {
+  const { pathname } = useLocation()
+  const pageChanged = useRef<(() => void) | null>(null)
+  useLayoutEffect(() => pageChanged.current?.(), [pathname])
+
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
 
@@ -45,6 +56,8 @@ export function useSmoothScroll() {
     let lastSet = -1
     let raf = 0
     let lastTime = 0
+    let lastWheel = -Infinity
+    let ignoreUntil = 0
 
     const maxScroll = () => document.documentElement.scrollHeight - window.innerHeight
 
@@ -75,7 +88,21 @@ export function useSmoothScroll() {
       raf = requestAnimationFrame(frame)
     }
 
+    pageChanged.current = () => {
+      stop()
+      ignoreUntil = performance.now() + LEFTOVER_MAX
+    }
+
     const onWheel = (e: WheelEvent) => {
+      const sameRun = e.timeStamp - lastWheel < RUN_GAP
+      lastWheel = e.timeStamp
+      // The page is also held still while one project slides over another.
+      const sliding = Boolean(document.documentElement.dataset.slide)
+      if (sliding || (sameRun && e.timeStamp < ignoreUntil)) {
+        e.preventDefault()
+        return
+      }
+      ignoreUntil = 0
       if (e.defaultPrevented || e.ctrlKey || e.metaKey) return
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       if (getComputedStyle(document.body).overflow === 'hidden') return
@@ -96,6 +123,7 @@ export function useSmoothScroll() {
     window.addEventListener('wheel', onWheel, { passive: false })
     return () => {
       window.removeEventListener('wheel', onWheel)
+      pageChanged.current = null
       stop()
     }
   }, [])
