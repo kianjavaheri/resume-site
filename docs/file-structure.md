@@ -123,6 +123,11 @@ public/
   svgs/                # 32 files: asu, sandia, veeva + 27 skill icons, plus two with no caller —
                        #   apachespark.svg (PySpark's) and matplotlib.svg (commented out),
                        #   PySpark left behind when it came off the list (see Skills)
+  favicon.ico          # "KJ", pure white on pure black, in Helvetica Neue Regular at 46% of the width: strokes as thin as
+                       #   DBCo's. 16 to 256px, each drawn at its own size; 16 is Medium at 52% to stay legible.
+                       #   Kian turned down Geist, a gray outline and Bold (Dec 31 2026).
+                       #   index.html links it as ?v=kj3, because browsers hold on to favicons: bump it on a change
+  favicon-k.ico        # The old round "K", kept at Kian's request (Dec 31 2026). Not linked
   pdfs/                # resume.pdf + a folder per paper: cs-capstone/, basic-income/, thesis/
   robots.txt           # Allows everything, and points at /sitemap.xml
 README.md              # Short, for GitHub. CLAUDE.md is the long version

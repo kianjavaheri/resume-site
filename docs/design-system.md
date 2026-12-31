@@ -96,6 +96,9 @@ The general rule: **an inset shadow needs enough headroom below the fill to fall
 ### Global reset
 `src/styling/App.css` applies `border-radius: 0 !important` globally — intentional. Anything that needs rounding must use `!important` (`.section-card`, `.sub-card`, `.coursework-block`, `.course-card`, `.contact-card`, `.gallery-frame`, `.nav`, `.skill-icon-wrap`, `.project-wip`, `.tag`, `.paper-expand-btn`). The list isn't exhaustive — grep for `border-radius` before assuming a class is missing one.
 
+### Text selection
+`::selection` is the page's ink at 10% (`App.css`), measured off DBCo's site; selected text keeps its own colour. It replaced a fixed yellow (Kian, Dec 31 2026).
+
 ### Typography
 **Geist** (Vercel's face) from Google Fonts, weight axis requested as the range `100..900`, no italic (nothing sets italic). Swapped in Dec 2026 from DM Sans, which had replaced Google Sans Flex; the previous `@import` is kept in a comment beside the current one.
 

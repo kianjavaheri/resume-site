@@ -286,9 +286,10 @@
     outline-offset: 2px;
 }
 
+/* The ink at 10%, measured off DBCo's site: gray on black, a lighter or darker
+   shade of the page on a colour. No `color`, so text keeps its own. */
 ::selection {
-    background: #fcf24c;
-    color: #000000;
+    background: color-mix(in srgb, var(--textcolor) 10%, transparent);
 }
 
 html {
