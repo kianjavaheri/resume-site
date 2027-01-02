@@ -28,6 +28,7 @@
 - **The loop wraps after one set of images.** `useMarquee` measures the distance between copies with a `ResizeObserver` and renders enough copies to fill the viewport throughout the loop. Each item has a trailing margin so the last gap matches the others. Clones have `aria-hidden` and `tabIndex=-1`. A horizontal swipe moves the strip without opening a link or figure.
 - **Images share a height within each strip.** The homepage and project strips calculate `--strip-h` from the available height and the widest aspect ratio in the data. This leaves a glimpse of the next picture even on narrow screens. Portrait screenshots stay centered in a frame wide enough for their caption.
 - `overflow-x: clip`, not `hidden`, so focusing a link can't scroll the strip sideways.
+- **Over a picture the cursor becomes a "View project" label** (`CursorLabel.tsx`; Kian, Jan 1 2027, after a reference site's "View case"). Mouse only, and only on the pictures, not the captions. It tracks the pointer with no easing and stays whole at the window's edges. The real cursor is hidden only while the label is up. Smoked glass and white type at every page colour, since it sits on pictures, with square corners. The words are the site's own: Geist, sentence case, the arrow after them. Typewriter capitals like the reference's, and a solid white block like the badges, were both tried and turned down.
 
 ## Command palette and site search
 

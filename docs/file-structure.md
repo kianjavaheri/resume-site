@@ -32,6 +32,7 @@ src/
     ReadingArea.tsx    # A project page below its summary: sticky titles left, text right, on the project's colour
     FigureStrip.tsx    # Its carousel: a scrolling strip the wheel, arrows or a drag can steer
     useMarquee.ts      # The motion both strips share (HeroShowcase, FigureStrip)
+    CursorLabel.tsx    # "View project", in place of the cursor over the home strips' pictures
     StripToggle.tsx    # "Pause carousel", shared by the same two
     SurveyExplorer.tsx # The thesis's survey section: question + dimension pickers, drawn bars
     Tags.tsx           # Tech tag pills — Experience cards and Projects card footers

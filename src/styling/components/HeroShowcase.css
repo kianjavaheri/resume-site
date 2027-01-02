@@ -68,6 +68,11 @@
     border-radius: 3px !important;
 }
 
+/* CursorLabel.tsx is standing in for the cursor. */
+.strip-viewport[data-cursor-label] .strip-media {
+    cursor: none;
+}
+
 .strip-img {
     display: block;
     width: auto;

@@ -1,0 +1,51 @@
+/* The label that replaces the cursor over the home strips (CursorLabel.tsx).
+   Smoked glass with white type whatever the page's colour, because it sits on
+   pictures, not on the page. Square corners (Kian). The outer box follows the
+   pointer with no easing, since a cursor that lags feels broken; only the
+   inner one animates. */
+.cursor-label {
+    position: fixed;
+    top: 0;
+    left: 0;
+    /* Over the nav (100), under the popup and the palette (1000+). */
+    z-index: 200;
+    pointer-events: none;
+    visibility: hidden;
+    transition: visibility 0s 0.14s;
+}
+
+.cursor-label-on {
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+.cursor-label-body {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    transform: translate(-50%, -50%) scale(0.86);
+    opacity: 0;
+    background: rgba(74, 74, 72, 0.84);
+    /* Prefixed first, or the minifier drops the plain one (Zoomable.css). */
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 0.88rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.cursor-label-on .cursor-label-body {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cursor-label-body {
+        transform: translate(-50%, -50%);
+        transition: none;
+    }
+}

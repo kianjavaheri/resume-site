@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import CursorLabel from './CursorLabel'
 import StripToggle from './StripToggle'
 import { prefersReducedMotion, useMarquee } from './useMarquee'
 import './../styling/components/HeroShowcase.css'
@@ -252,6 +253,7 @@ function Strip({ items, label, eager }: { items: StripItem[]; label: string; eag
           )}
         </div>
       </div>
+      <CursorLabel areaRef={viewportRef} over=".strip-media">View project</CursorLabel>
     </div>
   )
 }
