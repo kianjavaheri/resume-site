@@ -685,19 +685,19 @@ export const rerack: Paper = {
           plain: true,
           figures: [
             {
-              src: '/images/rerack/home-programs.ee9fcabf.webp',
+              src: '/images/rerack/home-programs.fa079142.webp',
               width: 2100,
               height: 1650,
               label: 'Home shows the week so far, the next workout and recent sessions; Programs offers ready-made routines to start from',
             },
             {
-              src: '/images/rerack/live-summary.3e2c7673.webp',
+              src: '/images/rerack/live-summary.531d419c.webp',
               width: 2100,
               height: 1650,
               label: 'Logging a set with the rest timer running, and the summary when the workout is done',
             },
             {
-              src: '/images/rerack/analytics-log.7f1b43d7.webp',
+              src: '/images/rerack/analytics-log.6ce5112f.webp',
               width: 2100,
               height: 1650,
               label: 'An exercise\u2019s estimated 1RM over time, and the log of every exercise\u2019s last session',
