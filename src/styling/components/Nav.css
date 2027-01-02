@@ -205,14 +205,22 @@
 /* ── A project page's contents row (SectionNav.tsx) ─────────────────────────
    Pinned under the nav, on top of the page's own colour. Four states, all one
    transform, on the nav's own timing so the two move as a single piece:
-   tucked away or showing, with the nav above it or without. */
+   tucked away or showing, with the nav above it or without.
+
+   The row reaches 4px up behind the nav: the nav's height is a fraction of a
+   pixel, so edges that only met would round apart and show the page through
+   the gap. Keep that overlap part of this one box. It was a ::before with
+   `background: inherit`, and Chrome left that strip on the old colour for the
+   first half of every fade (Kian, Jan 2027). */
 .section-nav {
+    --tuck: 4px;
     position: fixed;
-    top: 0;
+    top: calc(-1 * var(--tuck));
     left: 0;
     right: 0;
     z-index: 99;
-    height: var(--section-nav-height);
+    height: calc(var(--section-nav-height) + var(--tuck));
+    padding-top: var(--tuck);
     background: var(--backdrop);
     border-bottom: 1px solid var(--rule);
     transform: translateY(-100%);
@@ -223,21 +231,8 @@
         background-color var(--scheme-fade) var(--ease-in-out-cubic);
 }
 
-/* Tucks up behind the nav. The nav's height is a fraction of a pixel, so the
-   two bars' edges round apart and the page showed through the hairline. */
-.section-nav::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: -4px;
-    height: 8px;
-    background: inherit;
-    z-index: -1;
-}
-
 .section-nav-lowered {
-    transform: translateY(calc(var(--header-height) - 100%));
+    transform: translateY(calc(var(--header-height) - var(--section-nav-height)));
 }
 
 .section-nav-on {
@@ -638,7 +633,9 @@ body:has(.mobile-menu[open]) {
     position: sticky;
     top: 0;
     z-index: 1;
-    background-color: inherit;
+    /* Not `inherit`, which can lag a fade; see .section-nav. */
+    background-color: var(--backdrop);
+    transition: background-color var(--scheme-fade) var(--ease-in-out-cubic);
     display: flex;
     align-items: center;
     justify-content: space-between;
